@@ -42,6 +42,7 @@ type TabOption = 'Active' | 'Inquiries' | 'Closed';
 
 export default function MyDemandsScreen() {
   const router = useRouter();
+  const bottomSafe = useBottomSafeHeight();
   const [activeTab, setActiveTab] = useState<TabOption>('Active');
   const [demands, setDemands] = useState<Demand[]>([]);
   const [loading, setLoading] = useState(true);
@@ -370,7 +371,7 @@ export default function MyDemandsScreen() {
       )}
 
       {/* Bottom Sticky Orange Button */}
-      <View style={[styles.bottomBar, { paddingBottom: useBottomSafeHeight() + 12 }]}>
+      <View style={[styles.bottomBar, { paddingBottom: bottomSafe + 12 }]}>
         <Pressable
           style={({ pressed }) => [styles.btnPost, pressed && { opacity: 0.9 }]}
           onPress={() => router.push('/create-demand')}>

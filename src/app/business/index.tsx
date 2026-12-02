@@ -47,6 +47,7 @@ type MainSectionTab = 'leads' | 'my_demands';
 
 export default function BusinessDashboard() {
   const router = useRouter();
+  const bottomSafe = useBottomSafeHeight();
 
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [businessName, setBusinessName] = useState('Business Account');
@@ -655,7 +656,7 @@ export default function BusinessDashboard() {
       )}
 
       {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: useBottomSafeHeight() }]}>
+      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
         <Pressable style={styles.tabBarItem} onPress={() => router.push('/home')}>
           <Text style={styles.tabBarIcon}>🏠</Text>
           <Text style={styles.tabBarLabel}>Home</Text>

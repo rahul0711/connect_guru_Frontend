@@ -43,6 +43,7 @@ const CATEGORY_COLORS = [
 
 export default function AllCategoriesScreen() {
   const router = useRouter();
+  const bottomSafe = useBottomSafeHeight();
   const [categories, setCategories] = useState<Category[]>([]);
   const [bizCounts, setBizCounts] = useState<Record<number, number>>({});
   const [search, setSearch] = useState('');
@@ -210,7 +211,7 @@ export default function AllCategoriesScreen() {
       )}
 
       {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: useBottomSafeHeight() }]}>
+      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
         <Pressable style={styles.tabBarItem} onPress={() => router.push('/home')}>
           <Text style={styles.tabBarIcon}>🏠</Text>
           <Text style={styles.tabBarLabel}>Home</Text>

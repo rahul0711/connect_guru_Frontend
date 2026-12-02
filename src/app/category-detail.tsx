@@ -32,6 +32,7 @@ const BORDER = '#F3F4F6';
 
 export default function CategoryDetailScreen() {
   const router = useRouter();
+  const bottomSafe = useBottomSafeHeight();
   const { categoryId, categoryName: paramCatName } = useLocalSearchParams<{
     categoryId?: string;
     categoryName?: string;
@@ -213,7 +214,7 @@ export default function CategoryDetailScreen() {
       )}
 
       {/* Sticky Bottom CTA Button to Create Demand */}
-      <View style={[styles.bottomBar, { paddingBottom: useBottomSafeHeight() + 10 }]}>
+      <View style={[styles.bottomBar, { paddingBottom: bottomSafe + 10 }]}>
         <Pressable
           style={({ pressed }) => [styles.btnDemand, pressed && { opacity: 0.9 }]}
           onPress={handlePostDemand}>

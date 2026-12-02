@@ -46,6 +46,7 @@ const CATEGORY_COLORS = [
 
 export default function UserHomeScreen() {
   const router = useRouter();
+  const bottomSafe = useBottomSafeHeight();
   const [categories, setCategories] = useState<Category[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [demands, setDemands] = useState<Demand[]>([]);
@@ -479,7 +480,7 @@ export default function UserHomeScreen() {
       </ScrollView>
 
       {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: useBottomSafeHeight() }]}>
+      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
         <Pressable style={styles.tabBarItem}>
           <Text style={[styles.tabBarIcon, { color: ORANGE }]}>🏠</Text>
           <Text style={[styles.tabBarLabel, { color: ORANGE, fontWeight: '700' }]}>Home</Text>
