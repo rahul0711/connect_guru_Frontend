@@ -23,8 +23,20 @@ const SUPPORT_WEBSITE = 'https://www.scriptindia.in';
 
 const FAQS: { q: string; a: string }[] = [
   {
+    q: 'How do I earn reward points?',
+    a: 'Pay the shop first (cash, UPI or card), then tap Scan on the bottom bar, scan the ConnectGuru QR on the counter and enter your actual bill amount. ConnectGuru never takes your payment.',
+  },
+  {
+    q: 'Why are my points locked?',
+    a: 'The shop gets 48 hours to check your bill. Your points unlock after that and you can use them in Rewards → Redeem. If the shop corrects or rolls back the bill, you will see their reason in the bill details.',
+  },
+  {
+    q: 'Do my points expire?',
+    a: 'Yes. Points expire a few months after you earn them. Rewards → My wallet shows how many points expire soon and when.',
+  },
+  {
     q: 'How do I post a requirement?',
-    a: 'Tap "Post" on the bottom bar (or "Post Demand" on a business page), choose a category, describe what you need with your city and an optional budget and photos, then tap "Post Requirement". Businesses in that category can reply to you.',
+    a: 'Tap "Post a requirement" on Home (or "Post Demand" on a business page), choose a category, describe what you need with your city and an optional budget and photos, then tap "Post Requirement". Businesses in that category can reply to you.',
   },
   {
     q: 'Where do I see replies from businesses?',
@@ -81,6 +93,24 @@ export default function HelpSupportScreen() {
               <Text style={styles.contactLabel}>{c.label}</Text>
             </Pressable>
           ))}
+        </View>
+
+        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Support tickets</Text>
+        <View style={styles.contactRow}>
+          <Pressable
+            style={({ pressed }) => [styles.contactBtn, pressed && { opacity: 0.85 }]}
+            onPress={() => router.push('/support/new')}
+            accessibilityRole="button">
+            <Ionicons name="create-outline" size={22} color={ORANGE} style={{ marginBottom: 4 }} />
+            <Text style={styles.contactLabel}>Raise a ticket</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.contactBtn, pressed && { opacity: 0.85 }]}
+            onPress={() => router.push('/support')}
+            accessibilityRole="button">
+            <Ionicons name="chatbubbles-outline" size={22} color={ORANGE} style={{ marginBottom: 4 }} />
+            <Text style={styles.contactLabel}>My tickets</Text>
+          </Pressable>
         </View>
 
         <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Frequently asked questions</Text>

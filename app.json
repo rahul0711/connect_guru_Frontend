@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "connectguruexpo",
+    "scheme": ["connectguruexpo", "connectguru"],
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
@@ -33,6 +33,14 @@
           "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 150
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ConnectGuru uses the camera to scan a shop's rewards QR code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ]
     ],

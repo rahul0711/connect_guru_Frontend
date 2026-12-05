@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandHeader } from '@/components/BrandHeader';
 import { NotificationBell } from '@/components/NotificationBell';
 import { BottomTabBar } from '@/components/BottomTabBar';
+import { HomeRewardsCard } from '@/components/loyalty/HomeRewardsCard';
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
 import { formatRupees, timeAgo } from '@/lib/format';
 import { resolveImageUrl } from '@/lib/image-url';
@@ -441,6 +442,9 @@ export default function UserHomeScreen() {
             tintColor={ORANGE}
           />
         }>
+        {/* ── Rewards balance + Scan & earn / Post a requirement ── */}
+        <HomeRewardsCard userName={userName} refreshKey={bellRefreshKey} />
+
         {/* ── Banner: live ad, else the static Pro banner for business owners ── */}
         {ad && adImage ? (
           <Pressable style={styles.adBanner} onPress={() => openAd(ad)} disabled={!ad.targetUrl}>

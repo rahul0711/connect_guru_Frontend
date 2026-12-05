@@ -32,9 +32,9 @@ const CARD = '#FFFFFF';
 const BORDER = '#E5E7EB';
 const PAGE_SIZE = 20;
 
-type Category = 'Leads' | 'Activity' | 'Account';
+type Category = 'Rewards' | 'Leads' | 'Activity' | 'Account';
 type Filter = 'All' | 'Unread' | Category;
-const FILTERS: Filter[] = ['All', 'Unread', 'Leads', 'Activity', 'Account'];
+const FILTERS: Filter[] = ['All', 'Unread', 'Rewards', 'Leads', 'Activity', 'Account'];
 
 type TypeStyle = { icon: string; color: string; label: string; action?: string; category: Category };
 
@@ -52,6 +52,21 @@ const TYPE_STYLES: Record<string, TypeStyle> = {
   BusinessRejected: { icon: '⚠️', color: '#D97706', label: 'Rejected', action: 'Fix details', category: 'Account' },
   BusinessSuspended: { icon: '⛔', color: '#DC2626', label: 'Suspended', action: 'My business', category: 'Account' },
   Payment: { icon: '💳', color: '#4F46E5', label: 'Payment', action: 'Subscription', category: 'Account' },
+  // Rewards (LOYALTY-API.md §9)
+  PointsEarned: { icon: '✨', color: '#E84E10', label: 'Points earned', action: 'View bill', category: 'Rewards' },
+  PointsCorrected: { icon: '✏️', color: '#DA950B', label: 'Points corrected', action: 'View bill', category: 'Rewards' },
+  PointsReversed: { icon: '↩️', color: '#DB2B33', label: 'Points reversed', action: 'View bill', category: 'Rewards' },
+  PointsAvailable: { icon: '🔓', color: '#1C985A', label: 'Points ready', action: 'Open wallet', category: 'Rewards' },
+  PointsExpiring: { icon: '⏳', color: '#DA950B', label: 'Expiring soon', action: 'Use points', category: 'Rewards' },
+  PointsExpired: { icon: '⌛', color: '#636975', label: 'Points expired', action: 'Open wallet', category: 'Rewards' },
+  PointsBonus: { icon: '🎁', color: '#E84E10', label: 'Bonus', action: 'Open wallet', category: 'Rewards' },
+  Redemption: { icon: '🎟️', color: '#161E35', label: 'Reward', action: 'My rewards', category: 'Rewards' },
+  SupportReply: { icon: '💬', color: '#2563EB', label: 'Support', action: 'Open tickets', category: 'Account' },
+  RewardClaim: { icon: '🧾', color: '#E84E10', label: 'Bill to review', action: 'Review', category: 'Rewards' },
+  MerchantInactive: { icon: '⏸️', color: '#DB2B33', label: 'Rewards paused', action: 'Settle dues', category: 'Rewards' },
+  MerchantReactivated: { icon: '▶️', color: '#1C985A', label: 'Rewards active', action: 'Dashboard', category: 'Rewards' },
+  MerchantEnrolled: { icon: '🏪', color: '#1C985A', label: 'Rewards enabled', action: 'Dashboard', category: 'Rewards' },
+  Settlement: { icon: '✅', color: '#1C985A', label: 'Dues settled', action: 'Payments', category: 'Rewards' },
 };
 const DEFAULT_STYLE: TypeStyle = { icon: '🔔', color: ORANGE, label: 'Update', category: 'Account' };
 const styleFor = (type: string) => TYPE_STYLES[type] ?? DEFAULT_STYLE;
@@ -142,6 +157,38 @@ export default function NotificationsScreen() {
       case 'Payment':
         router.push('/plans/my-subscription');
         return;
+      case 'PointsEarned':
+      case 'PointsCorrected':
+      case 'PointsReversed':
+        if (refId) router.push({ pathname: '/rewards/claim/[ref]', params: { ref: String(refId) } });
+        else router.push('/rewards/bills');
+        return;
+      case 'PointsAvailable':
+      case 'PointsExpiring':
+      case 'PointsExpired':
+      case 'PointsBonus':
+        router.push('/rewards');
+        return;
+      case 'Redemption':
+        router.push('/rewards/redemptions');
+        return;
+      case 'SupportReply':
+        router.push('/support');
+        return;
+      case 'RewardClaim':
+        if (refId) router.push({ pathname: '/business/rewards/bill/[ref]', params: { ref: String(refId) } });
+        else router.push('/business/rewards/bills');
+        return;
+      case 'MerchantInactive':
+        router.push('/business/rewards/settle');
+        return;
+      case 'MerchantReactivated':
+      case 'MerchantEnrolled':
+        router.push('/business');
+        return;
+      case 'Settlement':
+        router.push('/business/rewards/settle');
+        return;
       default:
         return;
     }
@@ -169,7 +216,7 @@ export default function NotificationsScreen() {
   const unreadCount = items.filter(i => !i.isRead).length;
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { All: 0, Unread: 0, Leads: 0, Activity: 0, Account: 0 };
+    const c: Record<Filter, number> = { All: 0, Unread: 0, Rewards: 0, Leads: 0, Activity: 0, Account: 0 };
     for (const n of items) {
       if (n.isRead) continue;
       c.All += 1;

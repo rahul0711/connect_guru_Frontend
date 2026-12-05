@@ -18,9 +18,12 @@ import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiErrorMessage } from '@/lib/api-error';
-import { formatDateOnly } from '@/lib/format';
+import { formatDateOnly, formatRupees } from '@/lib/format';
 
 import { BrandHeader } from '@/components/BrandHeader';
+import { useLoad } from '@/components/loyalty/ui';
+import { formatPoints } from '@/lib/brand';
+import { getMerchantAccount, getWallet } from '@/services/loyalty';
 import { BottomTabBar } from '@/components/BottomTabBar';
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
 
@@ -73,6 +76,7 @@ function MenuItem({ icon, label, subLabel, badge, onPress, isDestructive }: Menu
 export default function ProfileScreen() {
   const router = useRouter();
   const bottomSafe = useBottomSafeHeight();
+
 
   const [userName, setUserName] = useState('User');
   const [userEmail, setUserEmail] = useState('');
@@ -223,6 +227,11 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const wallet = useLoad(getWallet);
+  const shop = useLoad(
+    () => (userRole === 'Business' || myBusiness ? getMerchantAccount() : Promise.resolve(undefined)),
+    [userRole, Boolean(myBusiness)],
+  );
   const isBusinessUser = userRole === 'Business' || Boolean(myBusiness);
   const isPro = currentSub?.planName?.toLowerCase().includes('pro');
 
@@ -299,6 +308,42 @@ export default function ProfileScreen() {
         {/* ── Menu List ── */}
         <View style={styles.menuList}>
 
+          {/* Rewards Section */}
+          <Text style={styles.sectionHeaderTitle}>Rewards</Text>
+
+          <MenuItem
+            icon="💰"
+            label="CG Wallet"
+            subLabel={
+              wallet.data
+                ? `${formatPoints(wallet.data.lockedPoints)} locked · ${formatPoints(wallet.data.expiringSoonPoints)} expiring soon`
+                : 'Your reward points & activity'
+            }
+            badge={wallet.data ? `${formatPoints(wallet.data.availablePoints)} pts` : undefined}
+            onPress={() => router.push('/rewards')}
+          />
+
+          <MenuItem
+            icon="📷"
+            label="Scan & Earn"
+            subLabel="Scan a partner shop's QR after you pay"
+            onPress={() => router.push('/rewards/scan')}
+          />
+
+          <MenuItem
+            icon="🎁"
+            label="Rewards Marketplace"
+            subLabel="Use your points on vouchers & more"
+            onPress={() => router.push({ pathname: '/rewards', params: { tab: 'redeem' } })}
+          />
+
+          <MenuItem
+            icon="🎟️"
+            label="My Rewards"
+            subLabel="Vouchers & rewards you redeemed"
+            onPress={() => router.push('/rewards/redemptions')}
+          />
+
           {/* User Personal Profile Section */}
           <Text style={styles.sectionHeaderTitle}>User Profile</Text>
 
@@ -359,6 +404,34 @@ export default function ProfileScreen() {
                 subLabel="Browse category leads & send quotes"
                 onPress={() => router.push('/business')}
               />
+
+              <Text style={styles.sectionHeaderTitle}>Shop Rewards</Text>
+
+              <MenuItem
+                icon="🧾"
+                label="Customer Bills"
+                subLabel="Approve, correct or roll back reward claims"
+                badge={shop.data?.pendingReviewCount ? `${shop.data.pendingReviewCount} new` : undefined}
+                onPress={() => router.push('/business/rewards/bills')}
+              />
+
+              <MenuItem
+                icon="💸"
+                label="Settlement & Dues"
+                subLabel={
+                  shop.data && shop.data.loyaltyStatus !== 'NotEnrolled'
+                    ? `Dues ${formatRupees(shop.data.outstandingAmount)} · ${shop.data.loyaltyStatus}`
+                    : 'Pay rewards dues to ConnectGuru'
+                }
+                onPress={() => router.push('/business/rewards/settle')}
+              />
+
+              <MenuItem
+                icon="🔳"
+                label="My Shop QR"
+                subLabel="Print or share your counter QR"
+                onPress={() => router.push('/business/rewards/qr')}
+              />
             </>
           )}
 
@@ -392,6 +465,13 @@ export default function ProfileScreen() {
             label="Help & Support"
             subLabel="FAQs & contact support"
             onPress={() => router.push('/help-support')}
+          />
+
+          <MenuItem
+            icon="💬"
+            label="My Support Tickets"
+            subLabel="Questions about points, rewards or dues"
+            onPress={() => router.push('/support')}
           />
 
           <MenuItem

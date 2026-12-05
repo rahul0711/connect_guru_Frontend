@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandHeader } from '@/components/BrandHeader';
 import { NotificationBell } from '@/components/NotificationBell';
 import { BottomTabBar } from '@/components/BottomTabBar';
+import { ShopRewardsCard } from '@/components/loyalty/ShopRewardsCard';
 
 import {
   acceptDemandResponse,
@@ -445,6 +446,9 @@ export default function BusinessDashboard() {
 
   const renderListHeader = () => (
     <View>
+      {/* ── ConnectGuru Rewards: dues, quick actions, bills to review ── */}
+      <ShopRewardsCard refreshKey={bellRefreshKey} />
+
       {/* ── Upgrade Card (Free Plan Only) ── */}
       {!isPro && (
         <View style={[styles.heroCard, styles.heroCardFree]}>
@@ -714,7 +718,7 @@ export default function BusinessDashboard() {
         <FlatList
           data={mainTab === 'leads' ? filteredDemands : myPostedDemands}
           keyExtractor={(i) => String(i.demandId || i.id || Math.random())}
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={renderListHeader()}
           renderItem={mainTab === 'leads' ? renderLeadItem : renderMyPostedItem}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
@@ -749,7 +753,7 @@ export default function BusinessDashboard() {
         />
       )}
 
-      <BottomTabBar active="business" variant="business" />
+      <BottomTabBar active="leads" variant="business" />
 
       {/* ── Respond to Lead Modal ── */}
       <Modal visible={respondModalVisible} animationType="slide" transparent>

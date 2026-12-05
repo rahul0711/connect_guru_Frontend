@@ -137,27 +137,27 @@ export default function AllCategoriesScreen() {
     const count = item.businessCount ?? bizCounts[cid] ?? 0;
     const countLabel = count === 1 ? '1 Business' : `${count} Businesses`;
 
+    // Checkerboard of navy and white cards, as in the rewards design.
+    const dark = index % 4 === 0 || index % 4 === 3;
+
     return (
       <Pressable
-        style={({ pressed }) => [styles.rowItem, pressed && { backgroundColor: '#FAFAFA' }]}
+        style={({ pressed }) => [styles.gridCard, dark && styles.gridCardDark, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.categoryName}, ${countLabel}`}
         onPress={() =>
           router.push({
             pathname: '/category-detail',
             params: { categoryId: cid, categoryName: item.categoryName },
           })
         }>
-        <View style={[styles.iconContainer, { backgroundColor: theme.bg }]}>
-          <Text style={[styles.iconText, { color: theme.color }]}>
-            {theme.icon}
-          </Text>
+        <View style={[styles.gridIcon, { backgroundColor: dark ? 'rgba(255,255,255,0.12)' : theme.bg }]}>
+          <Text style={[styles.iconText, { color: theme.color }]}>{theme.icon}</Text>
         </View>
-
-        <View style={styles.info}>
-          <Text style={styles.categoryName}>{item.categoryName}</Text>
-          <Text style={styles.businessCount}>{countLabel}</Text>
-        </View>
-
-        <Text style={styles.chevron}>›</Text>
+        <Text style={[styles.gridName, dark && { color: '#FFFFFF' }]} numberOfLines={2}>
+          {item.categoryName}
+        </Text>
+        <Text style={[styles.gridCount, dark && { color: '#B8C0D4' }]}>{countLabel}</Text>
       </Pressable>
     );
   };
@@ -188,8 +188,9 @@ export default function AllCategoriesScreen() {
           data={filtered}
           keyExtractor={i => String(resolveCategoryId(i))}
           renderItem={renderItem}
+          numColumns={2}
+          columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.list}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -216,6 +217,22 @@ export default function AllCategoriesScreen() {
 }
 
 const styles = StyleSheet.create({
+  gridRow: { gap: 12 },
+  gridCard: {
+    flex: 1,
+    maxWidth: '50%',
+    minHeight: 138,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E5E0DA',
+  },
+  gridCardDark: { backgroundColor: '#161E35', borderColor: '#161E35' },
+  gridIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  gridName: { fontSize: 15, fontWeight: '800', color: '#0F1624' },
+  gridCount: { fontSize: 12, color: '#636975', marginTop: 4 },
   safe: { flex: 1, backgroundColor: BG },
 
   /* Header */
@@ -254,48 +271,10 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 14, color: TEXT },
 
   /* List */
-  list: { paddingHorizontal: 16, paddingBottom: 80 },
-  rowItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: '#F3F4F6',
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
+  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 110 },
   iconText: {
     fontSize: 22,
   },
-  info: {
-    flex: 1,
-  },
-  categoryName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: TEXT,
-    letterSpacing: -0.2,
-  },
-  businessCount: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: SECONDARY,
-    marginTop: 2,
-  },
-  chevron: {
-    fontSize: 22,
-    color: '#9CA3AF',
-    fontWeight: '500',
-  },
-
   /* Bottom Tab Bar */
 
   /* Center Floating Post Action Button */

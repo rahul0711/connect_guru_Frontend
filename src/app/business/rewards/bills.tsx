@@ -1,0 +1,219 @@
+/**
+ * Bills — customer reward claims for the shop: "To review" (still inside the window) and "Reviewed".
+ */
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Alert } from '@/components/AppAlert';
+import { BottomTabBar } from '@/components/BottomTabBar';
+import { claimStatus } from '@/components/loyalty/status';
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  LoadGate,
+  Pill,
+  ScreenHeader,
+  Segmented,
+  s as ui,
+  useLoad,
+} from '@/components/loyalty/ui';
+import { getApiErrorMessage } from '@/lib/api-error';
+import { C, formatDateTime, formatPoints, hoursLeft, initials } from '@/lib/brand';
+import { formatRupees } from '@/lib/format';
+import { approveClaim, type Claim, getMerchantAccount, getMerchantClaims } from '@/services/loyalty';
+
+type Tab = 'review' | 'reviewed';
+
+export default function ShopBillsScreen() {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('review');
+  const account = useLoad(getMerchantAccount);
+  const toReview = useLoad(() => getMerchantClaims('ToReview', 1, 50));
+  const all = useLoad(() => getMerchantClaims('', 1, 50));
+  const [approving, setApproving] = useState<string | null>(null);
+
+  // "Reviewed" = everything that is no longer in the review queue.
+  const inQueue = new Set((toReview.data?.items ?? []).map(c => c.txnRef));
+  const reviewedOnly = (all.data?.items ?? []).filter(c => !inQueue.has(c.txnRef));
+  const list = tab === 'review' ? toReview : all;
+  const items = tab === 'review' ? (toReview.data?.items ?? []) : reviewedOnly;
+  const windowHours = account.data?.actionWindowHours ?? 48;
+
+  const refresh = () => {
+    toReview.refresh();
+    all.refresh();
+    account.refresh();
+  };
+
+  const approve = (c: Claim) =>
+    Alert.alert('Approve this bill?', `${c.customerName ?? 'Customer'} · ${formatRupees(c.billAmount)} · ${formatPoints(c.points)} pts`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Approve',
+        onPress: async () => {
+          setApproving(c.txnRef);
+          try {
+            await approveClaim(c.txnRef);
+            refresh();
+          } catch (err) {
+            Alert.alert("Couldn't approve", getApiErrorMessage(err));
+          } finally {
+            setApproving(null);
+          }
+        },
+      },
+    ]);
+
+  const open = (c: Claim, mode?: 'correct' | 'rollback') =>
+    router.push({ pathname: '/business/rewards/bill/[ref]', params: { ref: c.txnRef, ...(mode ? { mode } : {}) } });
+
+  return (
+    <SafeAreaView style={ui.safe} edges={['top']}>
+      <ScreenHeader
+        title="Bills"
+        back={false}
+        right={account.data ? <Pill label={account.data.businessName} /> : undefined}
+      />
+      <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { key: 'review', label: `To review${toReview.data ? ` (${toReview.data.total})` : ''}` },
+            { key: 'reviewed', label: `Reviewed${all.data ? ` (${reviewedOnly.length})` : ''}` },
+          ]}
+        />
+      </View>
+      {!list.data ? (
+        <LoadGate state={list} what="Shop rewards" />
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={c => c.txnRef}
+          contentContainerStyle={st.list}
+          refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={refresh} tintColor={C.primary} />}
+          ListHeaderComponent={
+            tab === 'review' ? (
+              <Banner
+                text={`Check each bill within ${windowHours} hours. If you do nothing, it's approved automatically.`}
+                style={{ marginBottom: 2 }}
+              />
+            ) : null
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon={tab === 'review' ? 'checkmark-done-outline' : 'receipt-outline'}
+              title={tab === 'review' ? 'All caught up' : 'No reviewed bills yet'}
+              text={tab === 'review' ? 'New customer bills will show up here.' : undefined}
+            />
+          }
+          renderItem={({ item }) => (
+            <BillCard
+              claim={item}
+              approving={approving === item.txnRef}
+              onApprove={() => approve(item)}
+              onCorrect={() => open(item, 'correct')}
+              onRollback={() => open(item, 'rollback')}
+              onOpen={() => open(item)}
+            />
+          )}
+        />
+      )}
+      <BottomTabBar active="bills" variant="business" />
+    </SafeAreaView>
+  );
+}
+
+function BillCard({
+  claim,
+  approving,
+  onApprove,
+  onCorrect,
+  onRollback,
+  onOpen,
+}: {
+  claim: Claim;
+  approving: boolean;
+  onApprove: () => void;
+  onCorrect: () => void;
+  onRollback: () => void;
+  onOpen: () => void;
+}) {
+  const left = hoursLeft(claim.actionDeadline);
+  const canAct = claim.canMerchantAct && left > 0;
+  const status = claimStatus(claim.status);
+  return (
+    <Pressable onPress={onOpen} style={({ pressed }) => pressed && { opacity: 0.9 }}>
+      <Card>
+        <View style={st.top}>
+          <View style={st.avatar}>
+            <Text style={st.avatarText}>{initials(claim.customerName)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={st.name} numberOfLines={1}>
+              {claim.customerName ?? 'Customer'}
+            </Text>
+            <Text style={st.meta}>
+              {formatDateTime(claim.claimedAt)}
+              {claim.customerPhoneMasked ? ` · ${claim.customerPhoneMasked}` : ''}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={st.amount}>{formatRupees(claim.billAmount)}</Text>
+            <Text style={st.points}>{formatPoints(claim.points)} pts</Text>
+          </View>
+        </View>
+
+        {!!claim.billNumber && <Text style={[st.meta, { marginTop: 8 }]}>Bill no. {claim.billNumber}</Text>}
+
+        {canAct ? (
+          <>
+            <View style={st.timer}>
+              <Ionicons name="time-outline" size={16} color={C.accentFg} />
+              <Text style={st.timerText}>
+                {left}h left · {claim.status === 'Pending' ? 'then approved automatically' : 'you can still correct it'}
+              </Text>
+            </View>
+            <View style={st.actions}>
+              {claim.status === 'Pending' && (
+                <Button label="Approve" variant="success" compact onPress={onApprove} loading={approving} style={{ flex: 1 }} />
+              )}
+              {claim.isLocked && (
+                <>
+                  <Button label="Correct" compact onPress={onCorrect} style={{ flex: 1 }} />
+                  <Button label="Roll back" variant="dangerSoft" compact onPress={onRollback} style={{ flex: 1 }} />
+                </>
+              )}
+            </View>
+          </>
+        ) : (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+            <Pill tone={status.tone} label={status.label} />
+            {claim.merchantLiability != null && (
+              <Text style={st.meta}>Dues {formatRupees(claim.merchantLiability)}</Text>
+            )}
+          </View>
+        )}
+      </Card>
+    </Pressable>
+  );
+}
+
+const st = StyleSheet.create({
+  list: { paddingHorizontal: 20, paddingBottom: 120, gap: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.primary, fontWeight: '800', fontSize: 16 },
+  name: { fontSize: 17, fontWeight: '700', color: C.fg },
+  meta: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
+  amount: { fontSize: 18, fontWeight: '800', color: C.fg },
+  points: { fontSize: 13, color: C.primary, marginTop: 2, fontWeight: '600' },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
+  timerText: { fontSize: 14, fontWeight: '700', color: C.accentFg },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+});

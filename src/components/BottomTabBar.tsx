@@ -7,21 +7,35 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { GRADIENT_PRIMARY } from '@/lib/brand';
 
-const ORANGE = '#E85D04';
+const ORANGE = '#E84E10';
 const INACTIVE = '#6B7280';
 const BORDER = '#E5E7EB';
 
-export type TabKey = 'home' | 'categories' | 'post' | 'business' | 'search' | 'billing' | 'profile';
+export type TabKey =
+  | 'home'
+  | 'categories'
+  | 'post'
+  | 'business'
+  | 'search'
+  | 'billing'
+  | 'profile'
+  | 'scan'
+  | 'rewards'
+  | 'leads'
+  | 'myqr'
+  | 'bills';
 
 type Props = {
   active: TabKey;
-  /** Business owners get "Business" in the centre slot instead of "Post". */
+  /** Business owners get "Business" in place of "Rewards" (rewards stay one tap away in Profile). */
   isBusiness?: boolean;
-  /** The business dashboard shows "Billing" instead of "Search". */
+  /** The shop owner's bar: Home, Leads, My QR, Bills, Profile. */
   variant?: 'default' | 'business';
 };
 
@@ -31,8 +45,10 @@ type Tab = {
   href: Href;
   icon: keyof typeof Ionicons.glyphMap;
   iconActive: keyof typeof Ionicons.glyphMap;
-  /** Tabs are root-level screens; others (Post, Billing) are pushed on top. */
+  /** Tabs are root-level screens; others (Scan, My QR, Post) are pushed on top. */
   isTab: boolean;
+  /** Drawn as the raised orange button in the middle. */
+  raised?: boolean;
 };
 
 const TABS: Record<TabKey, Tab> = {
@@ -64,6 +80,33 @@ const TABS: Record<TabKey, Tab> = {
     isTab: false,
   },
   profile: { key: 'profile', label: 'Profile', href: '/profile', icon: 'person-outline', iconActive: 'person', isTab: true },
+  scan: { key: 'scan', label: 'Scan', href: '/rewards/scan', icon: 'scan', iconActive: 'scan', isTab: false, raised: true },
+  rewards: { key: 'rewards', label: 'Rewards', href: '/rewards', icon: 'gift-outline', iconActive: 'gift', isTab: true },
+  leads: {
+    key: 'leads',
+    label: 'Leads',
+    href: '/business',
+    icon: 'document-text-outline',
+    iconActive: 'document-text',
+    isTab: true,
+  },
+  myqr: {
+    key: 'myqr',
+    label: 'My QR',
+    href: '/business/rewards/qr',
+    icon: 'qr-code-outline',
+    iconActive: 'qr-code',
+    isTab: false,
+    raised: true,
+  },
+  bills: {
+    key: 'bills',
+    label: 'Bills',
+    href: '/business/rewards/bills',
+    icon: 'receipt-outline',
+    iconActive: 'receipt',
+    isTab: true,
+  },
 };
 
 export function BottomTabBar({ active, isBusiness = false, variant = 'default' }: Props) {
@@ -72,8 +115,8 @@ export function BottomTabBar({ active, isBusiness = false, variant = 'default' }
 
   const keys: TabKey[] =
     variant === 'business'
-      ? ['home', 'categories', 'business', 'billing', 'profile']
-      : ['home', 'categories', isBusiness ? 'business' : 'post', 'search', 'profile'];
+      ? ['home', 'leads', 'myqr', 'bills', 'profile']
+      : ['home', 'categories', 'scan', isBusiness ? 'business' : 'rewards', 'profile'];
 
   const go = (tab: Tab) => {
     if (tab.key === active) return;
@@ -90,6 +133,24 @@ export function BottomTabBar({ active, isBusiness = false, variant = 'default' }
       {keys.map(key => {
         const tab = TABS[key];
         const on = key === active;
+        if (tab.raised) {
+          return (
+            <Pressable
+              key={key}
+              onPress={() => go(tab)}
+              style={({ pressed }) => [styles.item, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityLabel={tab.label}
+              hitSlop={4}>
+              <LinearGradient {...GRADIENT_PRIMARY} style={styles.raised}>
+                <Ionicons name={tab.icon} size={26} color="#FFFFFF" />
+              </LinearGradient>
+              <Text style={[styles.label, styles.labelOn]} numberOfLines={1}>
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        }
         return (
           <Pressable
             key={key}
@@ -133,6 +194,22 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 6, gap: 2 },
   indicator: { width: 28, height: 3, borderRadius: 2, marginBottom: 4, backgroundColor: 'transparent' },
   indicatorOn: { backgroundColor: ORANGE },
+  raised: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    marginTop: -26,
+    marginBottom: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    elevation: 6,
+    shadowColor: ORANGE,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
   label: { fontSize: 11, color: INACTIVE, fontWeight: '500' },
   labelOn: { color: ORANGE, fontWeight: '700' },
 });
