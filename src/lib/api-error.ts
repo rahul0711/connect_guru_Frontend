@@ -29,3 +29,8 @@ export function getApiErrorMessage(err: any, fallback = 'Something went wrong. P
 
   return fallback;
 }
+
+/** True when the server answered 404 — e.g. an endpoint the deployed backend doesn't have yet. */
+export function isNotFound(err: any): boolean {
+  return err?.response?.status === 404;
+}

@@ -156,3 +156,26 @@ export async function loginOtp(payload: LoginOtpPayload): Promise<LoginResponse>
 
   return response.data;
 }
+
+// ────────────────────────────────────────────────────────────────
+// Forgot / reset password (OTP to mobile)
+// ────────────────────────────────────────────────────────────────
+
+/** POST /api/auth/forgot-password — same message whether or not the number is registered */
+export async function forgotPassword(mobileNumber: string): Promise<SendOtpResponse> {
+  const response = await api.post<SendOtpResponse>('/auth/forgot-password', { mobileNumber });
+  return response.data;
+}
+
+export type ResetPasswordPayload = {
+  mobileNumber: string;
+  otp: string;
+  /** min 8 chars */
+  newPassword: string;
+};
+
+/** POST /api/auth/reset-password — 400 "Invalid or expired OTP." */
+export async function resetPassword(payload: ResetPasswordPayload): Promise<SendOtpResponse> {
+  const response = await api.post<SendOtpResponse>('/auth/reset-password', payload);
+  return response.data;
+}

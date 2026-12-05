@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -13,10 +12,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { getApiErrorMessage } from '@/lib/api-error';
+import { formatRupees } from '@/lib/format';
 
 import {
   acceptDemandResponse,
@@ -62,12 +64,15 @@ export default function MyDemandsScreen() {
   const [responsesModalVisible, setResponsesModalVisible] = useState(false);
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
 
+  const [loadError, setLoadError] = useState('');
+
   const loadData = async () => {
     try {
       const res = await getMyDemands();
       setDemands(res.data ?? []);
+      setLoadError('');
     } catch (e) {
-      console.warn('[MyDemands] load error', e);
+      setLoadError(getApiErrorMessage(e));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -230,24 +235,27 @@ export default function MyDemandsScreen() {
   const filteredDemands = demands.filter(d => {
     if (activeTab === 'Active') return d.status === 'Open' || d.status === 'Active';
     if (activeTab === 'Closed') return d.status === 'Closed' || d.status === 'Cancelled';
-    return true; // Inquiries
+    // Inquiries: open demands that have received at least one business response
+    return (d.status === 'Open' || d.status === 'Active') && (d.inquiriesCount ?? 0) > 0;
   });
 
   const renderItem = ({ item }: { item: Demand }) => {
     const did = item.demandId || item.id || 0;
-    const locationStr = item.city ? `${item.city}, ${item.state || 'Gujarat'}` : 'Vapi, Gujarat';
+    const locationStr = [item.city, item.state].filter(Boolean).join(', ');
     const isOpen = item.status === 'Open' || item.status === 'Active';
-    const inquiriesCount = item.inquiriesCount ?? (isOpen ? 2 : 0);
+    const inquiriesCount = item.inquiriesCount ?? 0;
 
     return (
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <View style={{ flex: 1, marginRight: 8 }}>
             <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.cardLocation}>{locationStr}</Text>
+            {locationStr ? <Text style={styles.cardLocation}>{locationStr}</Text> : null}
 
             <Pressable style={styles.inquiriesRow} onPress={() => handleOpenResponses(item)}>
-              <Text style={styles.cardInquiries}>{inquiriesCount} Inquiries Received</Text>
+              <Text style={styles.cardInquiries}>
+                {inquiriesCount} {inquiriesCount === 1 ? 'Inquiry' : 'Inquiries'}
+              </Text>
               <Text style={styles.viewResponsesLink}>View Responses ›</Text>
             </Pressable>
           </View>
@@ -277,6 +285,11 @@ export default function MyDemandsScreen() {
         {item.description ? (
           <Text style={styles.cardDesc} numberOfLines={2}>
             {item.description}
+          </Text>
+        ) : null}
+        {item.budget ? (
+          <Text style={[styles.cardDesc, { color: '#E85D04', fontWeight: '700' }]}>
+            Budget: {formatRupees(item.budget)}
           </Text>
         ) : null}
 
@@ -363,8 +376,23 @@ export default function MyDemandsScreen() {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>📋</Text>
-              <Text style={styles.emptyText}>No {activeTab.toLowerCase()} demands found.</Text>
+              <Text style={styles.emptyIcon}>{loadError ? '⚠️' : '📋'}</Text>
+              <Text style={styles.emptyText}>
+                {loadError ? "Couldn't load your demands." : `No ${activeTab.toLowerCase()} demands found.`}
+              </Text>
+              {!!loadError && (
+                <>
+                  <Text style={[styles.emptyText, { fontSize: 12, marginTop: 4 }]}>{loadError}</Text>
+                  <Pressable
+                    onPress={() => {
+                      setLoading(true);
+                      loadData();
+                    }}
+                    style={{ marginTop: 12, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, backgroundColor: ORANGE }}>
+                    <Text style={{ color: '#FFF', fontWeight: '700' }}>Try again</Text>
+                  </Pressable>
+                </>
+              )}
             </View>
           }
         />
@@ -453,7 +481,7 @@ export default function MyDemandsScreen() {
                     <View key={r.responseId} style={styles.responseCard}>
                       <View style={styles.responseCardHeader}>
                         <Text style={styles.responseBizName}>
-                          {r.business?.businessName || 'Sharma Electricals'}
+                          {r.business?.businessName || 'Business'}
                         </Text>
                         <View
                           style={[
@@ -473,6 +501,12 @@ export default function MyDemandsScreen() {
                           </Text>
                         </View>
                       </View>
+
+                      {r.business?.description ? (
+                        <Text style={styles.responseBizDesc} numberOfLines={2}>
+                          {r.business.description}
+                        </Text>
+                      ) : null}
 
                       {r.message ? (
                         <Text style={styles.responseMsg}>"{r.message}"</Text>
@@ -695,6 +729,7 @@ const styles = StyleSheet.create({
   responseStatusTextPending: { color: '#EA580C' },
   responseStatusTextAccepted: { color: '#16A34A' },
 
+  responseBizDesc: { fontSize: 12, color: '#6B7280', marginTop: 4 },
   responseMsg: { fontSize: 13, color: TEXT, fontStyle: 'italic', marginBottom: 8, lineHeight: 18 },
   responseContact: { fontSize: 12, color: SECONDARY, fontWeight: '600', marginBottom: 10 },
 

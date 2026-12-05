@@ -21,7 +21,7 @@ export default function HomeScreen() {
         {/* ── TOP: Guru mascot ── */}
         <View style={styles.mascotWrapper}>
           <Image
-            source={require('@/assets/logo/logo.png')}
+            source={require('@/assets/logo/logo.webp')}
             style={styles.mascot}
             contentFit="contain"
           />
@@ -49,7 +49,7 @@ export default function HomeScreen() {
         {/* ── BOTTOM: City skyline ── */}
         <View style={styles.cityWrapper}>
           <Image
-            source={require('@/assets/logo/below.png')}
+            source={require('@/assets/logo/below.webp')}
             style={styles.cityImage}
             contentFit="cover"
           />

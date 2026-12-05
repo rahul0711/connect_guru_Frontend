@@ -1,4 +1,5 @@
 import api from '@/lib/axios';
+import { resolveImageUrl } from '@/lib/image-url';
 
 // ─────────────────────────────────────────────────────────────
 // CATEGORY TYPES
@@ -12,6 +13,8 @@ export type Category = {
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
+  /** Number of approved businesses in this category (newer backend). */
+  businessCount?: number;
 };
 
 /** Safely resolve the category's primary key regardless of field name */
@@ -37,7 +40,20 @@ export type BusinessServiceItem = {
   serviceId: number;
   serviceName: string;
   description?: string;
+  price?: number | null;
   isActive: boolean;
+};
+
+export type BusinessProduct = {
+  productId: number;
+  businessId?: number;
+  productName: string;
+  description?: string | null;
+  price?: number | null;
+  imageUrl?: string | null;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type BusinessImageItem = {
@@ -71,8 +87,26 @@ export type Business = {
   services?: BusinessServiceItem[];
   images?: BusinessImageItem[];
 
-  // Legacy / flat fallbacks:
+  // Newer backend fields (absent on older deployments — always treat as optional)
   ownerName?: string;
+  website?: string | null;
+  whatsAppNumber?: string | null;
+  /** "HH:mm" 24-hour */
+  openingTime?: string | null;
+  /** "HH:mm" 24-hour */
+  closingTime?: string | null;
+  /** Comma-separated: "Mon,Tue,Wed" */
+  workingDays?: string | null;
+  /** null when the business has not set hours */
+  isOpenNow?: boolean | null;
+  averageRating?: number | null;
+  reviewCount?: number;
+  followerCount?: number;
+  isSaved?: boolean;
+  isFollowing?: boolean;
+  products?: BusinessProduct[];
+
+  // Legacy / flat fallbacks:
   category?: string;
   imageUrl?: string;
 };
@@ -84,14 +118,9 @@ export function resolveBusinessId(b: Business): number {
 }
 
 export function resolveBusinessImageUrl(b: Business): string | undefined {
-  if (b.imageUrl) {
-    if (b.imageUrl.startsWith('http')) return b.imageUrl;
-    return `https://demo.scriptindia.in:8054${b.imageUrl}`;
-  }
+  if (b.imageUrl) return resolveImageUrl(b.imageUrl);
   if (b.images && b.images.length > 0 && b.images[0].imageUrl) {
-    const url = b.images[0].imageUrl;
-    if (url.startsWith('http')) return url;
-    return `https://demo.scriptindia.in:8054${url}`;
+    return resolveImageUrl(b.images[0].imageUrl);
   }
   return undefined;
 }

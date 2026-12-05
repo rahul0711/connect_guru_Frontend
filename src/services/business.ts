@@ -18,7 +18,7 @@ export type MyBusinessService = {
   serviceId?: number;
   serviceName: string;
   description?: string | null;
-  price?: number;
+  price?: number | null;
   isActive?: boolean;
 };
 
@@ -50,6 +50,16 @@ export type MyBusinessDetail = {
   categories: MyBusinessCategory[];
   services: MyBusinessService[];
   images: MyBusinessImage[];
+  // Newer backend fields (optional until deployed)
+  website?: string | null;
+  whatsAppNumber?: string | null;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  workingDays?: string | null;
+  isOpenNow?: boolean | null;
+  averageRating?: number | null;
+  reviewCount?: number;
+  followerCount?: number;
 };
 
 export type GetMyBusinessResponse = {
@@ -195,4 +205,46 @@ export async function getDemandResponsesForUser(demandId: number): Promise<Deman
 export async function acceptDemandResponse(responseId: number): Promise<{ success: boolean; message?: string }> {
   const res = await api.patch<{ success: boolean; message?: string }>(`/DemandResponses/user/${responseId}/accept`);
   return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────
+// DASHBOARD STATS & ANALYTICS
+// ─────────────────────────────────────────────────────────────
+
+export type BusinessStats = {
+  viewsThisWeek: number;
+  viewsThisMonth: number;
+  viewsTotal: number;
+  inquiriesThisWeek: number;
+  inquiriesThisMonth: number;
+  newInquiries: number;
+  demandResponsesThisMonth: number;
+  averageRating: number | null;
+  reviewCount: number;
+  followerCount: number;
+  savedCount: number;
+  planName: string;
+  isPro: boolean;
+};
+
+export type BusinessAnalytics = {
+  days: number;
+  totalViews: number;
+  totalInquiries: number;
+  totalDemandResponses: number;
+  daily: { date: string; views: number; inquiries: number }[];
+};
+
+/** GET /businesses/my/stats */
+export async function getMyBusinessStats(): Promise<BusinessStats | null> {
+  const res = await api.get<{ success: boolean; data?: BusinessStats }>('/businesses/my/stats');
+  return res.data?.data ?? null;
+}
+
+/** GET /businesses/my/analytics?days= (7–90) */
+export async function getMyBusinessAnalytics(days: number): Promise<BusinessAnalytics | null> {
+  const res = await api.get<{ success: boolean; data?: BusinessAnalytics }>('/businesses/my/analytics', {
+    params: { days },
+  });
+  return res.data?.data ?? null;
 }

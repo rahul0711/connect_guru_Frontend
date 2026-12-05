@@ -1,14 +1,15 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
@@ -192,7 +193,7 @@ export default function LoginOtpScreen() {
           showsVerticalScrollIndicator={false}>
 
           {/* ── Back ── */}
-          <Pressable
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back"
             style={styles.backBtn}
             onPress={() => {
               if (step === 'otp') {
@@ -202,7 +203,7 @@ export default function LoginOtpScreen() {
                 router.back();
               }
             }}>
-            <Text style={styles.backArrow}>←</Text>
+            <Ionicons name="arrow-back" size={22} color="#111827" />
           </Pressable>
 
           {/* ── Header ── */}
@@ -354,7 +355,6 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 24, paddingBottom: 48 },
 
   backBtn: { marginTop: 8, alignSelf: 'flex-start', padding: 4, marginBottom: 4 },
-  backArrow: { fontSize: 22, color: TEXT },
 
   /* Header */
   headerSection: { alignItems: 'center', marginTop: 12, marginBottom: 4 },

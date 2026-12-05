@@ -1,8 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -380,7 +381,7 @@ export default function PlansScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header ── */}
       <View style={styles.header}>
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back"
           style={styles.backBtn}
           onPress={() => {
             if (view === 'choose') {
@@ -389,7 +390,7 @@ export default function PlansScreen() {
               router.back();
             }
           }}>
-          <Text style={styles.backIcon}>←</Text>
+          <Ionicons name="arrow-back" size={22} color="#111827" />
         </Pressable>
         <Text style={styles.headerTitle}>{headerTitle}</Text>
         <Pressable
@@ -468,7 +469,6 @@ const styles = StyleSheet.create({
     backgroundColor: BG,
   },
   backBtn: { padding: 4 },
-  backIcon: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
   historyBtn: {
     backgroundColor: '#FFF7ED',

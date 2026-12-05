@@ -1,9 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Platform,
@@ -15,9 +15,19 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  appendBusinessExtras,
+  BusinessExtraFields,
+  type BusinessExtraValues,
+  EMPTY_BUSINESS_EXTRAS,
+  extrasFromApi,
+  validateBusinessExtras,
+} from '@/components/BusinessExtraFields';
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
+import { formatBusinessHours, formatRupees } from '@/lib/format';
 import {
   getMyBusiness,
   updateMyBusiness,
@@ -63,8 +73,14 @@ export default function MyBusinessProfileScreen() {
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
 
   // Services
-  const [services, setServices] = useState<Array<{ serviceId?: number; serviceName: string; description?: string }>>([]);
+  const [services, setServices] = useState<
+    Array<{ serviceId?: number; serviceName: string; description?: string; price?: number | null }>
+  >([]);
   const [newServiceName, setNewServiceName] = useState('');
+  const [newServicePrice, setNewServicePrice] = useState('');
+  // Website / WhatsApp / working days / hours (newer backend fields)
+  const [extras, setExtras] = useState<BusinessExtraValues>(EMPTY_BUSINESS_EXTRAS);
+  const [initialExtras, setInitialExtras] = useState<BusinessExtraValues>(EMPTY_BUSINESS_EXTRAS);
 
   // Images
   const [existingImages, setExistingImages] = useState<MyBusinessImage[]>([]);
@@ -97,9 +113,14 @@ export default function MyBusinessProfileScreen() {
                 serviceId: s.serviceId,
                 serviceName: s.serviceName,
                 description: s.description || '',
+                price: s.price ?? null,
               }))
             : [{ serviceName: 'General Service' }],
         );
+
+        const ex = extrasFromApi(b);
+        setExtras(ex);
+        setInitialExtras(ex);
 
         setExistingImages(b.images || []);
         setRemoveImageIds([]);
@@ -162,8 +183,15 @@ export default function MyBusinessProfileScreen() {
 
   const handleAddService = () => {
     if (!newServiceName.trim()) return;
-    setServices((prev) => [...prev, { serviceName: newServiceName.trim() }]);
+    const priceText = newServicePrice.trim().replace(/[,₹\s]/g, '');
+    const price = priceText ? Number(priceText) : null;
+    if (priceText && (!Number.isFinite(price) || (price as number) < 0)) {
+      Alert.alert('Invalid Price', 'Please enter the service price as a number, e.g. 500.');
+      return;
+    }
+    setServices((prev) => [...prev, { serviceName: newServiceName.trim(), price }]);
     setNewServiceName('');
+    setNewServicePrice('');
   };
 
   const handleRemoveService = (index: number) => {
@@ -173,6 +201,11 @@ export default function MyBusinessProfileScreen() {
   const handleSaveUpdate = async () => {
     if (!businessName.trim()) {
       Alert.alert('Required', 'Please enter your business name.');
+      return;
+    }
+    const extrasError = validateBusinessExtras(extras);
+    if (extrasError) {
+      Alert.alert('Check Business Hours', extrasError);
       return;
     }
 
@@ -205,7 +238,13 @@ export default function MyBusinessProfileScreen() {
         if (s.description) {
           formData.append(`Services[${idx}].Description`, s.description);
         }
+        if (s.price !== null && s.price !== undefined) {
+          formData.append(`Services[${idx}].Price`, String(s.price));
+        }
       });
+
+      // Website / WhatsApp / days / hours — omit unchanged, "" clears
+      appendBusinessExtras(formData, extras, 'update', initialExtras);
 
       // Remove Image IDs
       removeImageIds.forEach((id) => {
@@ -263,8 +302,8 @@ export default function MyBusinessProfileScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header ── */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#111827" />
         </Pressable>
         <Text style={styles.headerTitle}>
           {business ? (isEditing ? 'Edit Business' : 'My Business Profile') : 'Business Profile'}
@@ -275,6 +314,7 @@ export default function MyBusinessProfileScreen() {
             onPress={() => {
               if (isEditing) {
                 setIsEditing(false);
+                setExtras(initialExtras);
               } else {
                 setIsEditing(true);
               }
@@ -394,7 +434,7 @@ export default function MyBusinessProfileScreen() {
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📍</Text>
                 <Text style={styles.infoText}>
-                  {business.address ? `${business.address}, ` : ''}{business.city || 'Vapi'}, {business.state || 'Gujarat'} - {business.pincode || ''}
+                  {[business.address, business.city, business.state].filter(Boolean).join(', ')}{business.pincode ? ` - ${business.pincode}` : ''}
                 </Text>
               </View>
 
@@ -513,7 +553,10 @@ export default function MyBusinessProfileScreen() {
               {services.map((s, idx) => (
                 <View key={idx} style={styles.serviceItemRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.serviceItemName}>• {s.serviceName}</Text>
+                    <Text style={styles.serviceItemName}>
+                      • {s.serviceName}
+                      {s.price !== null && s.price !== undefined ? `  —  ${formatRupees(s.price)}` : ''}
+                    </Text>
                     {s.description ? (
                       <Text style={styles.serviceItemDesc}>{s.description}</Text>
                     ) : null}
@@ -537,9 +580,35 @@ export default function MyBusinessProfileScreen() {
                     placeholder="Add a new service name..."
                     placeholderTextColor="#9CA3AF"
                   />
+                  <TextInput
+                    style={[styles.addServiceInput, { flex: 0, width: 80 }]}
+                    value={newServicePrice}
+                    onChangeText={setNewServicePrice}
+                    placeholder="₹ Price"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="numeric"
+                  />
                   <Pressable style={styles.btnAddService} onPress={handleAddService}>
                     <Text style={styles.btnAddServiceText}>+ Add</Text>
                   </Pressable>
+                </View>
+              )}
+
+              {/* ── Website, WhatsApp & Hours ── */}
+              <Text style={[styles.formSectionTitle, { marginTop: 16 }]}>Website & Business Hours</Text>
+              {isEditing ? (
+                <BusinessExtraFields value={extras} onChange={setExtras} />
+              ) : (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={styles.serviceItemDesc}>
+                    🌐 {extras.website || 'No website added'}
+                  </Text>
+                  <Text style={styles.serviceItemDesc}>
+                    💬 WhatsApp: {extras.whatsAppNumber || phoneNumber || 'Not added'}
+                  </Text>
+                  <Text style={styles.serviceItemDesc}>
+                    🕒 {formatBusinessHours(extras.workingDays.join(','), extras.openingTime, extras.closingTime) || 'Hours not set'}
+                  </Text>
                 </View>
               )}
 
@@ -612,7 +681,6 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   backBtn: { padding: 4 },
-  backIcon: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: TEXT, letterSpacing: -0.3 },
   editToggleBtn: {
     backgroundColor: ORANGE + '15',

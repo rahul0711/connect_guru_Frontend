@@ -1,9 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -194,8 +195,8 @@ export default function PaymentScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header Navigation ── */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#111827" />
         </Pressable>
         <Text style={styles.headerTitle}>Review & Pay</Text>
         <View style={{ width: 32 }} />
@@ -390,7 +391,6 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   backBtn: { padding: 4 },
-  backIcon: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 18, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
 
   scrollContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 },

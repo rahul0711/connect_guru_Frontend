@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -12,10 +11,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
-import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { BottomTabBar } from '@/components/BottomTabBar';
 
 import {
   getPublicBusinesses,
@@ -43,7 +43,6 @@ const CATEGORY_COLORS = [
 
 export default function AllCategoriesScreen() {
   const router = useRouter();
-  const bottomSafe = useBottomSafeHeight();
   const [categories, setCategories] = useState<Category[]>([]);
   const [bizCounts, setBizCounts] = useState<Record<number, number>>({});
   const [search, setSearch] = useState('');
@@ -134,7 +133,8 @@ export default function AllCategoriesScreen() {
   const renderItem = ({ item, index }: { item: Category; index: number }) => {
     const cid = resolveCategoryId(item);
     const theme = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
-    const count = bizCounts[cid] || 0;
+    // Prefer the server's count (newer backend); fall back to counting on the phone
+    const count = item.businessCount ?? bizCounts[cid] ?? 0;
     const countLabel = count === 1 ? '1 Business' : `${count} Businesses`;
 
     return (
@@ -210,36 +210,7 @@ export default function AllCategoriesScreen() {
         />
       )}
 
-      {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/home')}>
-          <Text style={styles.tabBarIcon}>🏠</Text>
-          <Text style={styles.tabBarLabel}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem}>
-          <Text style={[styles.tabBarIcon, { color: ORANGE }]}>🔲</Text>
-          <Text style={[styles.tabBarLabel, { color: ORANGE, fontWeight: '700' }]}>Categories</Text>
-        </Pressable>
-
-        {/* Center Tab Button */}
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push(userRole === 'Business' ? '/business' : '/create-demand')}>
-          <Text style={styles.tabBarIcon}>{userRole === 'Business' ? '🏢' : '➕'}</Text>
-          <Text style={styles.tabBarLabel}>{userRole === 'Business' ? 'Business' : 'Post'}</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/search')}>
-          <Text style={styles.tabBarIcon}>🔍</Text>
-          <Text style={styles.tabBarLabel}>Search</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/profile')}>
-          <Text style={styles.tabBarIcon}>👤</Text>
-          <Text style={styles.tabBarLabel}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomTabBar active="categories" isBusiness={userRole === 'Business'} />
     </SafeAreaView>
   );
 }
@@ -326,24 +297,6 @@ const styles = StyleSheet.create({
   },
 
   /* Bottom Tab Bar */
-  bottomTabBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    minHeight: 64,
-    backgroundColor: '#FFFFFF',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    paddingHorizontal: 10,
-    paddingTop: 8,
-  },
-  tabBarItem: { alignItems: 'center', justifyContent: 'center' },
-  tabBarIcon: { fontSize: 20, color: SECONDARY },
-  tabBarLabel: { fontSize: 10, color: SECONDARY, marginTop: 2 },
 
   /* Center Floating Post Action Button */
   centerPostButton: {

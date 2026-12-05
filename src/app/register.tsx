@@ -1,8 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
@@ -100,8 +101,8 @@ export default function RegisterScreen() {
           showsVerticalScrollIndicator={false}>
 
           {/* ── Back ── */}
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backArrow}>←</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={22} color="#111827" />
           </Pressable>
 
           {/* ── Header ── */}
@@ -329,7 +330,6 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 24, paddingBottom: 40 },
 
   backBtn: { marginTop: 8, marginBottom: 4, alignSelf: 'flex-start', padding: 4 },
-  backArrow: { fontSize: 22, color: TEXT },
 
   title: { fontSize: 22, fontWeight: '700', color: TEXT, textAlign: 'center', marginTop: 4 },
   subtitle: { fontSize: 13, color: SECONDARY, textAlign: 'center', marginTop: 2, marginBottom: 20 },

@@ -1,41 +1,54 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Dimensions,
+  Linking,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
-import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { NotificationBell } from '@/components/NotificationBell';
+import { BottomTabBar } from '@/components/BottomTabBar';
+import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
+import { formatRupees, timeAgo } from '@/lib/format';
+import { resolveImageUrl } from '@/lib/image-url';
 import {
   getMyDemands,
+  getOpenDemands,
   getPublicBusinesses,
   getPublicCategories,
+  getUserProfile,
+  likeDemand,
   resolveBusinessCategoryName,
   resolveBusinessId,
   resolveBusinessImageUrl,
+  unlikeDemand,
   type Demand,
 } from '@/services/user';
+import { type Advertisement, getLiveAds } from '@/services/ads';
 import { type Business, type Category, resolveCategoryId } from '@/services/admin';
+import { getFollowingBusinesses } from '@/services/social';
 
-const { width: W } = Dimensions.get('window');
 const ORANGE = '#E85D04';
 const TEXT = '#111827';
 const SECONDARY = '#6B7280';
 const BG = '#F8F9FA';
 const CARD = '#FFFFFF';
 const BORDER = '#F3F4F6';
+
+const HOME_CITY_KEY = 'home_city';
 
 const CATEGORY_COLORS = [
   { icon: '🏠', bg: '#EEF4FF', color: '#2563EB' },
@@ -44,19 +57,179 @@ const CATEGORY_COLORS = [
   { icon: '🚗', bg: '#EEF4FF', color: '#1D4ED8' },
 ];
 
+type FeedTab = 'All Feeds' | 'Requirements' | 'Businesses' | 'Following';
+
+const getInitials = (name?: string) => {
+  if (!name) return 'U';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+};
+
+const demandKey = (d: Demand) => d.demandId ?? d.id ?? 0;
+
+// ── Demand (requirement) feed card ─────────────────────────────
+function DemandFeedCard({
+  item,
+  fallbackName,
+  onToggleLike,
+  onOpenComments,
+  onUpgrade,
+}: {
+  item: Demand;
+  fallbackName: string;
+  onToggleLike: (d: Demand) => void;
+  onOpenComments: (d: Demand) => void;
+  onUpgrade: () => void;
+}) {
+  const categoryName = item.category?.categoryName || 'General';
+  const name = item.userName || fallbackName || 'Customer';
+  const city = item.userCity || item.city || '';
+  const when = timeAgo(item.createdAt);
+  const meta = [city, when].filter(Boolean).join('  •  ');
+  const photos = (item.images ?? [])
+    .map(img => ({ id: img.demandImageId, uri: resolveImageUrl(img.imageUrl) }))
+    .filter((x): x is { id: number; uri: string } => !!x.uri);
+
+  const handleShare = () => {
+    const message = [item.title, item.description].filter(Boolean).join('\n\n');
+    Share.share({ message }).catch(() => {});
+  };
+
+  return (
+    <View style={styles.feedCard}>
+      <View style={styles.feedHeader}>
+        <View style={styles.feedUserAvatar}>
+          <Text style={styles.feedAvatarText}>{item.detailsLocked ? '🔒' : getInitials(name)}</Text>
+        </View>
+
+        <View style={styles.feedUserInfo}>
+          <Text style={styles.feedUserName}>{item.detailsLocked ? 'Customer' : name}</Text>
+          {meta ? <Text style={styles.feedUserLocation}>{meta}</Text> : null}
+        </View>
+
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <View style={styles.viewsBadge}>
+            <Text style={styles.viewsBadgeText}>👁️ {item.viewCount ?? 0} views</Text>
+          </View>
+          <View style={styles.lookingForBadge}>
+            <Text style={styles.lookingForText}>Looking For</Text>
+          </View>
+        </View>
+      </View>
+
+      <Text style={styles.postTitle}>{item.title}</Text>
+
+      {item.detailsLocked ? (
+        <Pressable style={styles.lockCard} onPress={onUpgrade}>
+          <Text style={styles.lockCardTitle}>🔒 Details locked</Text>
+          <Text style={styles.lockCardSub}>Upgrade to Pro to view details</Text>
+        </Pressable>
+      ) : (
+        <>
+          {item.description ? <Text style={styles.postBody}>{item.description}</Text> : null}
+          {photos.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoStrip}>
+              {photos.map(p => (
+                <Image key={p.id} source={{ uri: p.uri }} style={styles.photoThumb} contentFit="cover" />
+              ))}
+            </ScrollView>
+          )}
+          {item.budget ? <Text style={styles.budgetText}>Budget: {formatRupees(item.budget)}</Text> : null}
+        </>
+      )}
+
+      <View style={styles.tagChip}>
+        <Text style={styles.tagChipText}>{categoryName}</Text>
+      </View>
+
+      <View style={styles.postActionsRow}>
+        <Pressable style={styles.postActionItem} onPress={() => onToggleLike(item)}>
+          <Text style={[styles.actionIcon, !item.isLiked && { opacity: 0.55 }]}>👍</Text>
+          <Text style={[styles.actionText, item.isLiked && { color: ORANGE, fontWeight: '700' }]}>
+            {item.likeCount ?? 0}
+          </Text>
+        </Pressable>
+        <Pressable style={styles.postActionItem} onPress={() => onOpenComments(item)}>
+          <Text style={styles.actionIcon}>💬</Text>
+          <Text style={styles.actionText}>{item.commentCount ?? 0}</Text>
+        </Pressable>
+        <Pressable style={styles.postActionItem} onPress={handleShare}>
+          <Text style={styles.actionIcon}>↗️</Text>
+          <Text style={styles.actionText}>Share</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+// ── Business feed card ─────────────────────────────────────────
+function BusinessFeedCard({ biz, onPress }: { biz: Business; onPress: () => void }) {
+  const imgUrl = resolveBusinessImageUrl(biz);
+  const catName = resolveBusinessCategoryName(biz);
+  const location = [biz.city, biz.state].filter(Boolean).join(', ');
+  const rating = biz.reviewCount && biz.averageRating ? biz.averageRating : null;
+
+  const handleCall = () => {
+    if (biz.phoneNumber) Linking.openURL(`tel:${biz.phoneNumber}`);
+    else Alert.alert('Call', 'Phone number not available.');
+  };
+
+  return (
+    <Pressable style={styles.businessCard} onPress={onPress}>
+      {imgUrl ? (
+        <Image source={{ uri: imgUrl }} style={styles.businessImage} contentFit="cover" />
+      ) : (
+        <View style={styles.businessAvatar}>
+          <Text style={styles.businessAvatarText}>{biz.businessName?.charAt(0) ?? 'B'}</Text>
+        </View>
+      )}
+
+      <View style={styles.businessCardContent}>
+        <Text style={styles.businessCardTitle}>{biz.businessName}</Text>
+        <Text style={styles.businessCardSub}>
+          {catName}
+          {rating ? `  •  ⭐ ${rating.toFixed(1)}` : ''}
+        </Text>
+        {location ? <Text style={styles.businessCardLocation}>📍 {location}</Text> : null}
+
+        {biz.services && biz.services.length > 0 && (
+          <View style={styles.servicesRow}>
+            {biz.services.slice(0, 3).map(s => (
+              <View key={s.serviceId} style={styles.serviceTag}>
+                <Text style={styles.serviceTagText}>{s.serviceName}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
+      <Pressable style={styles.contactBtn} onPress={handleCall}>
+        <Text style={styles.contactBtnText}>📞 Call</Text>
+      </Pressable>
+    </Pressable>
+  );
+}
+
 export default function UserHomeScreen() {
   const router = useRouter();
-  const bottomSafe = useBottomSafeHeight();
   const [categories, setCategories] = useState<Category[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [demands, setDemands] = useState<Demand[]>([]);
-  const [activeTab, setActiveTab] = useState<'All Feeds' | 'Requirements' | 'Businesses' | 'Following'>('All Feeds');
-  const [search, setSearch] = useState('');
+  /** true when Demands/open failed and the feed shows only the user's own demands */
+  const [demandsAreMine, setDemandsAreMine] = useState(false);
+  const [following, setFollowing] = useState<Business[]>([]);
+  const [followingUnavailable, setFollowingUnavailable] = useState(false);
+  const [ads, setAds] = useState<Advertisement[]>([]);
+  const [activeTab, setActiveTab] = useState<FeedTab>('All Feeds');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [userName, setUserName] = useState('');
   const [userRole, setUserRole] = useState('');
-  const [locationName, setLocationName] = useState('Vapi, Gujarat');
+  const [locationName, setLocationName] = useState('');
+  const [cityModal, setCityModal] = useState(false);
+  const [cityDraft, setCityDraft] = useState('');
+  const [bellRefreshKey, setBellRefreshKey] = useState(0);
 
   const loadData = async () => {
     try {
@@ -69,19 +242,50 @@ export default function UserHomeScreen() {
         } catch {}
       }
 
-      const [catRes, bizRes, demRes] = await Promise.allSettled([
+      // Location label: saved choice, else the profile's city/state
+      const savedCity = await AsyncStorage.getItem(HOME_CITY_KEY).catch(() => null);
+      if (savedCity) {
+        setLocationName(savedCity);
+      } else {
+        getUserProfile()
+          .then(res => {
+            const loc = [res.data?.city, res.data?.state].filter(Boolean).join(', ');
+            if (loc) setLocationName(loc);
+          })
+          .catch(() => {});
+      }
+
+      const [catRes, bizRes, openRes, followRes, adsRes] = await Promise.allSettled([
         getPublicCategories(),
         getPublicBusinesses(),
-        getMyDemands(),
+        getOpenDemands(),
+        getFollowingBusinesses(),
+        getLiveAds('Home'),
       ]);
 
       const catList = catRes.status === 'fulfilled' ? (catRes.value.data ?? []) : [];
       const bizList = bizRes.status === 'fulfilled' ? (bizRes.value.data ?? []) : [];
-      const demList = demRes.status === 'fulfilled' ? (demRes.value.data ?? []) : [];
+
+      // Feed uses everyone's open demands. Older backends may refuse this for
+      // customers, so fall back to the user's own demands rather than showing nothing.
+      let demList: Demand[] = [];
+      let mine = false;
+      if (openRes.status === 'fulfilled') {
+        demList = openRes.value.data ?? [];
+      } else {
+        try {
+          demList = (await getMyDemands()).data ?? [];
+          mine = true;
+        } catch {}
+      }
 
       setCategories(catList.filter(c => c.isActive !== false));
       setBusinesses(bizList);
       setDemands(demList);
+      setDemandsAreMine(mine);
+      setFollowing(followRes.status === 'fulfilled' ? followRes.value : []);
+      setFollowingUnavailable(followRes.status === 'rejected' && isNotFound(followRes.reason));
+      setAds(adsRes.status === 'fulfilled' ? adsRes.value : []);
     } catch (e) {
       console.warn('[UserHome] Load error', e);
     } finally {
@@ -94,27 +298,58 @@ export default function UserHomeScreen() {
     loadData();
   }, []);
 
-  const handleLogout = async () => {
-    Alert.alert('Logout', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          await AsyncStorage.multiRemove(['auth_token', 'user_data']);
-          router.replace('/');
-        },
-      },
-    ]);
+  // Refresh the unread badge whenever Home regains focus
+  useFocusEffect(
+    useCallback(() => {
+      setBellRefreshKey(k => k + 1);
+    }, []),
+  );
+
+  const handleToggleLike = async (d: Demand) => {
+    const id = demandKey(d);
+    if (!id) return;
+    const wasLiked = !!d.isLiked;
+    const patch = (liked: boolean, count: number) =>
+      setDemands(list =>
+        list.map(x => (demandKey(x) === id ? { ...x, isLiked: liked, likeCount: Math.max(0, count) } : x)),
+      );
+    // Optimistic update
+    patch(!wasLiked, (d.likeCount ?? 0) + (wasLiked ? -1 : 1));
+    try {
+      const res = wasLiked ? await unlikeDemand(id) : await likeDemand(id);
+      if (res) patch(res.isLiked, res.likeCount);
+    } catch (err) {
+      patch(wasLiked, d.likeCount ?? 0);
+      Alert.alert(
+        'Like',
+        isNotFound(err) ? 'This feature is not available yet. Please try again later.' : getApiErrorMessage(err),
+      );
+    }
   };
 
-  const getInitials = (name?: string) => {
-    if (!name) return 'U';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
+  const openComments = (d: Demand) => {
+    const id = demandKey(d);
+    if (!id) return;
+    router.push({ pathname: '/demand-comments', params: { demandId: String(id), title: d.title } });
+  };
+
+  const goUpgrade = () => router.push('/plans');
+  const openBusiness = (biz: Business) =>
+    router.push({ pathname: '/business-detail', params: { id: resolveBusinessId(biz) } });
+
+  const openAd = (ad: Advertisement) => {
+    const target = ad.targetUrl?.trim();
+    if (!target) return;
+    if (target.startsWith('/')) router.push(target as any);
+    else Linking.openURL(/^https?:\/\//i.test(target) ? target : `https://${target}`).catch(() => {});
+  };
+
+  const saveCity = async () => {
+    const value = cityDraft.trim();
+    setCityModal(false);
+    if (!value) return;
+    setLocationName(value);
+    await AsyncStorage.setItem(HOME_CITY_KEY, value).catch(() => {});
   };
 
   if (loading) {
@@ -125,32 +360,68 @@ export default function UserHomeScreen() {
     );
   }
 
+  const fallbackName = demandsAreMine ? userName : '';
+  const ad = ads[0];
+  const adImage = ad ? resolveImageUrl(ad.bannerImageUrl) : undefined;
+
+  // All Feeds: demands and businesses merged, newest first
+  const allFeed = [
+    ...demands.map(d => ({ kind: 'demand' as const, at: d.createdAt ?? '', d })),
+    ...businesses.map(b => ({ kind: 'business' as const, at: b.approvedAt || b.createdAt || '', b })),
+  ].sort((a, b) => (b.at > a.at ? 1 : b.at < a.at ? -1 : 0));
+
+  const renderDemand = (item: Demand) => (
+    <DemandFeedCard
+      key={`d-${demandKey(item)}`}
+      item={item}
+      fallbackName={fallbackName}
+      onToggleLike={handleToggleLike}
+      onOpenComments={openComments}
+      onUpgrade={goUpgrade}
+    />
+  );
+  const renderBusiness = (biz: Business) => (
+    <BusinessFeedCard key={`b-${resolveBusinessId(biz)}`} biz={biz} onPress={() => openBusiness(biz)} />
+  );
+  const emptyBox = (icon: string, text: string) => (
+    <View style={styles.emptyBox}>
+      <Text style={styles.emptyIcon}>{icon}</Text>
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safe}>
       {/* ── Instagram-Style Top Brand Header Bar ── */}
       <BrandHeader
         rightAction={
-          <Pressable style={styles.locationSelector}>
-            <Text style={styles.locationPinIcon}>📍</Text>
-            <Text style={styles.locationText}>{locationName}</Text>
-            <Text style={styles.locationDropdownArrow}>▾</Text>
-          </Pressable>
+          <View style={styles.headerRight}>
+            <Pressable
+              style={styles.locationSelector}
+              onPress={() => {
+                setCityDraft(locationName);
+                setCityModal(true);
+              }}>
+              <Text style={styles.locationPinIcon}>📍</Text>
+              <Text style={styles.locationText} numberOfLines={1}>
+                {locationName || 'Set location'}
+              </Text>
+              <Text style={styles.locationDropdownArrow}>▾</Text>
+            </Pressable>
+            <NotificationBell refreshKey={bellRefreshKey} />
+          </View>
         }
       />
 
-      {/* ── Search Input Bar ── */}
+      {/* ── Search Bar (opens Search) ── */}
       <View style={styles.searchSection}>
-        <View style={styles.searchBar}>
+        <Pressable style={styles.searchBar} onPress={() => router.push('/search')}>
           <Text style={styles.searchIcon}>🔍</Text>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search businesses, products, services..."
-            placeholderTextColor="#9CA3AF"
-            value={search}
-            onChangeText={setSearch}
-          />
-        </View>
-        <Pressable style={styles.filterButton}>
+          <Text style={[styles.searchInput, { color: '#9CA3AF' }]} numberOfLines={1}>
+            Search businesses, products, services...
+          </Text>
+        </Pressable>
+        <Pressable style={styles.filterButton} onPress={() => router.push('/search')}>
           <Text style={styles.filterIcon}>🌪️</Text>
         </Pressable>
       </View>
@@ -164,29 +435,36 @@ export default function UserHomeScreen() {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              setBellRefreshKey(k => k + 1);
               loadData();
             }}
             tintColor={ORANGE}
           />
         }>
-        {/* ── Promo Banner Card ── */}
-        <View style={styles.bannerCard}>
-          <View style={styles.bannerLeft}>
-            <Text style={styles.bannerTitle}>Grow Your Business</Text>
-            <Text style={styles.bannerSubtitle}>with Connect Guru Pro</Text>
-            <Pressable style={styles.bannerCta}>
-              <Text style={styles.bannerCtaText}>Upgrade Now</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.bannerRight}>
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountBadgeText}>50%</Text>
-              <Text style={styles.discountBadgeSub}>OFF</Text>
+        {/* ── Banner: live ad, else the static Pro banner for business owners ── */}
+        {ad && adImage ? (
+          <Pressable style={styles.adBanner} onPress={() => openAd(ad)} disabled={!ad.targetUrl}>
+            <Image source={{ uri: adImage }} style={styles.adImage} contentFit="cover" />
+          </Pressable>
+        ) : userRole === 'Business' ? (
+          <View style={styles.bannerCard}>
+            <View style={styles.bannerLeft}>
+              <Text style={styles.bannerTitle}>Grow Your Business</Text>
+              <Text style={styles.bannerSubtitle}>with Connect Guru Pro</Text>
+              <Pressable style={styles.bannerCta} onPress={goUpgrade}>
+                <Text style={styles.bannerCtaText}>Upgrade Now</Text>
+              </Pressable>
             </View>
-            <Text style={styles.bannerIllustration}>📢</Text>
+
+            <View style={styles.bannerRight}>
+              <View style={styles.discountBadge}>
+                <Text style={styles.discountBadgeText}>50%</Text>
+                <Text style={styles.discountBadgeSub}>OFF</Text>
+              </View>
+              <Text style={styles.bannerIllustration}>📢</Text>
+            </View>
           </View>
-        </View>
+        ) : null}
 
         {/* ── Category Circle Icons Bar ── */}
         <View style={styles.categoriesRow}>
@@ -244,271 +522,60 @@ export default function UserHomeScreen() {
         </View>
 
         {/* ── Feed Content Cards ── */}
-        {activeTab === 'Businesses' ? (
-          /* Live Approved Businesses from /api/businesses */
-          <View style={styles.cardsContainer}>
-            {businesses.length === 0 ? (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyIcon}>🏢</Text>
-                <Text style={styles.emptyText}>No public businesses found</Text>
-              </View>
-            ) : (
-              businesses.map(biz => {
-                const imgUrl = resolveBusinessImageUrl(biz);
-                const catName = resolveBusinessCategoryName(biz);
-                const bizId = resolveBusinessId(biz);
-                return (
-                  <Pressable
-                    key={bizId}
-                    style={styles.businessCard}
-                    onPress={() =>
-                      router.push({ pathname: '/business-detail', params: { id: bizId } })
-                    }>
-                    {imgUrl ? (
-                      <Image source={{ uri: imgUrl }} style={styles.businessImage} contentFit="cover" />
-                    ) : (
-                      <View style={styles.businessAvatar}>
-                        <Text style={styles.businessAvatarText}>
-                          {biz.businessName?.charAt(0) ?? 'B'}
-                        </Text>
-                      </View>
+        <View style={styles.cardsContainer}>
+          {activeTab === 'Businesses'
+            ? businesses.length === 0
+              ? emptyBox('🏢', 'No public businesses found')
+              : businesses.map(renderBusiness)
+            : activeTab === 'Requirements'
+              ? demands.length === 0
+                ? emptyBox('📋', 'No requirements posted yet')
+                : demands.map(renderDemand)
+              : activeTab === 'Following'
+                ? following.length === 0
+                  ? emptyBox(
+                      '⭐',
+                      followingUnavailable
+                        ? 'Following will be available soon'
+                        : 'Follow businesses to see them here',
+                    )
+                  : following.map(renderBusiness)
+                : allFeed.length === 0
+                  ? emptyBox('📰', 'Nothing in your feed yet')
+                  : allFeed.map(entry =>
+                      entry.kind === 'demand' ? renderDemand(entry.d) : renderBusiness(entry.b),
                     )}
-
-                    <View style={styles.businessCardContent}>
-                      <Text style={styles.businessCardTitle}>{biz.businessName}</Text>
-                      <Text style={styles.businessCardSub}>{catName}</Text>
-                      <Text style={styles.businessCardLocation}>
-                        📍 {[biz.address, biz.city, biz.state].filter(Boolean).join(', ') || 'N/A'}
-                      </Text>
-
-                      {biz.services && biz.services.length > 0 && (
-                        <View style={styles.servicesRow}>
-                          {biz.services.slice(0, 3).map(s => (
-                            <View key={s.serviceId} style={styles.serviceTag}>
-                              <Text style={styles.serviceTagText}>{s.serviceName}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      )}
-                    </View>
-
-                    <Pressable style={styles.contactBtn}>
-                      <Text style={styles.contactBtnText}>📞 Contact</Text>
-                    </Pressable>
-                  </Pressable>
-                );
-              })
-            )}
-          </View>
-        ) : activeTab === 'Requirements' ? (
-          /* Requirements List loaded from /api/Demands/my */
-          <View style={styles.cardsContainer}>
-            {demands.length === 0 ? (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyIcon}>📋</Text>
-                <Text style={styles.emptyText}>No requirements posted yet</Text>
-              </View>
-            ) : (
-              demands.map(item => {
-                const categoryName = item.category?.categoryName || 'General';
-                const createdDate = item.createdAt
-                  ? new Date(item.createdAt).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })
-                  : 'Recently';
-
-                return (
-                  <View key={item.demandId || item.id} style={styles.feedCard}>
-                    <View style={styles.feedHeader}>
-                      <View style={styles.feedUserAvatar}>
-                        <Text style={styles.feedAvatarText}>{getInitials(userName)}</Text>
-                      </View>
-
-                      <View style={styles.feedUserInfo}>
-                        <Text style={styles.feedUserName}>{userName || 'You'}</Text>
-                        <Text style={styles.feedUserLocation}>{locationName}  •  {createdDate}</Text>
-                      </View>
-
-                      <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                        <View style={styles.viewsBadge}>
-                          <Text style={styles.viewsBadgeText}>👁️ {item.viewCount ?? 0} views</Text>
-                        </View>
-                        <View style={styles.lookingForBadge}>
-                          <Text style={styles.lookingForText}>{item.status || 'Open'}</Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    <Text style={styles.postTitle}>{item.title}</Text>
-                    {item.description ? (
-                      <Text style={styles.postBody}>{item.description}</Text>
-                    ) : null}
-
-                    <View style={styles.tagChip}>
-                      <Text style={styles.tagChipText}>{categoryName}</Text>
-                    </View>
-
-                    <View style={styles.postActionsRow}>
-                      <Pressable style={styles.postActionItem}>
-                        <Text style={styles.actionIcon}>👍</Text>
-                        <Text style={styles.actionText}>0</Text>
-                      </Pressable>
-                      <Pressable style={styles.postActionItem}>
-                        <Text style={styles.actionIcon}>💬</Text>
-                        <Text style={styles.actionText}>0</Text>
-                      </Pressable>
-                      <Pressable style={styles.postActionItem}>
-                        <Text style={styles.actionIcon}>🔖</Text>
-                        <Text style={styles.actionText}>Save</Text>
-                      </Pressable>
-                      <Pressable style={styles.postActionItem}>
-                        <Text style={styles.actionIcon}>↗️</Text>
-                        <Text style={styles.actionText}>Share</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        ) : (
-          /* All Feeds (Demands from /api/Demands/my + Businesses from /api/businesses) */
-          <View style={styles.cardsContainer}>
-            {/* Real User Demands */}
-            {demands.map(item => {
-              const categoryName = item.category?.categoryName || 'General';
-              const createdDate = item.createdAt
-                ? new Date(item.createdAt).toLocaleDateString('en-IN', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : 'Recently';
-
-              return (
-                <View key={item.demandId || item.id} style={styles.feedCard}>
-                  <View style={styles.feedHeader}>
-                    <View style={styles.feedUserAvatar}>
-                      <Text style={styles.feedAvatarText}>{getInitials(userName)}</Text>
-                    </View>
-
-                    <View style={styles.feedUserInfo}>
-                      <Text style={styles.feedUserName}>{userName || 'You'}</Text>
-                      <Text style={styles.feedUserLocation}>{locationName}  •  {createdDate}</Text>
-                    </View>
-
-                    <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                      <View style={styles.viewsBadge}>
-                        <Text style={styles.viewsBadgeText}>👁️ {item.viewCount ?? 0} views</Text>
-                      </View>
-                      <View style={styles.lookingForBadge}>
-                        <Text style={styles.lookingForText}>{item.status || 'Open'}</Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  <Text style={styles.postTitle}>{item.title}</Text>
-                  {item.description ? (
-                    <Text style={styles.postBody}>{item.description}</Text>
-                  ) : null}
-
-                  <View style={styles.tagChip}>
-                    <Text style={styles.tagChipText}>{categoryName}</Text>
-                  </View>
-
-                  <View style={styles.postActionsRow}>
-                    <Pressable style={styles.postActionItem}>
-                      <Text style={styles.actionIcon}>👍</Text>
-                      <Text style={styles.actionText}>0</Text>
-                    </Pressable>
-                    <Pressable style={styles.postActionItem}>
-                      <Text style={styles.actionIcon}>💬</Text>
-                      <Text style={styles.actionText}>0</Text>
-                    </Pressable>
-                    <Pressable style={styles.postActionItem}>
-                      <Text style={styles.actionIcon}>🔖</Text>
-                      <Text style={styles.actionText}>Save</Text>
-                    </Pressable>
-                    <Pressable style={styles.postActionItem}>
-                      <Text style={styles.actionIcon}>↗️</Text>
-                      <Text style={styles.actionText}>Share</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })}
-
-            {businesses.slice(0, 3).map(biz => {
-              const imgUrl = resolveBusinessImageUrl(biz);
-              const catName = resolveBusinessCategoryName(biz);
-              const bizId = resolveBusinessId(biz);
-              return (
-                <Pressable
-                  key={bizId}
-                  style={styles.businessCard}
-                  onPress={() =>
-                    router.push({ pathname: '/business-detail', params: { id: bizId } })
-                  }>
-                  {imgUrl ? (
-                    <Image source={{ uri: imgUrl }} style={styles.businessImage} contentFit="cover" />
-                  ) : (
-                    <View style={styles.businessAvatar}>
-                      <Text style={styles.businessAvatarText}>
-                        {biz.businessName?.charAt(0) ?? 'B'}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View style={styles.businessCardContent}>
-                    <Text style={styles.businessCardTitle}>{biz.businessName}</Text>
-                    <Text style={styles.businessCardSub}>{catName}</Text>
-                    <Text style={styles.businessCardLocation}>
-                      📍 {[biz.city, biz.state].filter(Boolean).join(', ') || 'Vapi, Gujarat'}
-                    </Text>
-                  </View>
-
-                  <Pressable style={styles.contactBtn}>
-                    <Text style={styles.contactBtnText}>📞 Call</Text>
-                  </Pressable>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+        </View>
       </ScrollView>
 
-      {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
-        <Pressable style={styles.tabBarItem}>
-          <Text style={[styles.tabBarIcon, { color: ORANGE }]}>🏠</Text>
-          <Text style={[styles.tabBarLabel, { color: ORANGE, fontWeight: '700' }]}>Home</Text>
-        </Pressable>
+      {/* ── City picker ── */}
+      <Modal visible={cityModal} animationType="fade" transparent onRequestClose={() => setCityModal(false)}>
+        <View style={styles.cityOverlay}>
+          <View style={styles.cityBox}>
+            <Text style={styles.cityTitle}>Your location</Text>
+            <TextInput
+              style={styles.cityInput}
+              placeholder="City, State (e.g. Surat, Gujarat)"
+              placeholderTextColor="#9CA3AF"
+              value={cityDraft}
+              onChangeText={setCityDraft}
+              autoFocus
+              onSubmitEditing={saveCity}
+              returnKeyType="done"
+            />
+            <View style={styles.cityBtnRow}>
+              <Pressable style={styles.cityCancel} onPress={() => setCityModal(false)}>
+                <Text style={styles.cityCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable style={styles.citySave} onPress={saveCity}>
+                <Text style={styles.citySaveText}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/categories')}>
-          <Text style={styles.tabBarIcon}>🔲</Text>
-          <Text style={styles.tabBarLabel}>Categories</Text>
-        </Pressable>
-
-        {/* Center Tab Button */}
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push(userRole === 'Business' ? '/business' : '/create-demand')}>
-          <Text style={styles.tabBarIcon}>{userRole === 'Business' ? '🏢' : '➕'}</Text>
-          <Text style={styles.tabBarLabel}>{userRole === 'Business' ? 'Business' : 'Post'}</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/search')}>
-          <Text style={styles.tabBarIcon}>🔍</Text>
-          <Text style={styles.tabBarLabel}>Search</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/profile')}>
-          <Text style={styles.tabBarIcon}>👤</Text>
-          <Text style={styles.tabBarLabel}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomTabBar active="home" isBusiness={userRole === 'Business'} />
     </SafeAreaView>
   );
 }
@@ -534,7 +601,37 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   locationPinIcon: { fontSize: 16, color: ORANGE },
-  locationText: { fontSize: 15, fontWeight: '700', color: TEXT },
+  locationText: { fontSize: 13, fontWeight: '700', color: TEXT, maxWidth: 96 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+
+  /* Ad banner */
+  adBanner: { marginHorizontal: 16, marginTop: 14, borderRadius: 20, overflow: 'hidden', backgroundColor: '#F3F4F6' },
+  adImage: { width: '100%', aspectRatio: 2.6 },
+
+  /* Feed extras */
+  lockCard: {
+    backgroundColor: '#FFF7ED', borderRadius: 12, borderWidth: 1, borderColor: '#FED7AA',
+    padding: 12, marginTop: 6, marginBottom: 8,
+  },
+  lockCardTitle: { fontSize: 13, fontWeight: '800', color: TEXT },
+  lockCardSub: { fontSize: 12, color: ORANGE, fontWeight: '700', marginTop: 2 },
+  photoStrip: { marginTop: 8, marginBottom: 4 },
+  photoThumb: { width: 84, height: 84, borderRadius: 10, marginRight: 8, backgroundColor: '#F3F4F6' },
+  budgetText: { fontSize: 13, fontWeight: '800', color: ORANGE, marginTop: 6 },
+
+  /* City picker */
+  cityOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
+  cityBox: { backgroundColor: CARD, borderRadius: 20, padding: 20 },
+  cityTitle: { fontSize: 16, fontWeight: '800', color: TEXT, marginBottom: 12 },
+  cityInput: {
+    borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11,
+    fontSize: 14, color: TEXT, backgroundColor: '#FAFAFA',
+  },
+  cityBtnRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
+  cityCancel: { paddingHorizontal: 16, paddingVertical: 10 },
+  cityCancelText: { color: SECONDARY, fontWeight: '700' },
+  citySave: { backgroundColor: ORANGE, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },
+  citySaveText: { color: '#FFF', fontWeight: '800' },
   locationDropdownArrow: { fontSize: 14, color: SECONDARY },
   topRightActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   topPostDemandBtn: {
@@ -803,24 +900,6 @@ const styles = StyleSheet.create({
   contactBtnText: { color: ORANGE, fontWeight: '700', fontSize: 12 },
 
   /* Bottom Tab Bar */
-  bottomTabBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    minHeight: 64,
-    backgroundColor: CARD,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    paddingHorizontal: 10,
-    paddingTop: 8,
-  },
-  tabBarItem: { alignItems: 'center', justifyContent: 'center' },
-  tabBarIcon: { fontSize: 20, color: SECONDARY },
-  tabBarLabel: { fontSize: 10, color: SECONDARY, marginTop: 2 },
 
   /* Center Floating Post Action Button */
   centerPostButton: {

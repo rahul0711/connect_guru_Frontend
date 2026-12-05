@@ -3,13 +3,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -22,6 +22,7 @@ import {
   suspendBusiness,
   type Business,
 } from '@/services/admin';
+import { resolveImageUrl } from '@/lib/image-url';
 
 const ORANGE = '#E85D04';
 const TEXT = '#111827';
@@ -230,9 +231,7 @@ export default function BusinessDetailScreen() {
             <Text style={styles.sectionSubtitle}>Business Gallery ({biz.images.length})</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.galleryScroll}>
               {biz.images.map((img, idx) => {
-                const fullImgUrl = img.imageUrl.startsWith('http')
-                  ? img.imageUrl
-                  : `https://demo.scriptindia.in:8054${img.imageUrl}`;
+                const fullImgUrl = resolveImageUrl(img.imageUrl) ?? '';
                 return (
                   <Image
                     key={img.businessImageId || idx}
@@ -254,7 +253,7 @@ export default function BusinessDetailScreen() {
           </View>
 
           <InfoRow label="Business ID" value={`#${resolveBusinessId(biz)}`} />
-          <InfoRow label="Owner Name" value={biz.ownerName || 'Business Owner'} />
+          <InfoRow label="Owner Name" value={biz.ownerName || '—'} />
           <InfoRow label="Mobile Number" value={biz.phoneNumber} />
           <InfoRow label="Email" value={biz.email} />
           <InfoRow label="Category" value={categoryName} />

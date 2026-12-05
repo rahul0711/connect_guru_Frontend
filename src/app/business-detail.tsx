@@ -1,18 +1,22 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
+  KeyboardAvoidingView,
   Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
@@ -25,6 +29,16 @@ import {
   resolveBusinessImageUrl,
 } from '@/services/user';
 import { type Business } from '@/services/admin';
+import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
+import { formatBusinessHours, formatRupees, starString, timeAgo, whatsAppUrl } from '@/lib/format';
+import { resolveImageUrl } from '@/lib/image-url';
+import { getStoredUser, type StoredUser } from '@/lib/session';
+import { sendInquiry } from '@/services/inquiries';
+import { type BusinessReviews, getBusinessReviews, submitBusinessReview } from '@/services/reviews';
+import { followBusiness, saveBusiness, unfollowBusiness, unsaveBusiness } from '@/services/social';
+
+const NOT_AVAILABLE_YET = 'This feature is not available yet. Please try again later.';
+const DEFAULT_INQUIRY = "Hi, I'm interested in your services. Please share more details.";
 
 const ORANGE = '#E85D04';
 const TEXT = '#111827';
@@ -139,6 +153,42 @@ export default function UserBusinessDetailScreen() {
   const [biz, setBiz] = useState<Business | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaved, setIsSaved] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followerCount, setFollowerCount] = useState<number | undefined>(undefined);
+  const [busyAction, setBusyAction] = useState<'save' | 'follow' | null>(null);
+  const [me, setMe] = useState<StoredUser | null>(null);
+
+  // Reviews
+  const [reviews, setReviews] = useState<BusinessReviews | null>(null);
+  const [reviewModal, setReviewModal] = useState(false);
+  const [draftRating, setDraftRating] = useState(0);
+  const [draftComment, setDraftComment] = useState('');
+  const [savingReview, setSavingReview] = useState(false);
+
+  // Inquiry
+  const [inquiryModal, setInquiryModal] = useState(false);
+  const [inquiryText, setInquiryText] = useState(DEFAULT_INQUIRY);
+  const [sendingInquiry, setSendingInquiry] = useState(false);
+
+  useEffect(() => {
+    getStoredUser().then(setMe);
+  }, []);
+
+  const loadReviews = useCallback(() => {
+    if (!numId) return;
+    getBusinessReviews(numId)
+      .then(setReviews)
+      .catch(() => setReviews(null)); // 404 on older backend → fall back to business fields
+  }, [numId]);
+
+  useEffect(() => { loadReviews(); }, [loadReviews]);
+
+  useEffect(() => {
+    if (!biz) return;
+    setIsSaved(!!biz.isSaved);
+    setIsFollowing(!!biz.isFollowing);
+    setFollowerCount(biz.followerCount);
+  }, [biz]);
 
   useEffect(() => {
     if (!numId) { setLoading(false); return; }
@@ -177,10 +227,18 @@ export default function UserBusinessDetailScreen() {
 
   const imageUrl = resolveBusinessImageUrl(biz);
   const categoryName = resolveBusinessCategoryName(biz);
-  const fullAddress = [biz.address, biz.city, biz.state].filter(Boolean).join(', ') || 'Vapi, Gujarat';
-  const websiteUrl = biz.email
-    ? `www.${biz.businessName?.toLowerCase().replace(/\s+/g, '') || 'connectguru'}.com`
-    : 'www.connectguru.com';
+  const fullAddress = [biz.address, biz.city, biz.state].filter(Boolean).join(', ');
+  const website = biz.website?.trim() || '';
+  const hoursText = formatBusinessHours(biz.workingDays, biz.openingTime, biz.closingTime);
+  const whatsAppNumber = biz.whatsAppNumber?.trim() || biz.phoneNumber || '';
+  const products = (biz.products ?? []).filter(p => p.isActive !== false);
+
+  const avgRating = reviews?.averageRating ?? biz.averageRating ?? 0;
+  const reviewCount = reviews?.reviewCount ?? biz.reviewCount ?? 0;
+  const reviewList = reviews?.reviews ?? [];
+  const myReview = reviews?.myReview ?? null;
+  const isOwner = !!me?.userId && biz.ownerUserId === me.userId;
+  const canReview = !!me?.userId && !isOwner && me.role !== 'Admin';
 
   // ── Resolve categoryId for Create Demand
   const categoryId: number | undefined =
@@ -199,18 +257,116 @@ export default function UserBusinessDetailScreen() {
   };
 
   const handleWhatsApp = () => {
-    if (biz.phoneNumber)
-      Linking.openURL(`whatsapp://send?phone=${biz.phoneNumber.replace(/[^0-9]/g, '')}`);
+    if (whatsAppNumber) Linking.openURL(whatsAppUrl(whatsAppNumber));
     else Alert.alert('WhatsApp', 'WhatsApp number not available.');
   };
 
-  const handleWebsite = () => Linking.openURL(`https://${websiteUrl}`);
+  const handleWebsite = () => {
+    if (!website) {
+      Alert.alert('Website', 'This business has not added a website.');
+      return;
+    }
+    Linking.openURL(/^https?:\/\//i.test(website) ? website : `https://${website}`);
+  };
+
+  const requireLogin = (what: string) => {
+    if (me?.userId) return true;
+    Alert.alert('Login Required', `Please log in to ${what}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Login', onPress: () => router.push('/login') },
+    ]);
+    return false;
+  };
+
+  const bizId = resolveBusinessId(biz);
+
+  const handleToggleSave = async () => {
+    if (!requireLogin('save businesses') || busyAction) return;
+    const next = !isSaved;
+    setBusyAction('save');
+    setIsSaved(next);
+    try {
+      if (next) await saveBusiness(bizId);
+      else await unsaveBusiness(bizId);
+    } catch (err) {
+      setIsSaved(!next);
+      Alert.alert('Saved Businesses', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleToggleFollow = async () => {
+    if (!requireLogin('follow businesses') || busyAction) return;
+    const next = !isFollowing;
+    setBusyAction('follow');
+    setIsFollowing(next);
+    setFollowerCount(c => (c === undefined ? c : Math.max(0, c + (next ? 1 : -1))));
+    try {
+      if (next) await followBusiness(bizId);
+      else await unfollowBusiness(bizId);
+    } catch (err) {
+      setIsFollowing(!next);
+      setFollowerCount(c => (c === undefined ? c : Math.max(0, c + (next ? -1 : 1))));
+      Alert.alert('Follow', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const handleSendInquiry = () => {
-    Alert.alert(
-      'Inquiry Sent 🎉',
-      `Your inquiry has been sent to ${biz.businessName}. They will contact you shortly!`,
-    );
+    if (!requireLogin('send an inquiry')) return;
+    if (isOwner) {
+      Alert.alert('Send Inquiry', 'You cannot send an inquiry to your own business.');
+      return;
+    }
+    setInquiryText(DEFAULT_INQUIRY);
+    setInquiryModal(true);
+  };
+
+  const submitInquiry = async () => {
+    const message = inquiryText.trim();
+    if (!message) {
+      Alert.alert('Message Required', 'Please write a message for the business.');
+      return;
+    }
+    setSendingInquiry(true);
+    try {
+      const res = await sendInquiry(bizId, message);
+      setInquiryModal(false);
+      Alert.alert(
+        'Inquiry Sent 🎉',
+        res.message || `Your inquiry has been sent to ${biz.businessName}.`,
+      );
+    } catch (err) {
+      Alert.alert('Inquiry Failed', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+    } finally {
+      setSendingInquiry(false);
+    }
+  };
+
+  const openReviewModal = () => {
+    if (!requireLogin('write a review')) return;
+    setDraftRating(myReview?.rating ?? 0);
+    setDraftComment(myReview?.comment ?? '');
+    setReviewModal(true);
+  };
+
+  const submitReview = async () => {
+    if (draftRating < 1) {
+      Alert.alert('Rating Required', 'Please tap 1 to 5 stars.');
+      return;
+    }
+    setSavingReview(true);
+    try {
+      await submitBusinessReview(bizId, draftRating, draftComment);
+      setReviewModal(false);
+      loadReviews();
+    } catch (err) {
+      Alert.alert('Review Failed', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+    } finally {
+      setSavingReview(false);
+    }
   };
 
   const handlePostDemand = () => {
@@ -237,11 +393,14 @@ export default function UserBusinessDetailScreen() {
             </View>
           )}
           <View style={styles.bannerHeaderRow}>
-            <Pressable style={styles.circleBtn} onPress={() => router.back()}>
-              <Text style={styles.circleBtnText}>←</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.circleBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}>
+              <Ionicons name="arrow-back" size={22} color="#111827" />
             </Pressable>
-            <Pressable style={styles.circleBtn} onPress={() => setIsSaved(v => !v)}>
-              <Text style={styles.circleBtnIcon}>{isSaved ? '🔖' : '🔖'}</Text>
+            <Pressable
+              style={[styles.circleBtn, isSaved && styles.circleBtnActive]}
+              onPress={handleToggleSave}
+              accessibilityLabel={isSaved ? 'Remove from saved' : 'Save business'}>
+              <Text style={[styles.circleBtnIcon, !isSaved && { opacity: 0.45 }]}>🔖</Text>
             </Pressable>
           </View>
         </View>
@@ -260,15 +419,42 @@ export default function UserBusinessDetailScreen() {
             )}
 
             <View style={styles.bizHeaderInfo}>
-              <Text style={styles.bizName}>{biz.businessName}</Text>
-              <Text style={styles.bizCategory}>{categoryName}</Text>
+              <View style={styles.nameRow}>
+                <Text style={[styles.bizName, { flex: 1 }]}>{biz.businessName}</Text>
+                {!isOwner && (
+                  <Pressable
+                    style={[styles.followBtn, isFollowing && styles.followBtnActive]}
+                    onPress={handleToggleFollow}>
+                    <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
+                      {isFollowing ? '✓ Following' : '+ Follow'}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+              <Text style={styles.bizCategory}>
+                {categoryName}
+                {followerCount ? `  •  ${followerCount} follower${followerCount === 1 ? '' : 's'}` : ''}
+              </Text>
               <View style={styles.ratingRow}>
-                <Text style={styles.starText}>⭐ 4.5</Text>
-                <Text style={styles.reviewsText}>(25 Reviews)</Text>
+                {reviewCount > 0 ? (
+                  <>
+                    <Text style={styles.starText}>⭐ {avgRating.toFixed(1)}</Text>
+                    <Text style={styles.reviewsText}>({reviewCount} Review{reviewCount === 1 ? '' : 's'})</Text>
+                  </>
+                ) : (
+                  <Text style={styles.reviewsText}>No reviews yet</Text>
+                )}
                 <View style={{ flex: 1 }} />
-                <View style={styles.openBadge}>
-                  <Text style={styles.openBadgeText}>● Open Now</Text>
-                </View>
+                {biz.isOpenNow === true && (
+                  <View style={styles.openBadge}>
+                    <Text style={styles.openBadgeText}>● Open Now</Text>
+                  </View>
+                )}
+                {biz.isOpenNow === false && (
+                  <View style={styles.closedBadge}>
+                    <Text style={styles.closedBadgeText}>● Closed</Text>
+                  </View>
+                )}
               </View>
             </View>
           </View>
@@ -313,7 +499,9 @@ export default function UserBusinessDetailScreen() {
               <Text style={styles.actionLabel}>WhatsApp</Text>
             </Pressable>
 
-            <Pressable style={styles.actionBtnItem} onPress={handleWebsite}>
+            <Pressable
+              style={[styles.actionBtnItem, !website && { opacity: 0.4 }]}
+              onPress={handleWebsite}>
               <View style={[styles.actionIconCircle, { backgroundColor: '#FFF7ED' }]}>
                 <Text style={styles.actionIconText}>🌐</Text>
               </View>
@@ -328,24 +516,30 @@ export default function UserBusinessDetailScreen() {
 
         {/* ── Overview ── */}
         <CollapsibleSection title="Overview" icon="📋" defaultOpen>
-          <View style={styles.detailRow}>
-            <Text style={styles.detailIcon}>📍</Text>
-            <Text style={styles.detailText}>{fullAddress}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Text style={styles.detailIcon}>🕒</Text>
-            <Text style={styles.detailText}>Mon – Sat (9:00 AM – 7:00 PM)</Text>
-          </View>
+          {fullAddress ? (
+            <View style={styles.detailRow}>
+              <Text style={styles.detailIcon}>📍</Text>
+              <Text style={styles.detailText}>{fullAddress}</Text>
+            </View>
+          ) : null}
+          {hoursText ? (
+            <View style={styles.detailRow}>
+              <Text style={styles.detailIcon}>🕒</Text>
+              <Text style={styles.detailText}>{hoursText}</Text>
+            </View>
+          ) : null}
           {biz.phoneNumber && (
             <View style={styles.detailRow}>
               <Text style={styles.detailIcon}>📞</Text>
               <Text style={styles.detailText}>{biz.phoneNumber}</Text>
             </View>
           )}
-          <View style={styles.detailRow}>
-            <Text style={styles.detailIcon}>🌐</Text>
-            <Text style={styles.detailText}>{websiteUrl}</Text>
-          </View>
+          {website ? (
+            <Pressable style={styles.detailRow} onPress={handleWebsite}>
+              <Text style={styles.detailIcon}>🌐</Text>
+              <Text style={[styles.detailText, { color: ORANGE }]}>{website}</Text>
+            </Pressable>
+          ) : null}
           {biz.description ? (
             <>
               <View style={styles.divider} />
@@ -355,12 +549,38 @@ export default function UserBusinessDetailScreen() {
         </CollapsibleSection>
 
         {/* ── Products ── */}
-        <CollapsibleSection title="Products" icon="📦">
-          <View style={styles.emptyTabBox}>
-            <Text style={styles.emptyTabIcon}>📦</Text>
-            <Text style={styles.emptyTabText}>No product catalog added yet.</Text>
-            <Text style={styles.emptyTabSub}>Check back soon or contact the business directly.</Text>
-          </View>
+        <CollapsibleSection
+          title="Products"
+          icon="📦"
+          badge={products.length ? `${products.length}` : undefined}>
+          {products.length > 0 ? (
+            <View style={styles.productGrid}>
+              {products.map(p => {
+                const img = resolveImageUrl(p.imageUrl);
+                return (
+                  <View key={p.productId} style={styles.productCard}>
+                    {img ? (
+                      <Image source={{ uri: img }} style={styles.productImage} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.productImage, styles.productImagePlaceholder]}>
+                        <Text style={{ fontSize: 26 }}>📦</Text>
+                      </View>
+                    )}
+                    <Text style={styles.productName} numberOfLines={2}>{p.productName}</Text>
+                    {p.price !== null && p.price !== undefined ? (
+                      <Text style={styles.productPrice}>{formatRupees(p.price)}</Text>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : (
+            <View style={styles.emptyTabBox}>
+              <Text style={styles.emptyTabIcon}>📦</Text>
+              <Text style={styles.emptyTabText}>No product catalog added yet.</Text>
+              <Text style={styles.emptyTabSub}>Check back soon or contact the business directly.</Text>
+            </View>
+          )}
         </CollapsibleSection>
 
         {/* ── Services ── */}
@@ -372,7 +592,10 @@ export default function UserBusinessDetailScreen() {
             biz.services.map(s => (
               <View key={s.serviceId} style={styles.serviceItem}>
                 <View style={styles.serviceItemHeader}>
-                  <Text style={styles.serviceTitle}>⚡ {s.serviceName}</Text>
+                  <Text style={[styles.serviceTitle, { flex: 1 }]}>⚡ {s.serviceName}</Text>
+                  {s.price !== null && s.price !== undefined ? (
+                    <Text style={styles.servicePrice}>{formatRupees(s.price)}</Text>
+                  ) : null}
                 </View>
                 {s.description ? (
                   <Text style={styles.serviceDesc}>{s.description}</Text>
@@ -389,35 +612,67 @@ export default function UserBusinessDetailScreen() {
         </CollapsibleSection>
 
         {/* ── Reviews ── */}
-        <CollapsibleSection title="Reviews" icon="⭐" badge="25">
+        <CollapsibleSection
+          title="Reviews"
+          icon="⭐"
+          badge={reviewCount > 0 ? `${reviewCount}` : undefined}>
           {/* Rating Summary */}
           <View style={styles.ratingOverview}>
-            <Text style={styles.ratingBigNum}>4.5</Text>
-            <View>
-              <Text style={styles.ratingStarRow}>⭐⭐⭐⭐⭐</Text>
-              <Text style={styles.ratingTotal}>Based on 25 reviews</Text>
+            <Text style={styles.ratingBigNum}>{reviewCount > 0 ? avgRating.toFixed(1) : '–'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.ratingStarRow}>{starString(avgRating)}</Text>
+              <Text style={styles.ratingTotal}>
+                {reviewCount > 0
+                  ? `Based on ${reviewCount} review${reviewCount === 1 ? '' : 's'}`
+                  : 'No reviews yet'}
+              </Text>
             </View>
           </View>
-          <View style={styles.divider} />
 
-          {/* Sample Reviews */}
-          {[
-            { name: 'Amit Kumar', stars: '⭐⭐⭐⭐⭐', body: 'Excellent service! Very professional work and delivered on time.', time: '2 days ago' },
-            { name: 'Priya Shah', stars: '⭐⭐⭐⭐', body: 'Good work overall. Minor delay but quality was top-notch.', time: '1 week ago' },
-            { name: 'Raj Mehta', stars: '⭐⭐⭐⭐⭐', body: 'Very reliable and trustworthy. Highly recommend this business.', time: '2 weeks ago' },
-          ].map((r, i) => (
-            <View key={i} style={[styles.reviewItem, i > 0 && { marginTop: 10 }]}>
+          {/* Breakdown bars */}
+          {reviews && reviewCount > 0 && (
+            <View style={{ marginBottom: 6 }}>
+              {[5, 4, 3, 2, 1].map(star => {
+                const n = reviews.ratingBreakdown?.[String(star)] ?? 0;
+                const pct = reviewCount > 0 ? n / reviewCount : 0;
+                return (
+                  <View key={star} style={styles.breakdownRow}>
+                    <Text style={styles.breakdownLabel}>{star}★</Text>
+                    <View style={styles.breakdownTrack}>
+                      <View style={[styles.breakdownFill, { width: `${Math.round(pct * 100)}%` }]} />
+                    </View>
+                    <Text style={styles.breakdownCount}>{n}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {canReview && (
+            <Pressable
+              style={({ pressed }) => [styles.writeReviewBtn, pressed && { opacity: 0.85 }]}
+              onPress={openReviewModal}>
+              <Text style={styles.writeReviewBtnText}>
+                {myReview ? '✏️ Edit your review' : '✍️ Write a review'}
+              </Text>
+            </Pressable>
+          )}
+
+          {reviewList.length > 0 && <View style={styles.divider} />}
+
+          {reviewList.map((r, i) => (
+            <View key={r.reviewId} style={[styles.reviewItem, i > 0 && { marginTop: 10 }]}>
               <View style={styles.reviewHeader}>
                 <View style={styles.reviewAvatarCircle}>
-                  <Text style={styles.reviewAvatarText}>{r.name.charAt(0)}</Text>
+                  <Text style={styles.reviewAvatarText}>{r.userName?.charAt(0)?.toUpperCase() ?? '?'}</Text>
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.reviewerName}>{r.name}</Text>
-                  <Text style={styles.reviewTime}>{r.time}</Text>
+                  <Text style={styles.reviewerName}>{r.userName}</Text>
+                  <Text style={styles.reviewTime}>{timeAgo(r.updatedAt || r.createdAt)}</Text>
                 </View>
-                <Text style={styles.reviewStars}>{r.stars}</Text>
+                <Text style={styles.reviewStars}>{starString(r.rating)}</Text>
               </View>
-              <Text style={styles.reviewBody}>{r.body}</Text>
+              {r.comment ? <Text style={styles.reviewBody}>{r.comment}</Text> : null}
             </View>
           ))}
         </CollapsibleSection>
@@ -454,6 +709,85 @@ export default function UserBusinessDetailScreen() {
           <Text style={styles.btnInquiryText}>Send Inquiry</Text>
         </Pressable>
       </View>
+
+      {/* ── Write / Edit Review Modal ── */}
+      <Modal visible={reviewModal} animationType="slide" transparent onRequestClose={() => setReviewModal(false)}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={[styles.modalSheet, { paddingBottom: bottomSafe + 16 }]}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalTitle}>{myReview ? 'Edit your review' : 'Write a review'}</Text>
+              <Pressable onPress={() => setReviewModal(false)} hitSlop={10}>
+                <Text style={styles.modalClose}>✕</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.modalSub}>{biz.businessName}</Text>
+            <View style={styles.starPickRow}>
+              {[1, 2, 3, 4, 5].map(n => (
+                <Pressable key={n} onPress={() => setDraftRating(n)} hitSlop={6}>
+                  <Text style={[styles.starPick, n <= draftRating && styles.starPickOn]}>★</Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Share your experience (optional)"
+              placeholderTextColor="#9CA3AF"
+              value={draftComment}
+              onChangeText={setDraftComment}
+              multiline
+              maxLength={1000}
+            />
+            <Pressable
+              style={({ pressed }) => [styles.modalPrimaryBtn, pressed && { opacity: 0.88 }]}
+              onPress={submitReview}
+              disabled={savingReview}>
+              {savingReview ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={styles.modalPrimaryBtnText}>{myReview ? 'Update Review' : 'Submit Review'}</Text>
+              )}
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* ── Send Inquiry Modal ── */}
+      <Modal visible={inquiryModal} animationType="slide" transparent onRequestClose={() => setInquiryModal(false)}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={[styles.modalSheet, { paddingBottom: bottomSafe + 16 }]}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalTitle}>Send Inquiry</Text>
+              <Pressable onPress={() => setInquiryModal(false)} hitSlop={10}>
+                <Text style={styles.modalClose}>✕</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.modalSub}>To {biz.businessName}</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Write your message"
+              placeholderTextColor="#9CA3AF"
+              value={inquiryText}
+              onChangeText={setInquiryText}
+              multiline
+              maxLength={1000}
+            />
+            <Pressable
+              style={({ pressed }) => [styles.modalPrimaryBtn, pressed && { opacity: 0.88 }]}
+              onPress={submitInquiry}
+              disabled={sendingInquiry}>
+              {sendingInquiry ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={styles.modalPrimaryBtnText}>Send Inquiry</Text>
+              )}
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -490,18 +824,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  circleBtnText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: TEXT,
-    textAlign: 'center',
-    includeFontPadding: false,
-    lineHeight: Platform.OS === 'ios' ? 22 : 24,
-  },
   circleBtnIcon: {
     fontSize: 18,
     textAlign: 'center',
   },
+  circleBtnActive: { backgroundColor: '#FFF7ED', borderWidth: 1.5, borderColor: ORANGE },
 
   /* Info Card */
   infoCard: {
@@ -531,6 +858,13 @@ const styles = StyleSheet.create({
   reviewsText: { fontSize: 12, color: SECONDARY },
   openBadge: { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' },
   openBadgeText: { fontSize: 11, fontWeight: '700', color: GREEN },
+  closedBadge: { backgroundColor: '#FEF2F2', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: '#FECACA' },
+  closedBadgeText: { fontSize: 11, fontWeight: '700', color: '#DC2626' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  followBtn: { borderWidth: 1.5, borderColor: ORANGE, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
+  followBtnActive: { backgroundColor: ORANGE },
+  followBtnText: { color: ORANGE, fontSize: 11, fontWeight: '800' },
+  followBtnTextActive: { color: '#FFF' },
 
   /* Demand Banner inside info card */
   demandBanner: {
@@ -574,6 +908,14 @@ const styles = StyleSheet.create({
   serviceItemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   serviceTitle: { fontSize: 14, fontWeight: '700', color: TEXT },
   serviceDesc: { fontSize: 12, color: SECONDARY, marginTop: 4 },
+  servicePrice: { fontSize: 13, fontWeight: '800', color: ORANGE },
+
+  productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  productCard: { width: '48%', backgroundColor: '#FAFAFA', borderRadius: 12, borderWidth: 1, borderColor: BORDER, padding: 8 },
+  productImage: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#F3F4F6' },
+  productImagePlaceholder: { justifyContent: 'center', alignItems: 'center' },
+  productName: { fontSize: 13, fontWeight: '700', color: TEXT, marginTop: 6 },
+  productPrice: { fontSize: 13, fontWeight: '800', color: ORANGE, marginTop: 2 },
 
   emptyTabBox: { alignItems: 'center', paddingVertical: 18 },
   emptyTabIcon: { fontSize: 28, marginBottom: 6 },
@@ -593,6 +935,33 @@ const styles = StyleSheet.create({
   reviewTime: { fontSize: 11, color: SECONDARY, marginTop: 1 },
   reviewStars: { fontSize: 13 },
   reviewBody: { fontSize: 12, color: SECONDARY, lineHeight: 17 },
+  breakdownRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 5 },
+  breakdownLabel: { width: 26, fontSize: 12, fontWeight: '700', color: TEXT },
+  breakdownTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#F3F4F6', overflow: 'hidden' },
+  breakdownFill: { height: '100%', backgroundColor: '#F59E0B', borderRadius: 4 },
+  breakdownCount: { width: 26, fontSize: 11, color: SECONDARY, textAlign: 'right' },
+  writeReviewBtn: {
+    marginTop: 8, borderWidth: 1.5, borderColor: ORANGE, borderRadius: 12,
+    paddingVertical: 10, alignItems: 'center', backgroundColor: '#FFF7ED',
+  },
+  writeReviewBtnText: { color: ORANGE, fontWeight: '800', fontSize: 13 },
+
+  /* Modals */
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  modalSheet: { backgroundColor: CARD, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+  modalHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: TEXT },
+  modalClose: { fontSize: 20, color: SECONDARY, padding: 4 },
+  modalSub: { fontSize: 13, color: SECONDARY, marginTop: 2, marginBottom: 14 },
+  starPickRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginBottom: 14 },
+  starPick: { fontSize: 38, color: '#D1D5DB' },
+  starPickOn: { color: '#F59E0B' },
+  modalInput: {
+    borderWidth: 1, borderColor: BORDER, borderRadius: 14, padding: 12, minHeight: 100,
+    textAlignVertical: 'top', fontSize: 14, color: TEXT, backgroundColor: '#FAFAFA',
+  },
+  modalPrimaryBtn: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+  modalPrimaryBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
 
   /* Bottom CTA card */
   postDemandFullCard: {

@@ -1,15 +1,16 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
@@ -233,13 +234,13 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}>
 
           {/* ── Top Header Navigation ── */}
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backArrow}>←</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={22} color="#111827" />
           </Pressable>
 
           <View style={styles.brandLogoWrapper}>
             <Image
-              source={require('@/assets/logo/logo.png')}
+              source={require('@/assets/logo/logo-small.webp')}
               style={styles.brandLogoIcon}
               contentFit="contain"
             />
@@ -435,6 +436,12 @@ export default function LoginScreen() {
                     <Text style={styles.inputIcon}>{showPassword ? '🙈' : '👁️'}</Text>
                   </Pressable>
                 </View>
+                <Pressable
+                  style={styles.forgotLink}
+                  onPress={() => router.push('/forgot-password')}
+                  hitSlop={8}>
+                  <Text style={styles.forgotLinkText}>Forgot Password?</Text>
+                </Pressable>
               </View>
 
               {/* Login Button */}
@@ -486,7 +493,6 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 48 },
 
   backBtn: { marginTop: 8, marginBottom: 8, alignSelf: 'flex-start', padding: 4 },
-  backArrow: { fontSize: 22, color: TEXT },
 
   brandLogoWrapper: {
     flexDirection: 'row',
@@ -634,6 +640,8 @@ const styles = StyleSheet.create({
   },
   btnPrimaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   btnDisabled: { opacity: 0.5 },
+  forgotLink: { alignSelf: 'flex-end', marginTop: 8 },
+  forgotLinkText: { color: ORANGE, fontSize: 13, fontWeight: '700' },
 
   /* OTP Boxes */
   otpBoxesRow: {

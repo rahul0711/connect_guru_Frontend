@@ -88,6 +88,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
         { icon: '🏢', label: 'Businesses', href: '/admin/businesses', path: '/admin/businesses' },
         { icon: '📂', label: 'Categories', href: '/admin/categories', path: '/admin/categories' },
         { icon: '💳', label: 'Subscription Plans', href: '/admin/plans', path: '/admin/plans' },
+        { icon: '📢', label: 'Advertisements', href: '/admin/ads' as Href, path: '/admin/ads' },
       ],
     },
   ];
@@ -124,7 +125,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
         ]}>
         {/* ── Brand ── */}
         <View style={styles.brandRow}>
-          <Image source={require('@/assets/logo/logo.png')} style={styles.logo} contentFit="contain" />
+          <Image source={require('@/assets/logo/logo-small.webp')} style={styles.logo} contentFit="contain" />
           <Text style={styles.brandText}>
             Connect<Text style={{ color: ORANGE }}>Guru</Text>
           </Text>

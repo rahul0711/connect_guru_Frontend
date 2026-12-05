@@ -1,8 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -358,8 +359,8 @@ export default function AdminPlansScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header Navigation ── */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin'))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#111827" />
         </Pressable>
         <Text style={styles.headerTitle}>Subscription Plans ({plans.length})</Text>
         <Pressable onPress={openCreatePlanModal} style={styles.addBtn}>
@@ -547,7 +548,6 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   backBtn: { padding: 4 },
-  backIcon: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT },
   addBtn: {
     backgroundColor: ORANGE,

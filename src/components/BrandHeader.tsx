@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -18,13 +19,21 @@ export function BrandHeader({ showPostBtn = false, showBackBtn = false, rightAct
     <View style={styles.headerRow}>
       <View style={styles.leftContainer}>
         {showBackBtn && (
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backIcon}>←</Text>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Go back">
+            <Ionicons name="arrow-back" size={22} color={TEXT} />
           </Pressable>
         )}
-        <Pressable onPress={() => router.push('/home')} style={styles.logoPressable}>
+        <Pressable
+          onPress={() => router.dismissTo('/home')}
+          style={styles.logoPressable}
+          accessibilityRole="button"
+          accessibilityLabel="ConnectGuru home">
           <Image
-            source={require('@/assets/logo/logo.png')}
+            source={require('@/assets/logo/logo-small.webp')}
             style={styles.logoIcon}
             contentFit="contain"
           />
@@ -72,13 +81,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  backIcon: {
-    fontSize: 18,
-    color: TEXT,
-    fontWeight: '800',
-    textAlign: 'center',
-    includeFontPadding: false,
   },
   logoPressable: {
     flexDirection: 'row',

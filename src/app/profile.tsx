@@ -3,9 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -16,9 +14,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getApiErrorMessage } from '@/lib/api-error';
+import { formatDateOnly } from '@/lib/format';
+
 import { BrandHeader } from '@/components/BrandHeader';
+import { BottomTabBar } from '@/components/BottomTabBar';
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
 
 import { getMyBusiness, type MyBusinessDetail } from '@/services/business';
@@ -145,7 +148,7 @@ export default function ProfileScreen() {
     setEditName(userName);
     setEditPhone(userPhone);
     setEditEmail(userEmail);
-    setEditDob(userDob);
+    setEditDob(userDob ? userDob.slice(0, 10) : '');
     setEditModalVisible(true);
   };
 
@@ -197,8 +200,10 @@ export default function ProfileScreen() {
         Alert.alert('Update Failed', res.message || 'Could not update profile.');
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Something went wrong while updating profile.';
-      Alert.alert('Update Failed', msg);
+      // 409 = email already used by another account, 400 = invalid email — show the server's message
+      const status = err?.response?.status;
+      const title = status === 409 ? 'Email Already In Use' : status === 400 ? 'Invalid Details' : 'Update Failed';
+      Alert.alert(title, getApiErrorMessage(err, 'Something went wrong while updating profile.'));
     } finally {
       setSavingProfile(false);
     }
@@ -260,7 +265,7 @@ export default function ProfileScreen() {
               </View>
               {userPhone ? <Text style={styles.userPhone}>📞 {userPhone}</Text> : null}
               {userEmail ? <Text style={styles.userEmail}>✉️ {userEmail}</Text> : null}
-              {userDob ? <Text style={styles.userDob}>🎂 {userDob}</Text> : null}
+              {userDob ? <Text style={styles.userDob}>🎂 {formatDateOnly(userDob)}</Text> : null}
               {currentSub && (
                 <Text style={styles.subPlanText}>
                   👑 {currentSub.planName} Plan ({currentSub.status})
@@ -309,6 +314,13 @@ export default function ProfileScreen() {
             label="My Customer Demands"
             subLabel="Demands posted as a customer"
             onPress={() => router.push('/my-demands')}
+          />
+
+          <MenuItem
+            icon="🔖"
+            label="Saved Businesses"
+            subLabel="Businesses you bookmarked"
+            onPress={() => router.push('/saved-businesses')}
           />
 
           <MenuItem
@@ -378,8 +390,8 @@ export default function ProfileScreen() {
           <MenuItem
             icon="❓"
             label="Help & Support"
-            subLabel="Reach us at www.scriptindia.in"
-            onPress={() => Linking.openURL('https://www.scriptindia.in')}
+            subLabel="FAQs & contact support"
+            onPress={() => router.push('/help-support')}
           />
 
           <MenuItem
@@ -392,16 +404,22 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {/* ── Edit Profile Modal Sheet ── */}
-      <Modal visible={editModalVisible} animationType="slide" transparent>
+      <Modal
+        visible={editModalVisible}
+        animationType="slide"
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setEditModalVisible(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setEditModalVisible(false)}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={styles.modalKeyboardAvoiding}>
-            <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
+            <Pressable style={[styles.modalSheet, { paddingBottom: 24 + bottomSafe }]} onPress={e => e.stopPropagation()}>
               <View style={styles.modalHeader}>
                 <View>
                   <Text style={styles.modalTitle}>Edit Personal Profile</Text>
-                  <Text style={styles.modalSubTitle}>Update your profile details (PATCH /api/User/profile)</Text>
+                  <Text style={styles.modalSubTitle}>Update your name, phone, email and date of birth</Text>
                 </View>
                 <Pressable onPress={() => setEditModalVisible(false)} style={styles.modalCloseBtn}>
                   <Text style={styles.modalCloseIcon}>✕</Text>
@@ -501,36 +519,7 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
 
-      {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/home')}>
-          <Text style={styles.tabBarIcon}>🏠</Text>
-          <Text style={styles.tabBarLabel}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/categories')}>
-          <Text style={styles.tabBarIcon}>🔲</Text>
-          <Text style={styles.tabBarLabel}>Categories</Text>
-        </Pressable>
-
-        {/* Center Tab Button */}
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push(isBusinessUser ? '/business' : '/create-demand')}>
-          <Text style={styles.tabBarIcon}>{isBusinessUser ? '🏢' : '➕'}</Text>
-          <Text style={styles.tabBarLabel}>{isBusinessUser ? 'Business' : 'Post'}</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/search')}>
-          <Text style={styles.tabBarIcon}>🔍</Text>
-          <Text style={styles.tabBarLabel}>Search</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem}>
-          <Text style={[styles.tabBarIcon, { color: ORANGE }]}>👤</Text>
-          <Text style={[styles.tabBarLabel, { color: ORANGE, fontWeight: '700' }]}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomTabBar active="profile" isBusiness={isBusinessUser} />
     </SafeAreaView>
   );
 }
@@ -664,13 +653,14 @@ const styles = StyleSheet.create({
   },
   modalKeyboardAvoiding: {
     width: '100%',
+    maxHeight: '88%',
   },
   modalSheet: {
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingBottom: 24,
-    maxHeight: '85%',
+    flexShrink: 1,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -685,7 +675,7 @@ const styles = StyleSheet.create({
   modalCloseBtn: { padding: 4 },
   modalCloseIcon: { fontSize: 18, color: SECONDARY },
 
-  modalBody: { padding: 20 },
+  modalBody: { padding: 20, flexGrow: 0, flexShrink: 1 },
   fieldGroup: { marginBottom: 16 },
   fieldLabel: { fontSize: 13, fontWeight: '700', color: TEXT, marginBottom: 6 },
   required: { color: ORANGE },
@@ -740,24 +730,6 @@ const styles = StyleSheet.create({
   saveBtnText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
 
   /* Bottom Tab Bar */
-  bottomTabBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    minHeight: 64,
-    backgroundColor: CARD,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    paddingHorizontal: 10,
-    paddingTop: 8,
-  },
-  tabBarItem: { alignItems: 'center', justifyContent: 'center' },
-  tabBarIcon: { fontSize: 20, color: SECONDARY },
-  tabBarLabel: { fontSize: 10, color: SECONDARY, marginTop: 2 },
 
   centerPostButton: {
     width: 48,

@@ -1,9 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Modal,
@@ -15,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -260,8 +261,12 @@ export default function CategoriesScreen() {
     <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>←</Text>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin'))}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Go back">
+          <Ionicons name="arrow-back" size={22} color={TEXT} />
         </Pressable>
         <Text style={styles.headerTitle}>Categories ({categories.length})</Text>
         <Pressable onPress={openAddModal} style={styles.addBtn}>
@@ -382,7 +387,6 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   backBtn: { padding: 4 },
-  backText: { fontSize: 22, color: TEXT },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT },
   addBtn: {
     backgroundColor: ORANGE,

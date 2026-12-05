@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Linking,
   Modal,
@@ -16,10 +15,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
-import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { BottomTabBar } from '@/components/BottomTabBar';
 import {
   getPublicBusinesses,
   getPublicCategories,
@@ -39,7 +39,6 @@ const INPUT_BG = '#F3F4F6';
 
 export default function SearchScreen() {
   const router = useRouter();
-  const bottomSafe = useBottomSafeHeight();
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -273,9 +272,8 @@ export default function SearchScreen() {
               const bizId = resolveBusinessId(item);
               const imageUrl = resolveBusinessImageUrl(item);
               const categoryName = resolveBusinessCategoryName(item);
-              const locationStr =
-                [item.city, item.state].filter(Boolean).join(', ') ||
-                'Vapi, Gujarat';
+              const locationStr = [item.city, item.state].filter(Boolean).join(', ');
+              const rating = item.reviewCount && item.averageRating ? item.averageRating : null;
 
               return (
                 <Pressable
@@ -307,12 +305,14 @@ export default function SearchScreen() {
                     <Text style={styles.bizCategory} numberOfLines={1}>
                       {categoryName}
                     </Text>
-                    <View style={styles.locationRow}>
-                      <Text style={styles.locationIcon}>📍</Text>
-                      <Text style={styles.locationText} numberOfLines={1}>
-                        {locationStr}
-                      </Text>
-                    </View>
+                    {locationStr ? (
+                      <View style={styles.locationRow}>
+                        <Text style={styles.locationIcon}>📍</Text>
+                        <Text style={styles.locationText} numberOfLines={1}>
+                          {locationStr}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
 
                   {/* Right Column: Phone Call Button & Rating */}
@@ -329,10 +329,12 @@ export default function SearchScreen() {
                       <Text style={styles.callIcon}>📞</Text>
                     </Pressable>
 
-                    <View style={styles.ratingBadge}>
-                      <Text style={styles.starIcon}>⭐</Text>
-                      <Text style={styles.ratingText}>4.5</Text>
-                    </View>
+                    {rating ? (
+                      <View style={styles.ratingBadge}>
+                        <Text style={styles.starIcon}>⭐</Text>
+                        <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+                      </View>
+                    ) : null}
                   </View>
                 </Pressable>
               );
@@ -423,48 +425,7 @@ export default function SearchScreen() {
         </Pressable>
       </Modal>
 
-      {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push('/home')}>
-          <Text style={styles.tabBarIcon}>🏠</Text>
-          <Text style={styles.tabBarLabel}>Home</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push('/categories')}>
-          <Text style={styles.tabBarIcon}>🔲</Text>
-          <Text style={styles.tabBarLabel}>Categories</Text>
-        </Pressable>
-
-        {/* Center Tab Button */}
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push(userRole === 'Business' ? '/business' : '/create-demand')}>
-          <Text style={styles.tabBarIcon}>{userRole === 'Business' ? '🏢' : '➕'}</Text>
-          <Text style={styles.tabBarLabel}>{userRole === 'Business' ? 'Business' : 'Post'}</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem}>
-          <Text style={[styles.tabBarIcon, { color: ORANGE }]}>🔍</Text>
-          <Text
-            style={[
-              styles.tabBarLabel,
-              { color: ORANGE, fontWeight: '700' },
-            ]}>
-            Search
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.tabBarItem}
-          onPress={() => router.push('/profile')}>
-          <Text style={styles.tabBarIcon}>👤</Text>
-          <Text style={styles.tabBarLabel}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomTabBar active="search" isBusiness={userRole === 'Business'} />
     </SafeAreaView>
   );
 }
@@ -733,24 +694,6 @@ const styles = StyleSheet.create({
   applyFilterBtnText: { fontSize: 14, fontWeight: '700', color: '#FFF' },
 
   /* Bottom Navigation Tab Bar */
-  bottomTabBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    minHeight: 64,
-    backgroundColor: CARD,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    paddingHorizontal: 10,
-    paddingTop: 8,
-  },
-  tabBarItem: { alignItems: 'center', justifyContent: 'center' },
-  tabBarIcon: { fontSize: 20, color: SECONDARY },
-  tabBarLabel: { fontSize: 10, color: SECONDARY, marginTop: 2 },
   centerPostButton: {
     width: 48,
     height: 48,

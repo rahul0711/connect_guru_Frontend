@@ -1,8 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -11,10 +13,18 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
-import { createDemand, getPublicCategories } from '@/services/user';
+import { getApiErrorMessage } from '@/lib/api-error';
+import {
+  createDemand,
+  getPublicCategories,
+  getUserProfile,
+  type PickedImage,
+  uploadDemandImages,
+} from '@/services/user';
 import { type Category, resolveCategoryId } from '@/services/admin';
 
 const ORANGE = '#E85D04';
@@ -22,6 +32,18 @@ const TEXT = '#111827';
 const SECONDARY = '#6B7280';
 const BG = '#FFFFFF';
 const BORDER = '#E5E7EB';
+
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+
+/** "Surat, Gujarat" → { city: "Surat", state: "Gujarat" }; "Surat" → state falls back to city. */
+function splitLocation(text: string): { city: string; state: string } {
+  const parts = text.split(',').map(p => p.trim()).filter(Boolean);
+  const city = parts[0] ?? '';
+  const state = parts.length > 1 ? parts[parts.length - 1] : city;
+  return { city, state };
+}
 
 export default function CreateDemandScreen() {
   const router = useRouter();
@@ -34,8 +56,9 @@ export default function CreateDemandScreen() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [locationText, setLocationText] = useState('Vapi, Gujarat');
+  const [locationText, setLocationText] = useState('');
   const [budget, setBudget] = useState('');
+  const [photos, setPhotos] = useState<PickedImage[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
 
@@ -58,6 +81,50 @@ export default function CreateDemandScreen() {
       .catch(() => {});
   }, [resolvedCatId]);
 
+  // Prefill location from the user's profile (city, state) if they have one
+  useEffect(() => {
+    getUserProfile()
+      .then(res => {
+        const p = res.data;
+        const loc = [p?.city, p?.state].filter(Boolean).join(', ');
+        if (loc) setLocationText(prev => prev || loc);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleAddPhotos = async () => {
+    const remaining = MAX_PHOTOS - photos.length;
+    if (remaining <= 0) {
+      Alert.alert('Limit Reached', `You can add up to ${MAX_PHOTOS} photos.`);
+      return;
+    }
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permission Required', 'Please allow photo access to add photos.');
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: remaining,
+      quality: 0.8,
+    });
+    if (res.canceled || !res.assets?.length) return;
+
+    const accepted: PickedImage[] = [];
+    let rejected = 0;
+    for (const a of res.assets.slice(0, remaining)) {
+      const typeOk = !a.mimeType || ALLOWED_PHOTO_TYPES.includes(a.mimeType.toLowerCase());
+      const sizeOk = !a.fileSize || a.fileSize <= MAX_PHOTO_BYTES;
+      if (typeOk && sizeOk) accepted.push({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName });
+      else rejected++;
+    }
+    if (rejected > 0) {
+      Alert.alert('Some Photos Skipped', 'Only JPG, PNG, WEBP or GIF images up to 5 MB each are allowed.');
+    }
+    setPhotos(prev => [...prev, ...accepted].slice(0, MAX_PHOTOS));
+  };
+
   const handleSubmit = async () => {
     if (!selectedCategory) {
       Alert.alert('Category Required', 'Please select a category.');
@@ -65,6 +132,21 @@ export default function CreateDemandScreen() {
     }
     if (!title.trim()) {
       Alert.alert('Title Required', 'Please enter a title for your requirement.');
+      return;
+    }
+    if (!description.trim()) {
+      Alert.alert('Description Required', 'Please describe your requirement.');
+      return;
+    }
+    const { city, state } = splitLocation(locationText);
+    if (!city) {
+      Alert.alert('Location Required', 'Please enter your city (e.g. "Surat, Gujarat").');
+      return;
+    }
+    const budgetText = budget.trim();
+    const budgetNum = budgetText ? Number(budgetText.replace(/[,₹\s]/g, '')) : undefined;
+    if (budgetText && (!Number.isFinite(budgetNum) || (budgetNum as number) < 0)) {
+      Alert.alert('Invalid Budget', 'Please enter the budget as a number, e.g. 5000.');
       return;
     }
 
@@ -75,20 +157,33 @@ export default function CreateDemandScreen() {
       const res = await createDemand({
         categoryId,
         title: title.trim(),
-        description: description.trim() || undefined,
-        city: locationText.trim() || 'Vapi',
+        description: description.trim(),
+        address: city,
+        city,
+        state,
+        country: 'India',
+        budget: budgetNum,
       });
 
-      if (res.success || res.data?.demandId) {
-        Alert.alert('Success 🎉', 'Your requirement has been posted successfully!', [
+      const newId = res.data?.demandId ?? res.data?.id;
+      if (res.success || newId) {
+        // Upload photos after the demand exists; the demand itself is already saved.
+        let photoNote = '';
+        if (photos.length > 0 && newId) {
+          try {
+            await uploadDemandImages(newId, photos);
+          } catch (err) {
+            photoNote = `\n\nYour photos could not be uploaded: ${getApiErrorMessage(err)}`;
+          }
+        }
+        Alert.alert('Success 🎉', `Your requirement has been posted successfully!${photoNote}`, [
           { text: 'View My Demands', onPress: () => router.replace('/my-demands') },
         ]);
       } else {
         Alert.alert('Error', res.message || 'Could not post requirement.');
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to post requirement.';
-      Alert.alert('Post Failed', msg);
+      Alert.alert('Post Failed', getApiErrorMessage(err, 'Failed to post requirement.'));
     } finally {
       setLoading(false);
     }
@@ -100,8 +195,8 @@ export default function CreateDemandScreen() {
         
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backArrow}>←</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#111827" />
           </Pressable>
           <Text style={styles.headerTitle}>Post Your Requirement</Text>
           <View style={{ width: 28 }} />
@@ -141,7 +236,7 @@ export default function CreateDemandScreen() {
 
           {/* Description Field */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Description</Text>
+            <Text style={styles.label}>Description *</Text>
             <TextInput
               style={[styles.input, styles.multilineInput]}
               placeholder="Describe your requirement in detail..."
@@ -155,11 +250,11 @@ export default function CreateDemandScreen() {
 
           {/* Location Field */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Location</Text>
+            <Text style={styles.label}>Location *</Text>
             <View style={styles.inputWithIcon}>
               <TextInput
                 style={styles.input}
-                placeholder="City / Area"
+                placeholder="City, State (e.g. Surat, Gujarat)"
                 placeholderTextColor="#9CA3AF"
                 value={locationText}
                 onChangeText={setLocationText}
@@ -181,14 +276,31 @@ export default function CreateDemandScreen() {
             />
           </View>
 
-          {/* Add Photos Placeholder Box */}
+          {/* Add Photos */}
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Add Photos (Optional)</Text>
-            <Pressable style={styles.photosBox}>
+            <Pressable
+              style={({ pressed }) => [styles.photosBox, pressed && { opacity: 0.8 }]}
+              onPress={handleAddPhotos}>
               <Text style={styles.photosIcon}>🖼️</Text>
               <Text style={styles.photosText}>Add Photos</Text>
-              <Text style={styles.photosCount}>0/5</Text>
+              <Text style={styles.photosCount}>{photos.length}/{MAX_PHOTOS}</Text>
             </Pressable>
+            {photos.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoStrip}>
+                {photos.map((p, i) => (
+                  <View key={p.uri} style={styles.photoThumbWrap}>
+                    <Image source={{ uri: p.uri }} style={styles.photoThumb} contentFit="cover" />
+                    <Pressable
+                      style={styles.photoRemove}
+                      hitSlop={8}
+                      onPress={() => setPhotos(prev => prev.filter((_, idx) => idx !== i))}>
+                      <Text style={styles.photoRemoveText}>✕</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
           </View>
 
           {/* Submit CTA Button */}
@@ -255,7 +367,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F3F4F6',
   },
   backBtn: { padding: 4 },
-  backArrow: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
 
   scroll: { padding: 20, paddingBottom: 40 },
@@ -317,6 +428,15 @@ const styles = StyleSheet.create({
   photosIcon: { fontSize: 20 },
   photosText: { fontSize: 14, fontWeight: '600', color: TEXT },
   photosCount: { fontSize: 12, color: SECONDARY, marginLeft: 6 },
+  photoStrip: { marginTop: 10 },
+  photoThumbWrap: { marginRight: 10, position: 'relative' },
+  photoThumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#F3F4F6' },
+  photoRemove: {
+    position: 'absolute', top: -6, right: -6,
+    width: 22, height: 22, borderRadius: 11,
+    backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center',
+  },
+  photoRemoveText: { color: '#FFF', fontSize: 11, fontWeight: '800' },
 
   btnSubmit: {
     backgroundColor: ORANGE,

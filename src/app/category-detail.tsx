@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import {
   resolveBusinessImageUrl,
 } from '@/services/user';
 import { type Business, type Category, resolveCategoryId } from '@/services/admin';
+import { resolveImageUrl } from '@/lib/image-url';
 
 const ORANGE = '#E85D04';
 const TEXT = '#111827';
@@ -96,11 +98,7 @@ export default function CategoryDetailScreen() {
     category?.description ||
     `Find trusted and verified ${catTitle} professionals and service providers near you.`;
 
-  const catImageUrl = category?.imageUrl
-    ? category.imageUrl.startsWith('http')
-      ? category.imageUrl
-      : `https://demo.scriptindia.in:8054${category.imageUrl}`
-    : null;
+  const catImageUrl = resolveImageUrl(category?.imageUrl) ?? null;
 
   const handlePostDemand = () => {
     router.push({
@@ -133,9 +131,14 @@ export default function CategoryDetailScreen() {
             {item.businessName}
           </Text>
           <Text style={styles.bizSub}>{catName}</Text>
-          <Text style={styles.bizLocation}>
-            📍 {[item.address, item.city, item.state].filter(Boolean).join(', ') || 'Vapi, Gujarat'}
-          </Text>
+          {[item.address, item.city, item.state].some(Boolean) ? (
+            <Text style={styles.bizLocation}>
+              📍 {[item.address, item.city, item.state].filter(Boolean).join(', ')}
+            </Text>
+          ) : null}
+          {item.reviewCount && item.averageRating ? (
+            <Text style={styles.bizSub}>⭐ {item.averageRating.toFixed(1)} ({item.reviewCount})</Text>
+          ) : null}
         </View>
 
         <Pressable style={styles.contactBtn}>
@@ -149,8 +152,8 @@ export default function CategoryDetailScreen() {
     <SafeAreaView style={styles.safe}>
       {/* Top Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backArrow}>←</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#111827" />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>
           {catTitle}
@@ -244,13 +247,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  backArrow: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: TEXT,
-    textAlign: 'center',
-    includeFontPadding: false,
   },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3, flex: 1, textAlign: 'center', marginHorizontal: 8 },
   headerBtn: { padding: 4 },

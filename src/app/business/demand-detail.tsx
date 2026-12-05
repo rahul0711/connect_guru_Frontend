@@ -1,8 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getBusinessDemandDetail, respondToDemand } from '@/services/business';
@@ -129,8 +130,8 @@ export default function BusinessDemandDetailScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backIcon}>←</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#111827" />
           </Pressable>
           <Text style={styles.headerTitle}>Demand Detail</Text>
           <View style={{ width: 32 }} />
@@ -156,8 +157,8 @@ export default function BusinessDemandDetailScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#111827" />
         </Pressable>
         <Text style={styles.headerTitle}>Customer Requirement</Text>
         <View style={{ width: 32 }} />
@@ -215,7 +216,7 @@ export default function BusinessDemandDetailScreen() {
               <View style={styles.locationRow}>
                 <Text style={styles.locationIcon}>📍</Text>
                 <Text style={styles.locationText}>
-                  {demand.address ? `${demand.address}, ` : ''}{demand.city || 'Vapi'}, {demand.state || 'Gujarat'} {demand.pincode ? `- ${demand.pincode}` : ''}
+                  {[demand.address, demand.city, demand.state].filter(Boolean).join(', ') || 'Location not shared'}{demand.pincode ? ` - ${demand.pincode}` : ''}
                 </Text>
               </View>
             </View>
@@ -289,7 +290,6 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   backBtn: { padding: 4 },
-  backIcon: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: TEXT, letterSpacing: -0.3 },
 
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },

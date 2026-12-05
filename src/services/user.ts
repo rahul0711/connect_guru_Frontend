@@ -42,25 +42,49 @@ export type Demand = {
   inquiriesCount?: number;
   detailsLocked?: boolean;
   viewCount?: number;
+  // Newer backend fields
+  budget?: number | null;
+  images?: DemandImage[];
+  likeCount?: number;
+  commentCount?: number;
+  isLiked?: boolean;
+};
+
+export type DemandImage = {
+  demandImageId: number;
+  imageUrl: string;
+  displayOrder?: number;
+};
+
+export type DemandComment = {
+  commentId: number;
+  demandId: number;
+  userId: number;
+  userName: string;
+  comment: string;
+  createdAt: string;
+  isMine: boolean;
 };
 
 export type CreateDemandPayload = {
   categoryId: number;
   title: string;
-  description?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  country?: string;
+  description: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
   pincode?: string;
   latitude?: number;
   longitude?: number;
+  budget?: number;
 };
 
 export type UpdateDemandPayload = {
   title?: string;
   description?: string;
   categoryId?: number;
+  budget?: number | null;
 };
 
 export type DemandSingleResponse = {
@@ -95,17 +119,7 @@ export async function getPublicBusinessDetail(id: number): Promise<PublicBusines
 
 /** Create a new demand (Endpoint: POST /Demands) */
 export async function createDemand(payload: CreateDemandPayload): Promise<DemandSingleResponse> {
-  const defaultPayload = {
-    address: 'Vapi Main Road',
-    city: 'Vapi',
-    state: 'Gujarat',
-    country: 'India',
-    pincode: '396191',
-    latitude: 20.3893,
-    longitude: 72.9106,
-    ...payload,
-  };
-  const res = await api.post<DemandSingleResponse>('/Demands', defaultPayload);
+  const res = await api.post<DemandSingleResponse>('/Demands', payload);
   return res.data;
 }
 
@@ -142,6 +156,67 @@ export async function cancelDemand(id: number): Promise<{ success: boolean; mess
 /** Get all open demands (Endpoint: GET /Demands/open) */
 export async function getOpenDemands(): Promise<DemandListResponse> {
   const res = await api.get<DemandListResponse>('/Demands/open');
+  return res.data;
+}
+
+// ── Demand photos / likes / comments ─────────────────────────
+
+/** A picked image, as returned by expo-image-picker. */
+export type PickedImage = { uri: string; mimeType?: string | null; fileName?: string | null };
+
+/** POST /Demands/{id}/images — multipart, field name `images` (max 5 per demand in total) */
+export async function uploadDemandImages(demandId: number, files: PickedImage[]): Promise<DemandImage[]> {
+  const formData = new FormData();
+  files.forEach((f, i) => {
+    formData.append('images', {
+      uri: f.uri,
+      type: f.mimeType || 'image/jpeg',
+      name: f.fileName || `demand_${demandId}_${i}.jpg`,
+    } as any);
+  });
+  const res = await api.post<{ success: boolean; message?: string; data?: DemandImage[] }>(
+    `/Demands/${demandId}/images`,
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return res.data?.data ?? [];
+}
+
+/** DELETE /Demands/{id}/images/{demandImageId} */
+export async function deleteDemandImage(demandId: number, demandImageId: number) {
+  const res = await api.delete<{ success: boolean; message?: string }>(`/Demands/${demandId}/images/${demandImageId}`);
+  return res.data;
+}
+
+export type DemandLikeState = { demandId: number; isLiked: boolean; likeCount: number };
+
+/** POST /Demands/{id}/like */
+export async function likeDemand(demandId: number): Promise<DemandLikeState | undefined> {
+  const res = await api.post<{ success: boolean; data?: DemandLikeState }>(`/Demands/${demandId}/like`);
+  return res.data?.data;
+}
+
+/** DELETE /Demands/{id}/like */
+export async function unlikeDemand(demandId: number): Promise<DemandLikeState | undefined> {
+  const res = await api.delete<{ success: boolean; data?: DemandLikeState }>(`/Demands/${demandId}/like`);
+  return res.data?.data;
+}
+
+/** GET /Demands/{id}/comments — oldest first */
+export async function getDemandComments(demandId: number): Promise<DemandComment[]> {
+  const res = await api.get<{ success: boolean; data?: DemandComment[] }>(`/Demands/${demandId}/comments`);
+  return res.data?.data ?? [];
+}
+
+/** POST /Demands/{id}/comments — max 1000 chars */
+export async function addDemandComment(demandId: number, comment: string): Promise<DemandComment | undefined> {
+  const res = await api.post<{ success: boolean; data?: DemandComment }>(`/Demands/${demandId}/comments`, { comment });
+  return res.data?.data;
+}
+
+/** DELETE /Demands/comments/{commentId} */
+export async function deleteDemandComment(commentId: number) {
+  const res = await api.delete<{ success: boolean; message?: string }>(`/Demands/comments/${commentId}`);
   return res.data;
 }
 

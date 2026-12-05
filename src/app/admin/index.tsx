@@ -1,10 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -69,6 +69,7 @@ function StatCard({
 }
 
 import { AdminSideMenu } from '@/components/admin-side-menu';
+import { NotificationBell } from '@/components/NotificationBell';
 import { BusinessQuickViewModal } from '@/components/BusinessQuickViewModal';
 
 function RecentSubmissionItem({
@@ -198,6 +199,14 @@ export default function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [quickViewBiz, setQuickViewBiz] = useState<Business | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bellRefreshKey, setBellRefreshKey] = useState(0);
+
+  // Refresh the unread badge whenever the dashboard regains focus
+  useFocusEffect(
+    useCallback(() => {
+      setBellRefreshKey(k => k + 1);
+    }, []),
+  );
 
   const loadData = async () => {
     try {
@@ -269,14 +278,9 @@ export default function AdminDashboard() {
         <Text style={styles.headerTitle}>Admin Dashboard</Text>
 
         <View style={styles.headerRightGroup}>
-          <Pressable
-            style={styles.headerIconButton}
-            onPress={() => Alert.alert('Notifications', 'You have no new notifications.')}>
-            <View style={styles.bellWrapper}>
-              <Text style={styles.bellIcon}>🔔</Text>
-              <View style={styles.notificationDot} />
-            </View>
-          </Pressable>
+          <View style={styles.headerIconButton}>
+            <NotificationBell refreshKey={bellRefreshKey} />
+          </View>
 
           <Pressable
             style={styles.logoutIconButton}

@@ -1,10 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Platform,
   Pressable,
@@ -14,8 +14,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  appendBusinessExtras,
+  BusinessExtraFields,
+  type BusinessExtraValues,
+  EMPTY_BUSINESS_EXTRAS,
+  validateBusinessExtras,
+} from '@/components/BusinessExtraFields';
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { createBusinessListing, getMyBusiness } from '@/services/business';
@@ -34,18 +42,20 @@ export default function CreateBusinessScreen() {
   const [businessName, setBusinessName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('12 MG Road');
-  const [city, setCity] = useState('Pune');
-  const [state, setState] = useState('Maharashtra');
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
   const [country, setCountry] = useState('India');
-  const [pincode, setPincode] = useState('411001');
-  const [description, setDescription] = useState('Electrical repair services');
+  const [pincode, setPincode] = useState('');
+  const [description, setDescription] = useState('');
+  const [extras, setExtras] = useState<BusinessExtraValues>(EMPTY_BUSINESS_EXTRAS);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
 
-  const [serviceName, setServiceName] = useState('Wiring');
-  const [serviceDesc, setServiceDesc] = useState('Home wiring');
+  const [serviceName, setServiceName] = useState('');
+  const [serviceDesc, setServiceDesc] = useState('');
+  const [servicePrice, setServicePrice] = useState('');
 
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -123,10 +133,26 @@ export default function CreateBusinessScreen() {
       !businessName.trim() && 'Business Name',
       !selectedCategory && 'Business Category',
       !phone.trim() && 'Phone Number',
+      !email.trim() && 'Email',
       !city.trim() && 'City',
+      !serviceName.trim() && 'Primary Service',
     ].filter(Boolean);
     if (missing.length > 0 || !selectedCategory) {
       Alert.alert('Missing Fields', `Please fill in: ${missing.join(', ')}.`);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
+    const priceText = servicePrice.trim().replace(/[,₹\s]/g, '');
+    if (priceText && (!Number.isFinite(Number(priceText)) || Number(priceText) < 0)) {
+      Alert.alert('Invalid Price', 'Please enter the service price as a number, e.g. 500.');
+      return;
+    }
+    const extrasError = validateBusinessExtras(extras);
+    if (extrasError) {
+      Alert.alert('Check Business Hours', extrasError);
       return;
     }
 
@@ -137,22 +163,21 @@ export default function CreateBusinessScreen() {
       const formData = new FormData();
 
       formData.append('BusinessName', businessName.trim());
-      formData.append('Email', email.trim() || 'business@example.com');
+      formData.append('Email', email.trim());
       formData.append('PhoneNumber', phone.trim());
       formData.append('Address', address.trim());
       formData.append('City', city.trim());
       formData.append('State', state.trim());
       formData.append('Country', country.trim());
       formData.append('Pincode', pincode.trim());
-      formData.append('Latitude', '18.5204');
-      formData.append('Longitude', '73.8567');
       formData.append('Description', description.trim());
       formData.append('CategoryIds', String(categoryId));
 
-      if (serviceName.trim()) {
-        formData.append('Services[0].ServiceName', serviceName.trim());
-        formData.append('Services[0].Description', serviceDesc.trim());
-      }
+      formData.append('Services[0].ServiceName', serviceName.trim());
+      formData.append('Services[0].Description', serviceDesc.trim());
+      if (priceText) formData.append('Services[0].Price', priceText);
+
+      appendBusinessExtras(formData, extras, 'create');
 
       if (imageUri) {
         const filename = imageUri.split('/').pop() || 'photo.jpg';
@@ -189,8 +214,8 @@ export default function CreateBusinessScreen() {
       <View style={{ flex: 1 }}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backArrow}>←</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#111827" />
           </Pressable>
           <Text style={styles.headerTitle}>Register Business</Text>
           <View style={{ width: 28 }} />
@@ -236,9 +261,10 @@ export default function CreateBusinessScreen() {
               />
             </View>
             <View style={[styles.fieldGroup, { flex: 1 }]}>
-              <Text style={styles.label}>Email</Text>
+              <Text style={styles.label}>Email *</Text>
               <TextInput
                 style={styles.input}
+                autoCapitalize="none"
                 placeholder="sharma@example.com"
                 placeholderTextColor="#9CA3AF"
                 value={email}
@@ -323,7 +349,7 @@ export default function CreateBusinessScreen() {
 
           {/* Primary Service */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Primary Service Offered</Text>
+            <Text style={styles.label}>Primary Service Offered *</Text>
             <TextInput
               style={styles.input}
               placeholder="Service Name (e.g. Wiring)"
@@ -338,7 +364,18 @@ export default function CreateBusinessScreen() {
               value={serviceDesc}
               onChangeText={setServiceDesc}
             />
+            <TextInput
+              style={[styles.input, { marginTop: 8 }]}
+              placeholder="Price in ₹ (optional, e.g. 500)"
+              placeholderTextColor="#9CA3AF"
+              value={servicePrice}
+              onChangeText={setServicePrice}
+              keyboardType="numeric"
+            />
           </View>
+
+          {/* Website, WhatsApp, Working days & hours */}
+          <BusinessExtraFields value={extras} onChange={setExtras} />
 
           {/* Image Picker Box */}
           <View style={styles.fieldGroup}>
@@ -412,7 +449,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F3F4F6',
   },
   backBtn: { padding: 4 },
-  backArrow: { fontSize: 22, color: TEXT, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
 
   scroll: { padding: 20, paddingBottom: 100 },

@@ -1,9 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -14,15 +13,20 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
-import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { NotificationBell } from '@/components/NotificationBell';
+import { BottomTabBar } from '@/components/BottomTabBar';
 
 import {
   acceptDemandResponse,
+  type BusinessStats,
   getBusinessOpenDemands,
   getDemandResponsesForUser,
+  getMyBusiness,
+  getMyBusinessStats,
   respondToDemand,
   type DemandResponseItem,
 } from '@/services/business';
@@ -47,13 +51,14 @@ type MainSectionTab = 'leads' | 'my_demands';
 
 export default function BusinessDashboard() {
   const router = useRouter();
-  const bottomSafe = useBottomSafeHeight();
 
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [businessName, setBusinessName] = useState('Business Account');
   const [businessEmail, setBusinessEmail] = useState('');
   const [businessStatus, setBusinessStatus] = useState<'Approved' | 'Pending' | 'None'>('Approved');
   const [currentSubscription, setCurrentSubscription] = useState<CurrentSubscription | null>(null);
+  const [stats, setStats] = useState<BusinessStats | null>(null);
+  const [bellRefreshKey, setBellRefreshKey] = useState(0);
 
   // Main Tab (Leads vs My Posted Demands)
   const [mainTab, setMainTab] = useState<MainSectionTab>('leads');
@@ -97,24 +102,36 @@ export default function BusinessDashboard() {
         } catch {}
       }
 
-      const [leadsRes, myDemandsRes, publicBizRes, subRes] = await Promise.allSettled([
+      const [leadsRes, myDemandsRes, myBizRes, subRes, statsRes] = await Promise.allSettled([
         getBusinessOpenDemands(),
         getMyDemands(),
-        getPublicBusinesses(),
+        getMyBusiness(),
         getMySubscription(),
+        getMyBusinessStats(),
       ]);
 
       const openList = leadsRes.status === 'fulfilled' ? (leadsRes.value.data ?? []) : [];
       const myDemandsList = myDemandsRes.status === 'fulfilled' ? (myDemandsRes.value.data ?? []) : [];
-      const pubBizList = publicBizRes.status === 'fulfilled' ? (publicBizRes.value.data ?? []) : [];
 
       if (subRes.status === 'fulfilled') {
         setCurrentSubscription(subRes.value);
       }
+      // Stats only exist on the newer backend; hide the stats cards otherwise
+      setStats(statsRes.status === 'fulfilled' ? statsRes.value : null);
 
-      // Find current user's business categories
-      const myBiz = pubBizList.find((b) => b.ownerUserId === userId) || pubBizList[0];
+      // The current user's own business (never someone else's)
+      let myBiz: { businessName?: string; status?: string; categories?: { categoryId?: number; id?: number; categoryName: string }[]; ownerUserId?: number } | null =
+        myBizRes.status === 'fulfilled' ? myBizRes.value : null;
+      if (!myBiz && myBizRes.status === 'rejected' && userId) {
+        // Fallback for transient errors: match by owner in the public list
+        try {
+          const pub = (await getPublicBusinesses()).data ?? [];
+          myBiz = pub.find((b) => b.ownerUserId === userId) ?? null;
+        } catch {}
+      }
+      if (!myBiz) setBusinessStatus('None');
       if (myBiz) {
+        if (myBiz.businessName) setBusinessName(myBiz.businessName);
         if (myBiz.status) setBusinessStatus(myBiz.status as any);
         if (myBiz.categories && myBiz.categories.length > 0) {
           const cids = myBiz.categories
@@ -139,6 +156,13 @@ export default function BusinessDashboard() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Refresh the unread badge whenever the dashboard regains focus
+  useFocusEffect(
+    useCallback(() => {
+      setBellRefreshKey(k => k + 1);
+    }, []),
+  );
 
   const handleLogout = async () => {
     Alert.alert('Logout', 'Are you sure you want to log out?', [
@@ -300,8 +324,9 @@ export default function BusinessDashboard() {
   }).length;
 
   const isPro =
-    currentSubscription?.planName?.toLowerCase().includes('pro') &&
-    currentSubscription?.status?.toLowerCase() === 'active';
+    stats?.isPro ??
+    (currentSubscription?.planName?.toLowerCase().includes('pro') &&
+      currentSubscription?.status?.toLowerCase() === 'active');
 
   // ── Render Item for Customer Leads ──
   const renderLeadItem = ({ item }: { item: Demand }) => {
@@ -491,6 +516,64 @@ export default function BusinessDashboard() {
         </View>
       </View>
 
+      {/* ── Performance stats (newer backend) ── */}
+      {stats && (
+        <View style={styles.metricsGrid}>
+          <View style={styles.metricCard}>
+            <Text style={styles.metricNumber}>{stats.viewsThisWeek}</Text>
+            <Text style={styles.metricLabel}>Views This Week</Text>
+          </View>
+          <Pressable style={styles.metricCard} onPress={() => router.push('/business/inquiries')}>
+            <Text style={styles.metricNumber}>{stats.inquiriesThisWeek}</Text>
+            <Text style={styles.metricLabel}>
+              Inquiries This Week{stats.newInquiries ? ` • ${stats.newInquiries} new` : ''} ›
+            </Text>
+          </Pressable>
+          <View style={styles.metricCard}>
+            <Text style={styles.metricNumber}>{stats.inquiriesThisMonth}</Text>
+            <Text style={styles.metricLabel}>Inquiries This Month</Text>
+          </View>
+        </View>
+      )}
+
+      {/* ── Quick Actions ── */}
+      <View style={styles.quickRow}>
+        {[
+          { icon: '✏️', label: 'Edit Profile', to: '/business/my' as const },
+          { icon: '📦', label: 'Products / Services', to: '/business/products' as const },
+          { icon: '🖼️', label: 'Add Photos', to: '/business/my' as const },
+          { icon: '💬', label: 'View Inquiries', to: '/business/inquiries' as const },
+        ].map(q => (
+          <Pressable
+            key={q.label}
+            style={({ pressed }) => [styles.quickItem, pressed && { opacity: 0.8 }]}
+            onPress={() => router.push(q.to)}>
+            <View style={styles.quickIconCircle}>
+              <Text style={styles.quickIcon}>{q.icon}</Text>
+            </View>
+            <Text style={styles.quickLabel} numberOfLines={2}>{q.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {/* ── Menu ── */}
+      <View style={styles.menuCard}>
+        {[
+          { icon: '📊', label: 'Business Analytics', to: '/business/analytics' as const },
+          { icon: '💳', label: 'Payment & Billing', to: '/plans/my-subscription' as const },
+          { icon: '❓', label: 'Help & Support', to: '/help-support' as const },
+        ].map((m, i) => (
+          <Pressable
+            key={m.label}
+            style={({ pressed }) => [styles.menuRow, i > 0 && styles.menuRowBorder, pressed && { opacity: 0.8 }]}
+            onPress={() => router.push(m.to)}>
+            <Text style={styles.menuIcon}>{m.icon}</Text>
+            <Text style={styles.menuLabel}>{m.label}</Text>
+            <Text style={styles.menuChevron}>›</Text>
+          </Pressable>
+        ))}
+      </View>
+
       {/* ── Metrics Stats Grid ── */}
       <View style={styles.metricsGrid}>
         <View style={styles.metricCard}>
@@ -603,13 +686,23 @@ export default function BusinessDashboard() {
               <Text style={styles.headerTitle}>{businessName}</Text>
               <Text style={{ fontSize: 12 }}>✏️</Text>
             </View>
-            <Text style={styles.businessEmailText}>{businessEmail || 'Business Account'}</Text>
+            <Text style={styles.businessEmailText}>
+              {stats?.planName ? `${stats.planName}` : businessEmail || 'Business Account'}
+            </Text>
+            {stats && !stats.isPro && (
+              <Pressable onPress={() => router.push('/plans')} hitSlop={6}>
+                <Text style={styles.upgradeLink}>Upgrade to Pro ›</Text>
+              </Pressable>
+            )}
           </View>
         </Pressable>
 
-        <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-          <Text style={styles.logoutBtnText}>Logout</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <NotificationBell refreshKey={bellRefreshKey} />
+          <Pressable style={styles.logoutBtn} onPress={handleLogout}>
+            <Text style={styles.logoutBtnText}>Logout</Text>
+          </Pressable>
+        </View>
       </View>
 
       {loading ? (
@@ -630,6 +723,7 @@ export default function BusinessDashboard() {
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
+                setBellRefreshKey(k => k + 1);
                 loadData();
               }}
               tintColor={ORANGE}
@@ -655,33 +749,7 @@ export default function BusinessDashboard() {
         />
       )}
 
-      {/* ── Bottom Navigation Tab Bar ── */}
-      <View style={[styles.bottomTabBar, { paddingBottom: bottomSafe }]}>
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/home')}>
-          <Text style={styles.tabBarIcon}>🏠</Text>
-          <Text style={styles.tabBarLabel}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/categories')}>
-          <Text style={styles.tabBarIcon}>🔲</Text>
-          <Text style={styles.tabBarLabel}>Categories</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/business')}>
-          <Text style={[styles.tabBarIcon, { color: ORANGE }]}>🏢</Text>
-          <Text style={[styles.tabBarLabel, { color: ORANGE, fontWeight: '700' }]}>Business</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/plans/my-subscription')}>
-          <Text style={styles.tabBarIcon}>💳</Text>
-          <Text style={styles.tabBarLabel}>Billing</Text>
-        </Pressable>
-
-        <Pressable style={styles.tabBarItem} onPress={() => router.push('/profile')}>
-          <Text style={[styles.tabBarIcon, { color: ORANGE }]}>👤</Text>
-          <Text style={[styles.tabBarLabel, { color: ORANGE, fontWeight: '700' }]}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomTabBar active="business" variant="business" />
 
       {/* ── Respond to Lead Modal ── */}
       <Modal visible={respondModalVisible} animationType="slide" transparent>
@@ -761,7 +829,7 @@ export default function BusinessDashboard() {
                 {responsesList.map((resp) => (
                   <View key={resp.responseId} style={styles.responseItemCard}>
                     <Text style={styles.respBizName}>
-                      {resp.business?.businessName || 'Verified Business'}
+                      {resp.business?.businessName || 'Business'}
                     </Text>
                     <Text style={styles.respMsg}>{resp.message}</Text>
                     <View style={styles.respFooter}>
@@ -912,6 +980,27 @@ const styles = StyleSheet.create({
 
   /* ── Metrics Grid ── */
   metricsGrid: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 14 },
+  upgradeLink: { color: ORANGE, fontSize: 11, fontWeight: '800', marginTop: 2 },
+  quickRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 14 },
+  quickItem: {
+    flex: 1, alignItems: 'center', backgroundColor: CARD, borderRadius: 14,
+    paddingVertical: 12, paddingHorizontal: 4, borderWidth: 1, borderColor: BORDER,
+  },
+  quickIconCircle: {
+    width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF7ED',
+    justifyContent: 'center', alignItems: 'center', marginBottom: 6,
+  },
+  quickIcon: { fontSize: 18 },
+  quickLabel: { fontSize: 10, fontWeight: '700', color: TEXT, textAlign: 'center' },
+  menuCard: {
+    marginHorizontal: 16, marginTop: 14, backgroundColor: CARD, borderRadius: 16,
+    borderWidth: 1, borderColor: BORDER, overflow: 'hidden',
+  },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
+  menuRowBorder: { borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+  menuIcon: { fontSize: 18 },
+  menuLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: TEXT },
+  menuChevron: { fontSize: 20, color: SECONDARY },
   metricCard: {
     flex: 1,
     backgroundColor: CARD,
@@ -1044,24 +1133,6 @@ const styles = StyleSheet.create({
   btnCreateEmptyText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
 
   /* ── Bottom Tab Bar ── */
-  bottomTabBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    minHeight: 64,
-    backgroundColor: CARD,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-    paddingHorizontal: 10,
-    paddingTop: 8,
-  },
-  tabBarItem: { alignItems: 'center', justifyContent: 'center' },
-  tabBarIcon: { fontSize: 20, color: SECONDARY },
-  tabBarLabel: { fontSize: 10, color: SECONDARY, marginTop: 2 },
   centerPostButton: {
     width: 48,
     height: 48,
