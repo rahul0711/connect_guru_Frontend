@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { usePathname, useRouter, type Href } from 'expo-router';
@@ -15,6 +16,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getLoyaltyBadges, type LoyaltyBadges } from '@/services/adminPortal';
+
 const ORANGE = '#E85D04';
 const TEXT = '#111827';
 const SECONDARY = '#6B7280';
@@ -22,7 +25,7 @@ const BORDER = '#F3F4F6';
 const ACTIVE_BG = '#FFF7ED';
 
 type MenuItem = {
-  icon: string;
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   href: Href;
   path: string;
@@ -46,6 +49,15 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
   const progress = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
   const [admin, setAdmin] = useState<{ fullName?: string; email?: string }>({});
+  const [badges, setBadges] = useState<LoyaltyBadges | null>(null);
+
+  // Badge numbers for Claims / Redemptions / Fraud / Support — refreshed whenever the menu opens.
+  useEffect(() => {
+    if (!visible) return;
+    getLoyaltyBadges()
+      .then(setBadges)
+      .catch(() => {});
+  }, [visible]);
 
   useEffect(() => {
     AsyncStorage.getItem('user_data').then(raw => {
@@ -72,23 +84,53 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
     {
       title: 'Overview',
       items: [
-        { icon: '📊', label: 'Dashboard', href: '/admin', path: '/admin' },
-        {
-          icon: '✅',
-          label: 'Approvals',
-          href: '/admin/approvals',
-          path: '/admin/approvals',
-          badge: pendingCount,
-        },
+        { icon: 'grid-outline', label: 'Dashboard', href: '/admin', path: '/admin' },
+        { icon: 'pulse-outline', label: 'Live activity', href: '/admin/activity', path: '/admin/activity' },
+        { icon: 'search-outline', label: 'Search', href: '/admin/search', path: '/admin/search' },
+        { icon: 'checkmark-done-outline', label: 'Approvals', href: '/admin/approvals', path: '/admin/approvals', badge: pendingCount },
+      ],
+    },
+    {
+      title: 'People & companies',
+      items: [
+        { icon: 'people-outline', label: 'Customers', href: '/admin/customers', path: '/admin/customers' },
+        { icon: 'business-outline', label: 'Companies', href: '/admin/companies', path: '/admin/companies' },
+        { icon: 'document-text-outline', label: 'Requirements', href: '/admin/requirements', path: '/admin/requirements' },
+        { icon: 'chatbox-ellipses-outline', label: 'Responses', href: '/admin/responses', path: '/admin/responses' },
+        { icon: 'mail-outline', label: 'Inquiries', href: '/admin/inquiries', path: '/admin/inquiries' },
+        { icon: 'star-outline', label: 'Reviews', href: '/admin/reviews', path: '/admin/reviews' },
+      ],
+    },
+    {
+      title: 'Rewards',
+      items: [
+        { icon: 'sparkles-outline', label: 'Rewards overview', href: '/admin/loyalty', path: '/admin/loyalty' },
+        { icon: 'receipt-outline', label: 'Reward claims', href: '/admin/loyalty/claims', path: '/admin/loyalty/claims', badge: badges?.toReview },
+        { icon: 'storefront-outline', label: 'Merchants & dues', href: '/admin/loyalty/merchants', path: '/admin/loyalty/merchants' },
+        { icon: 'wallet-outline', label: 'Settlements', href: '/admin/loyalty/settlements', path: '/admin/loyalty/settlements' },
+        { icon: 'options-outline', label: 'Reward rules', href: '/admin/loyalty/rules', path: '/admin/loyalty/rules' },
+        { icon: 'gift-outline', label: 'Rewards marketplace', href: '/admin/loyalty/rewards', path: '/admin/loyalty/rewards' },
+        { icon: 'ticket-outline', label: 'Redemptions', href: '/admin/loyalty/redemptions', path: '/admin/loyalty/redemptions', badge: badges?.toFulfil },
+        { icon: 'card-outline', label: 'Wallets', href: '/admin/loyalty/wallets', path: '/admin/loyalty/wallets' },
+        { icon: 'shield-outline', label: 'Fraud monitor', href: '/admin/loyalty/fraud', path: '/admin/loyalty/fraud', badge: badges?.openFraud },
+        { icon: 'settings-outline', label: 'Rewards settings', href: '/admin/loyalty/settings', path: '/admin/loyalty/settings' },
+        { icon: 'list-outline', label: 'Audit log', href: '/admin/loyalty/audit', path: '/admin/loyalty/audit' },
+      ],
+    },
+    {
+      title: 'Money & support',
+      items: [
+        { icon: 'cash-outline', label: 'Payments', href: '/admin/payments', path: '/admin/payments' },
+        { icon: 'help-buoy-outline', label: 'Support tickets', href: '/admin/support', path: '/admin/support', badge: badges?.openTickets },
       ],
     },
     {
       title: 'Manage',
       items: [
-        { icon: '🏢', label: 'Businesses', href: '/admin/businesses', path: '/admin/businesses' },
-        { icon: '📂', label: 'Categories', href: '/admin/categories', path: '/admin/categories' },
-        { icon: '💳', label: 'Subscription Plans', href: '/admin/plans', path: '/admin/plans' },
-        { icon: '📢', label: 'Advertisements', href: '/admin/ads' as Href, path: '/admin/ads' },
+        { icon: 'storefront-outline', label: 'Businesses', href: '/admin/businesses', path: '/admin/businesses' },
+        { icon: 'folder-open-outline', label: 'Categories', href: '/admin/categories', path: '/admin/categories' },
+        { icon: 'diamond-outline', label: 'Subscription plans', href: '/admin/plans', path: '/admin/plans' },
+        { icon: 'megaphone-outline', label: 'Advertisements', href: '/admin/ads', path: '/admin/ads' },
       ],
     },
   ];
@@ -130,7 +172,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
             Connect<Text style={{ color: ORANGE }}>Guru</Text>
           </Text>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <Ionicons name="close" size={18} color={SECONDARY} />
           </Pressable>
         </View>
 
@@ -172,7 +214,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
                     ]}>
                     {active && <View style={styles.activeBar} />}
                     <View style={[styles.itemIconBox, active && styles.itemIconBoxActive]}>
-                      <Text style={styles.itemIcon}>{item.icon}</Text>
+                      <Ionicons name={item.icon} size={18} color={active ? ORANGE : '#4B5563'} />
                     </View>
                     <Text style={[styles.itemLabel, active && styles.itemLabelActive]}>{item.label}</Text>
                     {!!item.badge && item.badge > 0 && (
@@ -195,7 +237,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
               onClose();
               onLogout();
             }}>
-            <Text style={styles.logoutIcon}>🚪</Text>
+            <Ionicons name="log-out-outline" size={18} color="#DC2626" />
             <Text style={styles.logoutText}>Logout</Text>
           </Pressable>
           <Text style={styles.version}>ConnectGuru Admin</Text>
@@ -241,7 +283,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeIcon: { fontSize: 14, color: SECONDARY, fontWeight: '700' },
 
   profileCard: {
     flexDirection: 'row',
@@ -315,7 +356,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   itemIconBoxActive: { backgroundColor: '#FFEDD5' },
-  itemIcon: { fontSize: 17 },
   itemLabel: { flex: 1, fontSize: 14.5, fontWeight: '600', color: TEXT },
   itemLabelActive: { color: ORANGE, fontWeight: '800' },
   badge: {
@@ -347,7 +387,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FECACA',
   },
-  logoutIcon: { fontSize: 16 },
   logoutText: { fontSize: 14.5, fontWeight: '800', color: '#DC2626' },
   version: { textAlign: 'center', fontSize: 11, color: '#9CA3AF', marginTop: 10 },
 });

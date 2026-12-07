@@ -69,6 +69,7 @@ function StatCard({
 }
 
 import { AdminSideMenu } from '@/components/admin-side-menu';
+import { DashboardInsights } from '@/components/admin/DashboardInsights';
 import { NotificationBell } from '@/components/NotificationBell';
 import { BusinessQuickViewModal } from '@/components/BusinessQuickViewModal';
 
@@ -200,6 +201,7 @@ export default function AdminDashboard() {
   const [quickViewBiz, setQuickViewBiz] = useState<Business | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [bellRefreshKey, setBellRefreshKey] = useState(0);
+  const [insightsKey, setInsightsKey] = useState(0);
 
   // Refresh the unread badge whenever the dashboard regains focus
   useFocusEffect(
@@ -299,11 +301,17 @@ export default function AdminDashboard() {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              setInsightsKey(k => k + 1);
               loadData();
             }}
             tintColor={ORANGE}
           />
         }>
+        {/* ── Platform insights (admin API): KPIs, trends, charts, rewards to-do ── */}
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <DashboardInsights refreshKey={insightsKey} />
+        </View>
+
         {/* ── Stat Cards 2x2 Grid + Category Card ── */}
         <View style={styles.statsGrid}>
           <StatCard

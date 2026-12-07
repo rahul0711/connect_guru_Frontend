@@ -1,203 +1,393 @@
+/**
+ * Welcome screen — first screen for signed-out users. Get started → Sign up, Log in → Login.
+ */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import {
-  Dimensions,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useCallback } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+import { C, GRADIENT_PRIMARY } from '@/lib/brand';
+import { F } from '@/lib/fonts';
 
-export default function HomeScreen() {
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const STEPS: { icon: IconName; dark?: boolean; title: string; text: string }[] = [
+  {
+    icon: 'pencil-outline',
+    title: 'Post what you need',
+    text: 'A plumber, a caterer, 50 kg of rice…',
+  },
+  {
+    icon: 'storefront-outline',
+    dark: true,
+    title: 'Local shops send quotes',
+    text: 'Compare and pick the best one',
+  },
+  {
+    icon: 'gift-outline',
+    title: 'Earn points on every bill',
+    text: "Scan the shop's QR, redeem rewards",
+  },
+];
+
+/** Floating category chips; x/y are fractions of the hero box, `right` anchors from the right edge. */
+const CHIPS: {
+  label: string;
+  icon: IconName;
+  x: number;
+  y: number;
+  right?: boolean;
+}[] = [
+  { label: 'Bakery', icon: 'pizza-outline', x: 0.045, y: 0.355 },
+  {
+    label: 'Kirana',
+    icon: 'bag-handle-outline',
+    x: 0.06,
+    y: 0.33,
+    right: true,
+  },
+  { label: 'Electricians', icon: 'flash-outline', x: 0.035, y: 0.56 },
+  { label: 'Café', icon: 'cafe-outline', x: 0.07, y: 0.585, right: true },
+];
+
+export default function WelcomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+
+  // Light status-bar icons over the dark hero; back to dark for the next (light) screens.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
+
+  const heroH = Math.round(Math.min(Math.max(height * 0.385, 290), width * 0.95)) + insets.top * 0.4;
+  const mascot = Math.round(Math.min(width * 0.37, heroH * 0.44));
+  const mascotCy = heroH * 0.765;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-
-        {/* ── TOP: Guru mascot ── */}
-        <View style={styles.mascotWrapper}>
-          <Image
-            source={require('@/assets/logo/logo.webp')}
-            style={styles.mascot}
-            contentFit="contain"
+    <View style={st.root}>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingBottom: Math.max(insets.bottom, 16) + 8,
+        }}
+        showsVerticalScrollIndicator={false}
+        bounces={false}>
+        {/* ── Hero ── */}
+        <View style={[st.hero, { height: heroH }]}>
+          <LinearGradient
+            colors={['#222A49', '#151A2E', '#0E1222']}
+            start={{ x: 0.1, y: 0 }}
+            end={{ x: 0.6, y: 1 }}
+            style={StyleSheet.absoluteFill}
           />
+          {/* warm glow, top-right */}
+          <LinearGradient
+            colors={['rgba(150,56,40,0.62)', 'rgba(150,56,40,0.18)', 'rgba(150,56,40,0)']}
+            locations={[0, 0.45, 0.8]}
+            start={{ x: 1, y: 0 }}
+            end={{ x: 0.15, y: 0.9 }}
+            style={StyleSheet.absoluteFill}
+          />
+          {/* concentric rings around the mascot */}
+          {[1.75, 2.75].map(k => {
+            const d = mascot * k;
+            return (
+              <View
+                key={k}
+                pointerEvents="none"
+                style={[
+                  st.ring,
+                  {
+                    width: d,
+                    height: d,
+                    borderRadius: d / 2,
+                    left: width / 2 - d / 2,
+                    top: mascotCy - d / 2,
+                  },
+                ]}
+              />
+            );
+          })}
+
+          <View style={[st.badge, { marginTop: insets.top + 12 }]}>
+            <Ionicons name="sparkles-outline" size={13} color={C.primary} />
+            <Text style={st.badgeText}>YOUR LOCAL NETWORK</Text>
+          </View>
+
+          {CHIPS.map(c => (
+            <View
+              key={c.label}
+              style={[st.chip, { top: heroH * c.y - 18 }, c.right ? { right: width * c.x } : { left: width * c.x }]}>
+              <View style={st.chipIcon}>
+                <Ionicons name={c.icon} size={14} color="#FFFFFF" />
+              </View>
+              <Text style={st.chipText}>{c.label}</Text>
+            </View>
+          ))}
+
+          <View
+            style={[
+              st.mascotCircle,
+              {
+                width: mascot,
+                height: mascot,
+                borderRadius: mascot / 2,
+                left: width / 2 - mascot / 2,
+                top: mascotCy - mascot / 2,
+              },
+            ]}>
+            {/* inner clip keeps the logo's white square inside the circle (outer view keeps the shadow) */}
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: mascot / 2,
+                  overflow: 'hidden',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+              ]}>
+              <Image
+                source={require('@/assets/logo/logo.webp')}
+                style={{
+                  width: mascot * 0.9,
+                  height: mascot * 0.9,
+                  marginTop: mascot * 0.04,
+                }}
+                contentFit="contain"
+                accessibilityLabel="ConnectGuru mascot"
+              />
+            </View>
+            <View
+              pointerEvents="none"
+              style={[
+                st.mascotRing,
+                {
+                  width: mascot - 14,
+                  height: mascot - 14,
+                  borderRadius: (mascot - 14) / 2,
+                },
+              ]}
+            />
+          </View>
         </View>
 
-        {/* ── Branding ── */}
-        <View style={styles.brandWrapper}>
-          <Text style={styles.brandTitle}>
-            <Text style={styles.brandBlack}>Connect </Text>
-            <Text style={styles.brandOrange}>Guru</Text>
+        {/* ── Body ── */}
+        <View style={st.body}>
+          <Text style={st.welcome}>WELCOME TO</Text>
+          <Text style={st.title} accessibilityRole="header">
+            Connect <Text style={{ color: C.primary }}>Guru</Text>
+          </Text>
+          <Text style={st.tagline} numberOfLines={1} adjustsFontSizeToFit>
+            Local shops. Trusted services. Rewarding connections.
           </Text>
 
-          <Text style={styles.tagline}>
-            <Text style={styles.taglineBlack}>Find</Text>
-            <Text style={styles.taglineDot}>. </Text>
-            <Text style={styles.taglineBlack}>Connect</Text>
-            <Text style={styles.taglineDot}>. </Text>
-            <Text style={styles.taglineBlack}>Grow</Text>
-            <Text style={styles.taglineDot}>.</Text>
-          </Text>
+          <View style={st.card}>
+            {STEPS.map((s, i) => (
+              <View key={s.title} style={[st.step, i > 0 && st.stepBorder]}>
+                <View style={[st.stepIcon, s.dark && { backgroundColor: C.navy }]}>
+                  <Ionicons name={s.icon} size={19} color={s.dark ? '#FFFFFF' : C.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.stepTitle} numberOfLines={1}>
+                    {s.title}
+                  </Text>
+                  <Text style={st.stepText} numberOfLines={1}>
+                    {s.text}
+                  </Text>
+                </View>
+                <Text style={st.stepNo}>{String(i + 1).padStart(2, '0')}</Text>
+              </View>
+            ))}
+          </View>
 
-          <Text style={styles.subtitle}>India's Trusted Business Directory</Text>
-        </View>
-
-        {/* ── BOTTOM: City skyline ── */}
-        <View style={styles.cityWrapper}>
-          <Image
-            source={require('@/assets/logo/below.webp')}
-            style={styles.cityImage}
-            contentFit="cover"
-          />
-        </View>
-
-        {/* ── Buttons ── */}
-        <View style={styles.buttonsWrapper}>
-          <Pressable
-            style={({ pressed }) => [styles.btnGetStarted, pressed && styles.btnPressed]}
-            onPress={() => router.push('/register')}>
-            <Text style={styles.btnGetStartedText}>Get Started</Text>
-          </Pressable>
+          <View style={{ flex: 1, minHeight: 16 }} />
 
           <Pressable
-            style={({ pressed }) => [styles.btnLogin, pressed && styles.btnPressed]}
-            onPress={() => router.push('/login')}>
-            <Text style={styles.btnLoginText}>Login</Text>
+            onPress={() => router.push('/register')}
+            accessibilityRole="button"
+            style={({ pressed }) => [st.ctaShadow, pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] }]}>
+            <LinearGradient
+              colors={GRADIENT_PRIMARY.colors}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={st.cta}>
+              <Text style={st.ctaText}>Get started</Text>
+              <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+            </LinearGradient>
+          </Pressable>
+
+          <Pressable onPress={() => router.push('/login')} hitSlop={10} accessibilityRole="button" style={st.loginRow}>
+            <Text style={st.loginText}>
+              Already have an account? <Text style={st.loginLink}>Log in</Text>
+            </Text>
           </Pressable>
         </View>
-
-        {/* ── Footer ── */}
-        <Text style={styles.footer}>Find businesses, products &amp; services near you.</Text>
-      </View>
-    </SafeAreaView>
+      </ScrollView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingBottom: 16,
-  },
-
-  /* Mascot */
-  mascotWrapper: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  mascot: {
-    width: SCREEN_WIDTH * 0.52,
-    height: SCREEN_WIDTH * 0.52,
-  },
-
-  /* Brand */
-  brandWrapper: {
-    alignItems: 'center',
-    marginTop: 4,
-    gap: 4,
-  },
-  brandTitle: {
-    fontSize: 38,
-    fontWeight: '700',
-    letterSpacing: -0.5,
-    lineHeight: 46,
-  },
-  brandBlack: {
-    color: '#1a1a1a',
-  },
-  brandOrange: {
-    color: '#E85D04',
-  },
-  tagline: {
-    fontSize: 16,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  taglineBlack: {
-    color: '#1a1a1a',
-  },
-  taglineDot: {
-    color: '#E85D04',
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1a1a1a',
-    marginTop: 2,
-    letterSpacing: 0.2,
-  },
-
-  /* City skyline */
-  cityWrapper: {
-    flex: 1,
-    width: '100%',
-    marginTop: 16,
-    borderRadius: 12,
+const st = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  hero: {
     overflow: 'hidden',
-    maxHeight: 200,
-  },
-  cityImage: {
-    width: '100%',
-    height: '100%',
-  },
-
-  /* Buttons */
-  buttonsWrapper: {
-    width: '100%',
-    gap: 12,
-    marginTop: 20,
-  },
-  btnGetStarted: {
-    backgroundColor: '#E85D04',
-    borderRadius: 50,
-    paddingVertical: 16,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
     alignItems: 'center',
-    shadowColor: '#E85D04',
+    backgroundColor: '#151A2E',
+  },
+  ring: {
+    position: 'absolute',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)',
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  badgeText: {
+    fontFamily: F.extraBold,
+    fontSize: 11,
+    letterSpacing: 2,
+    color: '#FFFFFF',
+  },
+  chip: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingLeft: 5,
+    paddingRight: 13,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  chipIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: C.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: { fontFamily: F.bold, fontSize: 13, color: '#FFFFFF' },
+  mascotCircle: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 10,
+    shadowColor: '#000',
     shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
   },
-  btnGetStartedText: {
-    color: '#ffffff',
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+  mascotRing: {
+    position: 'absolute',
+    borderWidth: 1.2,
+    borderColor: 'rgba(232,78,16,0.25)',
   },
-  btnLogin: {
-    backgroundColor: '#ffffff',
-    borderRadius: 50,
-    paddingVertical: 15,
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#d1d5db',
-  },
-  btnLoginText: {
-    color: '#1a1a1a',
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  btnPressed: {
-    opacity: 0.8,
-  },
-
-  /* Footer */
-  footer: {
-    marginTop: 14,
+  body: { flex: 1, paddingHorizontal: 24, paddingTop: 18 },
+  welcome: {
+    fontFamily: F.bold,
     fontSize: 12,
-    color: '#6b7280',
+    letterSpacing: 2.6,
+    color: '#4B5161',
     textAlign: 'center',
   },
+  title: {
+    fontFamily: F.display,
+    fontSize: 38,
+    lineHeight: 46,
+    letterSpacing: -1,
+    color: C.fg,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  tagline: {
+    fontFamily: F.medium,
+    fontSize: 13,
+    color: C.mutedFg,
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  card: {
+    marginTop: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#EFEAE4',
+    shadowColor: '#3B2A1A',
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
+  },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  stepBorder: { borderTopWidth: 1, borderTopColor: '#EFEAE4' },
+  stepIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: C.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepTitle: {
+    fontFamily: F.extraBold,
+    fontSize: 15,
+    color: C.fg,
+    letterSpacing: -0.2,
+  },
+  stepText: {
+    fontFamily: F.medium,
+    fontSize: 12.5,
+    color: C.mutedFg,
+    marginTop: 2,
+  },
+  stepNo: { fontFamily: F.bold, fontSize: 11.5, color: '#9AA0AA' },
+  ctaShadow: {
+    borderRadius: 999,
+    shadowColor: C.primary,
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  cta: {
+    height: 58,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  ctaText: { fontFamily: F.extraBold, fontSize: 17, color: '#FFFFFF' },
+  loginRow: { alignItems: 'center', paddingTop: 14, paddingBottom: 4 },
+  loginText: { fontFamily: F.bold, fontSize: 14, color: C.fg },
+  loginLink: { fontFamily: F.extraBold, color: C.primary },
 });
