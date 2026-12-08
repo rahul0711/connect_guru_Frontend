@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -25,12 +26,13 @@ import {
 
 import { BusinessQuickViewModal } from '@/components/BusinessQuickViewModal';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
+const BORDER = '#F5F6F6';
 
 type TabOption = BusinessStatus | 'All';
 
@@ -131,14 +133,14 @@ export default function ApprovalsScreen() {
           </Text>
           <View style={styles.bizMetaRow}>
             <View style={styles.metaItem}>
-              <Text style={styles.metaIcon}>📍</Text>
+              <Ionicons name="location-outline" size={14} color={'#000000'} />
               <Text style={styles.bizMetaText} numberOfLines={1}>
                 {locationText}
               </Text>
             </View>
             <Text style={styles.bizMetaDot}>•</Text>
             <View style={styles.metaItemDate}>
-              <Text style={styles.metaIcon}>📅</Text>
+              <Ionicons name="calendar-outline" size={14} color={'#000000'} />
               <Text style={styles.bizMetaText} numberOfLines={1}>
                 {dateText}
               </Text>
@@ -153,7 +155,7 @@ export default function ApprovalsScreen() {
             isRejected && styles.statusBadgeRejected,
           ]}>
           <Text style={styles.statusBadgeIcon}>
-            {isApproved ? '✅' : isRejected ? '🚫' : '⏱️'}
+            {isApproved ?'' : isRejected ?'' :''}
           </Text>
           <Text
             style={[
@@ -221,17 +223,17 @@ export default function ApprovalsScreen() {
       {/* Search Input Bar */}
       <View style={styles.searchSection}>
         <View style={styles.searchBar}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <Ionicons name="search-outline" size={17} color={'#000000'} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search business..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#5E6466"
             value={search}
             onChangeText={setSearch}
           />
         </View>
         <Pressable style={styles.filterButton}>
-          <Text style={styles.filterIcon}>🎛️</Text>
+          <Ionicons name="options-outline" size={17} color={'#000000'} />
         </Pressable>
       </View>
 
@@ -256,7 +258,7 @@ export default function ApprovalsScreen() {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>📭</Text>
+              <Ionicons name="file-tray-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>No {activeTab} approvals found.</Text>
             </View>
           }
@@ -291,10 +293,10 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -331,11 +333,11 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   tabTextActive: {
-    color: ORANGE,
+    color: ORANGE_TEXT,
     fontWeight: '700',
   },
   tabBadge: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     borderRadius: 12,
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -353,7 +355,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   tabBadgeTextActive: {
-    color: '#FFFFFF',
+    color: '#000000',
   },
   activeIndicator: {
     position: 'absolute',
@@ -381,7 +383,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     height: 46,
     shadowColor: '#000',
     shadowOpacity: 0.02,
@@ -397,7 +399,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: CARD,
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -418,7 +420,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     shadowColor: '#000',
     shadowOpacity: 0.04,
     shadowRadius: 10,
@@ -430,20 +432,20 @@ const styles = StyleSheet.create({
     height: 62,
     borderRadius: 16,
     marginRight: 14,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   avatar: {
     width: 62,
     height: 62,
     borderRadius: 16,
-    backgroundColor: '#FFF3EB',
+    backgroundColor: '#FFEDE3',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
     borderWidth: 1,
-    borderColor: '#FFE4D6',
+    borderColor: '#FFEDE3',
   },
-  avatarText: { fontSize: 24, fontWeight: '700', color: ORANGE },
+  avatarText: { fontSize: 24, fontWeight: '700', color: ORANGE_TEXT },
   info: { flex: 1, marginRight: 10, justifyContent: 'center' },
   bizName: { fontSize: 15, fontWeight: '700', color: TEXT, letterSpacing: -0.2, lineHeight: 20 },
   bizSub: { fontSize: 13, fontWeight: '500', color: SECONDARY, marginTop: 2, marginBottom: 4 },
@@ -474,16 +476,16 @@ const styles = StyleSheet.create({
   },
   bizMetaDot: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#5E6466',
     marginHorizontal: 5,
   },
 
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -493,9 +495,9 @@ const styles = StyleSheet.create({
   statusBadgeApproved: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   statusBadgeRejected: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
   statusBadgeIcon: { fontSize: 11 },
-  statusBadgeText: { fontSize: 12, fontWeight: '700', color: '#EA580C' },
-  statusBadgeTextApproved: { color: '#16A34A' },
-  statusBadgeTextRejected: { color: '#DC2626' },
+  statusBadgeText: { fontSize: 12, fontWeight: '700', color: '#B83E00' },
+  statusBadgeTextApproved: { color: '#166534' },
+  statusBadgeTextRejected: { color: '#C81E1E' },
 
   empty: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: { fontSize: 32, marginBottom: 6 },

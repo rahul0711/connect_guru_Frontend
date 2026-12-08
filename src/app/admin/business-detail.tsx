@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -24,12 +25,13 @@ import {
 } from '@/services/admin';
 import { resolveImageUrl } from '@/lib/image-url';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
+const BORDER = '#F5F6F6';
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -200,7 +202,7 @@ export default function BusinessDetailScreen() {
           <View style={styles.heroInfo}>
             <Text style={styles.heroName}>{biz.businessName || 'Business Name'}</Text>
             <Text style={styles.heroSub}>{categoryName}</Text>
-            <Text style={styles.heroLocation}>📍 {[biz.city, biz.state].filter(Boolean).join(', ') || 'N/A'}</Text>
+            <Text style={styles.heroLocation}>{[biz.city, biz.state].filter(Boolean).join(', ') || 'N/A'}</Text>
           </View>
 
           <View
@@ -211,7 +213,7 @@ export default function BusinessDetailScreen() {
               isSuspended && styles.statusBadgeSuspended,
             ]}>
             <Text style={styles.statusBadgeIcon}>
-              {isApproved ? '✅' : isRejected ? '🚫' : isSuspended ? '⏸' : '⏱️'}
+              {isApproved ?'' : isRejected ?'' : isSuspended ?'' :''}
             </Text>
             <Text
               style={[
@@ -248,7 +250,7 @@ export default function BusinessDetailScreen() {
         {/* Business Information Details Card */}
         <View style={styles.detailCard}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeaderIcon}>🏢</Text>
+            <Ionicons name="business-outline" size={19} color={'#000000'} />
             <Text style={styles.sectionTitle}>Business Information</Text>
           </View>
 
@@ -271,7 +273,7 @@ export default function BusinessDetailScreen() {
         {biz.services && biz.services.length > 0 && (
           <View style={[styles.detailCard, { marginTop: 16 }]}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeaderIcon}>🛠️</Text>
+              <Ionicons name="construct-outline" size={19} color={'#000000'} />
               <Text style={styles.sectionTitle}>Services Offered ({biz.services.length})</Text>
             </View>
 
@@ -299,7 +301,7 @@ export default function BusinessDetailScreen() {
             {actionLoading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.btnActionText}>✓ Approve</Text>
+              <Text style={styles.btnActionText}>Approve</Text>
             )}
           </Pressable>
 
@@ -307,7 +309,7 @@ export default function BusinessDetailScreen() {
             style={[styles.btnAction, styles.btnReject]}
             onPress={handleReject}
             disabled={actionLoading}>
-            <Text style={styles.btnActionText}>✕ Reject</Text>
+            <Text style={styles.btnActionText}>Reject</Text>
           </Pressable>
         </View>
       )}
@@ -321,7 +323,7 @@ export default function BusinessDetailScreen() {
             {actionLoading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.btnActionText}>⏸ Suspend</Text>
+              <Text style={styles.btnActionText}>Suspend</Text>
             )}
           </Pressable>
 
@@ -329,7 +331,7 @@ export default function BusinessDetailScreen() {
             style={[styles.btnAction, styles.btnReject]}
             onPress={handleReject}
             disabled={actionLoading}>
-            <Text style={styles.btnActionText}>✕ Reject</Text>
+            <Text style={styles.btnActionText}>Reject</Text>
           </Pressable>
         </View>
       )}
@@ -343,7 +345,7 @@ export default function BusinessDetailScreen() {
             {actionLoading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.btnActionText}>✓ Re-Approve</Text>
+              <Text style={styles.btnActionText}>Re-Approve</Text>
             )}
           </Pressable>
 
@@ -352,7 +354,7 @@ export default function BusinessDetailScreen() {
               style={[styles.btnAction, styles.btnReject]}
               onPress={handleReject}
               disabled={actionLoading}>
-              <Text style={styles.btnActionText}>✕ Reject</Text>
+              <Text style={styles.btnActionText}>Reject</Text>
             </Pressable>
           )}
         </View>
@@ -402,7 +404,7 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 14,
     marginRight: 12,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   heroAvatar: {
     width: 76,
@@ -413,7 +415,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  heroAvatarText: { fontSize: 26, fontWeight: '800', color: ORANGE },
+  heroAvatarText: { fontSize: 26, fontWeight: '800', color: ORANGE_TEXT },
   heroInfo: { flex: 1, marginRight: 6 },
   heroName: { fontSize: 16, fontWeight: '700', color: TEXT, letterSpacing: -0.2 },
   heroSub: { fontSize: 13, color: SECONDARY, marginTop: 2 },
@@ -437,16 +439,16 @@ const styles = StyleSheet.create({
     height: 90,
     borderRadius: 12,
     marginRight: 10,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
 
   /* Status Badge */
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 10,
@@ -454,12 +456,12 @@ const styles = StyleSheet.create({
   },
   statusBadgeApproved: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   statusBadgeRejected: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  statusBadgeSuspended: { backgroundColor: '#F3F4F6', borderColor: '#D1D5DB' },
+  statusBadgeSuspended: { backgroundColor: '#F5F6F6', borderColor: '#E4E6E7' },
   statusBadgeIcon: { fontSize: 10 },
-  statusBadgeText: { fontSize: 11, fontWeight: '700', color: '#EA580C' },
-  statusBadgeTextApproved: { color: '#16A34A' },
-  statusBadgeTextRejected: { color: '#DC2626' },
-  statusBadgeTextSuspended: { color: '#6B7280' },
+  statusBadgeText: { fontSize: 11, fontWeight: '700', color: '#B83E00' },
+  statusBadgeTextApproved: { color: '#166534' },
+  statusBadgeTextRejected: { color: '#C81E1E' },
+  statusBadgeTextSuspended: { color: '#5E6466' },
 
   /* Detail Card */
   detailCard: {
@@ -486,7 +488,7 @@ const styles = StyleSheet.create({
   infoRow: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   infoLabel: { fontSize: 13, color: SECONDARY, fontWeight: '500' },
   infoValue: { fontSize: 14, fontWeight: '600', color: TEXT, marginTop: 4, lineHeight: 20 },
@@ -496,7 +498,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   serviceChip: {
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 12,
@@ -528,8 +530,8 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     alignItems: 'center',
   },
-  btnApprove: { backgroundColor: '#10B981' },
-  btnReject: { backgroundColor: '#EF4444' },
-  btnSuspend: { backgroundColor: '#6B7280' },
+  btnApprove: { backgroundColor: '#166534' },
+  btnReject: { backgroundColor: '#C81E1E' },
+  btnSuspend: { backgroundColor: '#5E6466' },
   btnActionText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
 });

@@ -3,7 +3,7 @@
  * key/value cards and a form sheet. Built on the rewards design tokens so the admin area
  * matches the rest of the app.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import * as ImagePicker from 'expo-image-picker';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -598,8 +598,8 @@ export function Stat({
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
-  const colors = { primary: C.primary, success: C.success, warning: C.warning, danger: C.danger, muted: C.mutedFg, navy: C.navy }[tone];
-  const bg = { primary: C.primarySoft, success: C.successSoft, warning: C.warningSoft, danger: C.dangerSoft, muted: C.muted, navy: C.muted }[tone];
+  const colors = { primary: C.primary, success: C.success, warning: C.warning, danger: C.danger, muted: C.mutedFg, navy: C.navy, info: C.info }[tone];
+  const bg = { primary: C.primarySoft, success: C.successSoft, warning: C.warningSoft, danger: C.dangerSoft, muted: C.muted, navy: C.muted, info: C.infoSoft }[tone];
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [k.stat, style, pressed && { opacity: 0.85 }]}>
       {icon && (
@@ -900,8 +900,8 @@ export const k = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     backgroundColor: C.card,
     borderWidth: 1,
@@ -944,7 +944,7 @@ export const k = StyleSheet.create({
   tabCountOn: { backgroundColor: '#fff' },
   tabCountText: { fontSize: 11, fontWeight: '800', color: C.mutedFg },
   avatar: { backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatarText: { color: C.primary, fontWeight: '800' },
+  avatarText: { color: C.primaryDark, fontWeight: '800' },
   row: { padding: 14 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowTitle: { fontSize: 15.5, fontWeight: '700', color: C.fg },
@@ -958,7 +958,7 @@ export const k = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#EFEAE4',
+    borderColor: '#E4E6E7',
   },
   statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   statValue: { fontSize: 22, fontWeight: '800', color: C.fg, letterSpacing: -0.5 },
@@ -966,7 +966,7 @@ export const k = StyleSheet.create({
   statHint: { fontSize: 11.5, color: C.mutedFg, marginTop: 4, fontWeight: '600' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   sectionTitle: { fontSize: 12, fontWeight: '800', color: C.mutedFg, letterSpacing: 1.2, textTransform: 'uppercase' },
-  sectionAction: { fontSize: 13, fontWeight: '700', color: C.primary },
+  sectionAction: { fontSize: 13, fontWeight: '700', color: C.primaryDark },
   kv: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 11 },
   kvBorder: { borderTopWidth: 1, borderTopColor: C.muted },
   kvLabel: { fontSize: 13.5, color: C.mutedFg },
@@ -1014,7 +1014,7 @@ export const k = StyleSheet.create({
     gap: 6,
     overflow: 'hidden',
   },
-  imagePickText: { fontSize: 13, fontWeight: '700', color: C.primary },
+  imagePickText: { fontSize: 13, fontWeight: '700', color: C.primaryDark },
   imagePreview: { width: '100%', height: '100%' },
   formError: { flexDirection: 'row', gap: 8, backgroundColor: C.dangerSoft, borderRadius: 12, padding: 12 },
   formErrorText: { flex: 1, color: C.danger, fontSize: 13.5, lineHeight: 19 },

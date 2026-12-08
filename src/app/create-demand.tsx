@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -27,11 +28,12 @@ import {
 } from '@/services/user';
 import { type Category, resolveCategoryId } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -176,7 +178,7 @@ export default function CreateDemandScreen() {
             photoNote = `\n\nYour photos could not be uploaded: ${getApiErrorMessage(err)}`;
           }
         }
-        Alert.alert('Success 🎉', `Your requirement has been posted successfully!${photoNote}`, [
+        Alert.alert('Success', `Your requirement has been posted successfully!${photoNote}`, [
           { text: 'View My Demands', onPress: () => router.replace('/my-demands') },
         ]);
       } else {
@@ -195,8 +197,8 @@ export default function CreateDemandScreen() {
         
         {/* Header */}
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#000000" />
           </Pressable>
           <Text style={styles.headerTitle}>Post Your Requirement</Text>
           <View style={{ width: 28 }} />
@@ -228,7 +230,7 @@ export default function CreateDemandScreen() {
             <TextInput
               style={styles.input}
               placeholder="Enter requirement title"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={title}
               onChangeText={setTitle}
             />
@@ -240,7 +242,7 @@ export default function CreateDemandScreen() {
             <TextInput
               style={[styles.input, styles.multilineInput]}
               placeholder="Describe your requirement in detail..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={description}
               onChangeText={setDescription}
               multiline
@@ -255,11 +257,11 @@ export default function CreateDemandScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="City, State (e.g. Surat, Gujarat)"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={locationText}
                 onChangeText={setLocationText}
               />
-              <Text style={styles.locationPin}>📍</Text>
+              <Ionicons name="location-outline" size={17} color={'#000000'} />
             </View>
           </View>
 
@@ -269,7 +271,7 @@ export default function CreateDemandScreen() {
             <TextInput
               style={styles.input}
               placeholder="Enter your budget"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={budget}
               onChangeText={setBudget}
               keyboardType="numeric"
@@ -282,7 +284,7 @@ export default function CreateDemandScreen() {
             <Pressable
               style={({ pressed }) => [styles.photosBox, pressed && { opacity: 0.8 }]}
               onPress={handleAddPhotos}>
-              <Text style={styles.photosIcon}>🖼️</Text>
+              <Ionicons name="image-outline" size={21} color={'#000000'} />
               <Text style={styles.photosText}>Add Photos</Text>
               <Text style={styles.photosCount}>{photos.length}/{MAX_PHOTOS}</Text>
             </Pressable>
@@ -295,7 +297,7 @@ export default function CreateDemandScreen() {
                       style={styles.photoRemove}
                       hitSlop={8}
                       onPress={() => setPhotos(prev => prev.filter((_, idx) => idx !== i))}>
-                      <Text style={styles.photoRemoveText}>✕</Text>
+                      <Ionicons name="close" size={14} color={'#FFF'} />
                     </Pressable>
                   </View>
                 ))}
@@ -324,7 +326,7 @@ export default function CreateDemandScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Category</Text>
               <Pressable onPress={() => setModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -343,7 +345,7 @@ export default function CreateDemandScreen() {
                     <Text style={[styles.catOptionText, isSelected && styles.catOptionTextSelected]}>
                       {cat.categoryName}
                     </Text>
-                    {isSelected && <Text style={{ color: ORANGE, fontWeight: '700' }}>✓</Text>}
+                    {isSelected && <Ionicons name="checkmark" size={18} color={ORANGE_TEXT} />}
                   </Pressable>
                 );
               })}
@@ -364,7 +366,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
@@ -384,7 +386,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   pickerPillText: { fontSize: 14, color: TEXT, fontWeight: '500' },
   pickerArrow: { fontSize: 18, color: SECONDARY },
@@ -397,7 +399,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   multilineInput: {
     height: 100,
@@ -421,7 +423,7 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     flexDirection: 'row',
     gap: 8,
   },
@@ -430,11 +432,11 @@ const styles = StyleSheet.create({
   photosCount: { fontSize: 12, color: SECONDARY, marginLeft: 6 },
   photoStrip: { marginTop: 10 },
   photoThumbWrap: { marginRight: 10, position: 'relative' },
-  photoThumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#F3F4F6' },
+  photoThumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#F5F6F6' },
   photoRemove: {
     position: 'absolute', top: -6, right: -6,
     width: 22, height: 22, borderRadius: 11,
-    backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center',
   },
   photoRemoveText: { color: '#FFF', fontSize: 11, fontWeight: '800' },
 
@@ -478,9 +480,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
-  catOptionSelected: { backgroundColor: '#FFF7ED' },
+  catOptionSelected: { backgroundColor: '#FFEDE3' },
   catOptionText: { fontSize: 15, color: TEXT, fontWeight: '500' },
-  catOptionTextSelected: { color: ORANGE, fontWeight: '700' },
+  catOptionTextSelected: { color: ORANGE_TEXT, fontWeight: '700' },
 });

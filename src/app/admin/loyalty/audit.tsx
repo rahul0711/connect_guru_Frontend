@@ -84,7 +84,7 @@ export default function AuditScreen() {
 }
 
 const st = StyleSheet.create({
-  toggle: { fontSize: 13, fontWeight: '700', color: C.primary, marginTop: 10 },
+  toggle: { fontSize: 13, fontWeight: '700', color: C.primaryDark, marginTop: 10 },
   box: { borderWidth: 1, borderRadius: 12, padding: 10, backgroundColor: C.bg },
   boxLabel: { fontSize: 11, fontWeight: '800', color: C.mutedFg, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 },
   code: { fontSize: 12.5, color: C.fg, lineHeight: 18 },

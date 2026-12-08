@@ -1,5 +1,8 @@
+import Ionicons, { emojiIcon } from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+
+import { IS_VENDOR_APP } from '@/lib/app-variant';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,8 +22,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiErrorMessage } from '@/lib/api-error';
 import { formatDateOnly, formatRupees } from '@/lib/format';
+import { FEATURES } from '@/lib/features';
 
 import { BrandHeader } from '@/components/BrandHeader';
+import { PressScale } from '@/components/motion';
 import { useLoad } from '@/components/loyalty/ui';
 import { formatPoints } from '@/lib/brand';
 import { getMerchantAccount, getWallet } from '@/services/loyalty';
@@ -31,14 +36,15 @@ import { getMyBusiness, type MyBusinessDetail } from '@/services/business';
 import { getMySubscription, type CurrentSubscription } from '@/services/subscriptions';
 import { getUserProfile, updateUserProfile } from '@/services/user';
 
-const ORANGE = '#E85D04';
-const GREEN = '#16A34A';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const GREEN = '#166534';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
-const INPUT_BG = '#FAFAFA';
+const BORDER = '#F5F6F6';
+const INPUT_BG = '#F5F6F6';
 
 type MenuItemProps = {
   icon: string;
@@ -49,15 +55,45 @@ type MenuItemProps = {
   isDestructive?: boolean;
 };
 
+/** Menu emoji → design icon + tile colours (orange for rewards, navy for profile & business). */
+const MENU_ICON: Record<string, { name: keyof typeof Ionicons.glyphMap; tone: 'orange' | 'navy' | 'red' }> = {
+  '': { name:'wallet-outline', tone:'orange' },
+  '': { name:'scan-outline', tone:'orange' },
+  '': { name:'gift-outline', tone:'orange' },
+  '': { name:'ticket-outline', tone:'orange' },
+  '': { name:'receipt-outline', tone:'orange' },
+  '': { name:'cash-outline', tone:'orange' },
+  '': { name:'qr-code-outline', tone:'orange' },
+  '': { name:'person-outline', tone:'navy' },
+  '': { name:'document-text-outline', tone:'navy' },
+  '': { name:'bookmark-outline', tone:'navy' },
+  '': { name:'grid-outline', tone:'navy' },
+  '': { name:'rocket-outline', tone:'orange' },
+  '': { name:'business-outline', tone:'navy' },
+  '': { name:'stats-chart-outline', tone:'navy' },
+  '': { name:'trophy-outline', tone:'orange' },
+  '': { name:'card-outline', tone:'navy' },
+  '': { name:'chatbubbles-outline', tone:'navy' },
+  '': { name:'help-circle-outline', tone:'navy' },
+  '': { name:'log-out-outline', tone:'red' },
+};
+const TONE = {
+  orange: { bg: '#FFEDE3', fg: '#FF5B00' },
+  navy: { bg: '#F5F6F6', fg: '#000000' },
+  red: { bg: '#FDECEC', fg: '#C81E1E' },
+};
+
 function MenuItem({ icon, label, subLabel, badge, onPress, isDestructive }: MenuItemProps) {
+  const ic = MENU_ICON[icon];
+  const tone = TONE[isDestructive ? 'red' : (ic?.tone ?? 'navy')];
   return (
-    <Pressable
-      style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: '#FAFAFA' }]}
-      onPress={onPress}>
+    <PressScale style={styles.menuItem} onPress={onPress} accessibilityRole="button">
       <View style={styles.menuLeft}>
-        <Text style={styles.menuIcon}>{icon}</Text>
+        <View style={[styles.menuTile, { backgroundColor: tone.bg }]}>
+          {ic ? <Ionicons name={ic.name} size={21} color={tone.fg} /> : <Ionicons name={emojiIcon(icon)} size={21} color={tone.fg} />}
+        </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.menuLabel, isDestructive && { color: '#EF4444' }]}>{label}</Text>
+          <Text style={[styles.menuLabel, isDestructive && { color: '#C81E1E' }]}>{label}</Text>
           {subLabel ? <Text style={styles.menuSubLabel}>{subLabel}</Text> : null}
         </View>
       </View>
@@ -67,9 +103,9 @@ function MenuItem({ icon, label, subLabel, badge, onPress, isDestructive }: Menu
             <Text style={styles.menuBadgeText}>{badge}</Text>
           </View>
         ) : null}
-        <Text style={styles.menuChevron}>›</Text>
+        <Ionicons name="chevron-forward" size={18} color={SECONDARY} />
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -199,7 +235,7 @@ export default function ProfileScreen() {
         }
 
         setEditModalVisible(false);
-        Alert.alert('Success 🎉', 'Profile updated successfully!');
+        Alert.alert('Success', 'Profile updated successfully!');
       } else {
         Alert.alert('Update Failed', res.message || 'Could not update profile.');
       }
@@ -254,6 +290,7 @@ export default function ProfileScreen() {
         }>
         {/* ── Orange Hero Profile Header Card ── */}
         <View style={styles.heroHeader}>
+          <View style={styles.heroBlob} />
           <View style={styles.heroRow}>
             <View style={styles.avatarCircle}>
               <Text style={styles.avatarText}>
@@ -267,36 +304,55 @@ export default function ProfileScreen() {
                 {myBusiness && (
                   <View style={[styles.roleBadge, myBusiness.status === 'Approved' ? styles.roleBadgeApproved : styles.roleBadgePending]}>
                     <Text style={styles.roleBadgeText}>
-                      {myBusiness.status === 'Approved' ? '✓ Verified' : 'In Review'}
+                      {myBusiness.status === 'Approved' ?'Verified' :'In Review'}
                     </Text>
                   </View>
                 )}
               </View>
-              {userPhone ? <Text style={styles.userPhone}>📞 {userPhone}</Text> : null}
-              {userEmail ? <Text style={styles.userEmail}>✉️ {userEmail}</Text> : null}
-              {userDob ? <Text style={styles.userDob}>🎂 {formatDateOnly(userDob)}</Text> : null}
-              {currentSub && (
-                <Text style={styles.subPlanText}>
-                  👑 {currentSub.planName} Plan ({currentSub.status})
+              {userPhone ? (
+                <View style={styles.heroLine}>
+                  <Ionicons name="call-outline" size={13} color="#fff" />
+                  <Text style={styles.userPhone}>{userPhone}</Text>
+                </View>
+              ) : null}
+              {userEmail ? (
+                <View style={styles.heroLine}>
+                  <Ionicons name="mail-outline" size={13} color="rgba(255,255,255,0.9)" />
+                  <Text style={styles.userEmail} numberOfLines={1}>
+                    {userEmail}
+                  </Text>
+                </View>
+              ) : null}
+              {userDob ? (
+                <View style={styles.heroLine}>
+                  <Ionicons name="calendar-outline" size={13} color="rgba(255,255,255,0.9)" />
+                  <Text style={styles.userDob}>{formatDateOnly(userDob)}</Text>
+                </View>
+              ) : null}
+              <View style={styles.rolePill}>
+                <Text style={styles.rolePillText}>
+                  {[isBusinessUser ? 'Business' : userRole === 'Admin' ? 'Admin' : 'Customer', currentSub ? `${currentSub.planName} plan` : null]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </Text>
-              )}
+              </View>
             </View>
 
-            <Pressable style={styles.editBtn} onPress={openEditModal}>
-              <Text style={styles.editIcon}>✏️</Text>
-            </Pressable>
+            <PressScale style={styles.editBtn} onPress={openEditModal} accessibilityRole="button" accessibilityLabel="Edit profile">
+              <Ionicons name="pencil" size={18} color="#fff" />
+            </PressScale>
           </View>
         </View>
 
         {/* ── Become a Business Banner (for non-business users) ── */}
-        {!isBusinessUser && (
+        {IS_VENDOR_APP && !isBusinessUser && (
           <Pressable
             style={({ pressed }) => [styles.becomeBizBanner, pressed && { opacity: 0.88 }]}
             onPress={() => router.push('/business/create')}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.becomeBizBannerTitle}>💼 Become a Business with Us</Text>
+              <Text style={styles.becomeBizBannerTitle}>Become a Business with Us</Text>
               <Text style={styles.becomeBizBannerSub}>
-                Register your business, get listed & start receiving real customer leads!
+                Register your business, get listed & reward your customers with points!
               </Text>
             </View>
             <View style={styles.becomeBizBannerBtn}>
@@ -308,7 +364,9 @@ export default function ProfileScreen() {
         {/* ── Menu List ── */}
         <View style={styles.menuList}>
 
-          {/* Rewards Section */}
+          {/* Rewards Section (Customer app) */}
+          {!IS_VENDOR_APP && (
+            <>
           <Text style={styles.sectionHeaderTitle}>Rewards</Text>
 
           <MenuItem
@@ -344,6 +402,9 @@ export default function ProfileScreen() {
             onPress={() => router.push('/rewards/redemptions')}
           />
 
+            </>
+          )}
+
           {/* User Personal Profile Section */}
           <Text style={styles.sectionHeaderTitle}>User Profile</Text>
 
@@ -354,39 +415,46 @@ export default function ProfileScreen() {
             onPress={openEditModal}
           />
 
-          <MenuItem
-            icon="📋"
-            label="My Customer Demands"
-            subLabel="Demands posted as a customer"
-            onPress={() => router.push('/my-demands')}
-          />
+          {/* Hidden while FEATURES.requirements is off */}
+          {FEATURES.requirements && (
+            <MenuItem
+              icon="📋"
+              label="My Customer Demands"
+              subLabel="Demands posted as a customer"
+              onPress={() => router.push('/my-demands')}
+            />
+          )}
 
+          {!IS_VENDOR_APP && (
           <MenuItem
             icon="🔖"
             label="Saved Businesses"
             subLabel="Businesses you bookmarked"
             onPress={() => router.push('/saved-businesses')}
           />
+          )}
 
+          {!IS_VENDOR_APP && (
           <MenuItem
             icon="🔲"
             label="Browse All Categories"
             subLabel="Explore business categories & services"
             onPress={() => router.push('/categories')}
           />
+          )}
 
-          {!isBusinessUser && (
+          {IS_VENDOR_APP && !isBusinessUser && (
             <MenuItem
               icon="🚀"
               label="Become a Business with Us"
-              subLabel="Register your business & start getting customer leads"
+              subLabel="Register your business & start rewarding customers"
               badge="Register"
               onPress={() => router.push('/business/create')}
             />
           )}
 
-          {/* Business Section */}
-          {isBusinessUser && (
+          {/* Business Section (Vendor app) */}
+          {IS_VENDOR_APP && isBusinessUser && (
             <>
               <Text style={styles.sectionHeaderTitle}>Business Management</Text>
 
@@ -400,8 +468,8 @@ export default function ProfileScreen() {
 
               <MenuItem
                 icon="📊"
-                label="Business Dashboard & Demands"
-                subLabel="Browse category leads & send quotes"
+                label={FEATURES.requirements ? 'Business Dashboard & Demands' : 'Business Dashboard'}
+                subLabel={FEATURES.requirements ? 'Browse customer requirements & send quotes' : 'Reward points, bills, inquiries & your listing'}
                 onPress={() => router.push('/business')}
               />
 
@@ -436,14 +504,14 @@ export default function ProfileScreen() {
           )}
 
           {/* Subscription Section (Business Only) */}
-          {isBusinessUser && (
+          {IS_VENDOR_APP && isBusinessUser && (
             <>
               <Text style={styles.sectionHeaderTitle}>Subscription & Plans</Text>
 
               <MenuItem
                 icon="👑"
                 label="Subscription Plans"
-                subLabel="Upgrade to Pro for more leads & visibility"
+                subLabel="Upgrade to Pro for more customers & visibility"
                 badge={isPro ? 'Pro' : 'Free'}
                 onPress={() => router.push('/plans')}
               />
@@ -502,7 +570,7 @@ export default function ProfileScreen() {
                   <Text style={styles.modalSubTitle}>Update your name, phone, email and date of birth</Text>
                 </View>
                 <Pressable onPress={() => setEditModalVisible(false)} style={styles.modalCloseBtn}>
-                  <Text style={styles.modalCloseIcon}>✕</Text>
+                  <Ionicons name="close" size={19} color={SECONDARY} />
                 </Pressable>
               </View>
 
@@ -519,7 +587,7 @@ export default function ProfileScreen() {
                       onChangeText={setEditName}
                       autoCapitalize="words"
                     />
-                    <Text style={styles.fieldIcon}>👤</Text>
+                    <Ionicons name="person-outline" size={17} color={'#000000'} />
                   </View>
                 </View>
 
@@ -536,7 +604,7 @@ export default function ProfileScreen() {
                       keyboardType="phone-pad"
                       maxLength={10}
                     />
-                    <Text style={styles.fieldIcon}>📞</Text>
+                    <Ionicons name="call-outline" size={17} color={'#000000'} />
                   </View>
                 </View>
 
@@ -553,7 +621,7 @@ export default function ProfileScreen() {
                       keyboardType="email-address"
                       autoCapitalize="none"
                     />
-                    <Text style={styles.fieldIcon}>✉️</Text>
+                    <Ionicons name="mail-outline" size={17} color={'#000000'} />
                   </View>
                 </View>
 
@@ -569,7 +637,7 @@ export default function ProfileScreen() {
                       onChangeText={setEditDob}
                       keyboardType="numbers-and-punctuation"
                     />
-                    <Text style={styles.fieldIcon}>🎂</Text>
+                    <Ionicons name="cake-outline" size={17} color={'#000000'} />
                   </View>
                 </View>
               </ScrollView>
@@ -584,7 +652,7 @@ export default function ProfileScreen() {
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }, savingProfile && { backgroundColor: '#D1D5DB' }]}
+                  style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }, savingProfile && { backgroundColor: '#E4E6E7' }]}
                   onPress={handleSaveProfile}
                   disabled={savingProfile}>
                   {savingProfile ? (
@@ -606,48 +674,54 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  scroll: { paddingBottom: 100 },
+  scroll: { paddingBottom: 128 },
 
   /* Hero Header */
   heroHeader: {
-    backgroundColor: ORANGE,
+    backgroundColor: '#000000',
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 22,
     paddingBottom: 24,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
+    overflow: 'hidden',
   },
+  heroBlob: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: ORANGE, opacity: 0.2, right: -60, top: -80 },
+  heroLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
+  rolePill: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  rolePillText: { fontSize: 11.5, fontWeight: '800', color: '#B83E00' },
+  menuTile: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
   },
-  avatarText: { fontSize: 24, fontWeight: '800', color: ORANGE },
+  avatarText: { fontSize: 24, fontWeight: '800', color: ORANGE_TEXT },
   heroDetails: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  userName: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
+  userName: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
   roleBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   roleBadgeApproved: { backgroundColor: '#DCFCE7' },
   roleBadgePending: { backgroundColor: '#FEF3C7' },
-  roleBadgeText: { fontSize: 10, fontWeight: '800', color: '#15803D' },
-  userPhone: { fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 3 },
-  userEmail: { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 1 },
-  userDob: { fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 1 },
-  subPlanText: { fontSize: 11, color: '#FEF08A', fontWeight: '700', marginTop: 4 },
+  roleBadgeText: { fontSize: 10, fontWeight: '800', color: '#166534' },
+  userPhone: { fontSize: 13, color: '#fff', fontWeight: '600' },
+  userEmail: { fontSize: 12, color: 'rgba(255,255,255,0.9)', flexShrink: 1 },
+  userDob: { fontSize: 12, color: 'rgba(255,255,255,0.9)' },
+  subPlanText: { fontSize: 11, color: '#B83E00', fontWeight: '700', marginTop: 4 },
 
   editBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -657,13 +731,13 @@ const styles = StyleSheet.create({
   becomeBizBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     marginHorizontal: 16,
     marginTop: 14,
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     gap: 10,
   },
   becomeBizBannerTitle: { fontSize: 14, fontWeight: '800', color: TEXT },
@@ -675,7 +749,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     flexShrink: 0,
   },
-  becomeBizBannerBtnText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  becomeBizBannerBtnText: { color: '#000000', fontSize: 12, fontWeight: '800' },
 
   /* Menu List */
   menuList: {
@@ -696,15 +770,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
     backgroundColor: CARD,
-    borderRadius: 14,
-    marginBottom: 6,
+    borderRadius: 20,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: BORDER,
+    shadowColor: '#000000',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 1,
   },
   menuLeft: {
     flexDirection: 'row',
@@ -713,16 +790,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   menuIcon: { fontSize: 20 },
-  menuLabel: { fontSize: 14, fontWeight: '700', color: TEXT },
-  menuSubLabel: { fontSize: 11, color: SECONDARY, marginTop: 2 },
+  menuLabel: { fontSize: 15, fontWeight: '800', color: TEXT },
+  menuSubLabel: { fontSize: 12, color: SECONDARY, marginTop: 2, fontWeight: '500' },
   menuRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuBadge: {
-    backgroundColor: '#F3F4F6',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    backgroundColor: '#FFEDE3',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
-  menuBadgeText: { fontSize: 10, fontWeight: '700', color: SECONDARY },
+  menuBadgeText: { fontSize: 11, fontWeight: '800', color: '#B83E00' },
   menuChevron: { fontSize: 18, color: SECONDARY },
 
   /* Edit Profile Modal */
@@ -758,7 +835,7 @@ const styles = StyleSheet.create({
   modalBody: { padding: 20, flexGrow: 0, flexShrink: 1 },
   fieldGroup: { marginBottom: 16 },
   fieldLabel: { fontSize: 13, fontWeight: '700', color: TEXT, marginBottom: 6 },
-  required: { color: ORANGE },
+  required: { color: ORANGE_TEXT },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',

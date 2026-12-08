@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +10,7 @@ import { getUnreadNotificationCount } from '@/services/notifications';
  * Change `refreshKey` (e.g. on screen focus) to re-fetch the count.
  * Fails silently: no badge if the endpoint is unavailable.
  */
-export function NotificationBell({ refreshKey = 0, color = '#111827' }: { refreshKey?: number; color?: string }) {
+export function NotificationBell({ refreshKey = 0, color = '#000000' }: { refreshKey?: number; color?: string }) {
   const router = useRouter();
   const [count, setCount] = useState(0);
 
@@ -27,7 +28,7 @@ export function NotificationBell({ refreshKey = 0, color = '#111827' }: { refres
       onPress={() => router.push('/notifications')}
       hitSlop={8}
       accessibilityLabel={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}>
-      <Text style={[styles.icon, { color }]}>🔔</Text>
+      <Ionicons name="notifications-outline" size={20} color={color} />
       {count > 0 && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text>
@@ -38,21 +39,30 @@ export function NotificationBell({ refreshKey = 0, color = '#111827' }: { refres
 }
 
 const styles = StyleSheet.create({
-  bell: { position: 'relative', padding: 4 },
-  icon: { fontSize: 20 },
+  bell: {
+    position: 'relative',
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E4E6E7',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     position: 'absolute',
-    top: -2,
-    right: -4,
+    top: 4,
+    right: 4,
     minWidth: 17,
     height: 17,
     paddingHorizontal: 4,
     borderRadius: 9,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#FF5B00',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
-  badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
+  badgeText: { color: '#000000', fontSize: 9, fontWeight: '800' },
 });

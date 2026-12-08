@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -15,6 +15,8 @@ import {
 import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BottomTabBar } from '@/components/BottomTabBar';
+
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
 import { timeAgo, whatsAppUrl } from '@/lib/format';
@@ -25,21 +27,22 @@ import {
   updateInquiryStatus,
 } from '@/services/inquiries';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
-const GREEN = '#16A34A';
+const BORDER = '#E4E6E7';
+const GREEN = '#166534';
 
 const TABS: InquiryStatus[] = ['New', 'Read', 'Replied', 'Closed'];
 
 const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
-  New: { bg: '#FFF7ED', fg: ORANGE },
-  Read: { bg: '#EEF2FF', fg: '#4F46E5' },
+  New: { bg: '#FFEDE3', fg: ORANGE },
+  Read: { bg: '#F5F6F6', fg: '#000000' },
   Replied: { bg: '#ECFDF5', fg: GREEN },
-  Closed: { bg: '#F3F4F6', fg: SECONDARY },
+  Closed: { bg: '#F5F6F6', fg: SECONDARY },
 };
 
 export default function BusinessInquiriesScreen() {
@@ -95,8 +98,8 @@ export default function BusinessInquiriesScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/business'))} style={styles.backBtn} hitSlop={8}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Inquiries</Text>
         <View style={{ width: 30 }} />
@@ -118,7 +121,7 @@ export default function BusinessInquiriesScreen() {
         <FlatList
           data={items}
           keyExtractor={i => String(i.inquiryId)}
-          contentContainerStyle={items.length === 0 ? { flexGrow: 1 } : styles.list}
+          contentContainerStyle={items.length === 0 ? { flexGrow: 1, paddingBottom: 128 } : styles.list}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -131,7 +134,7 @@ export default function BusinessInquiriesScreen() {
           }
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyIcon}>💬</Text>
+              <Ionicons name="chatbubble-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>
                 {unavailable ? 'Inquiries will be available soon' : `No ${tab.toLowerCase()} inquiries`}
               </Text>
@@ -172,7 +175,7 @@ export default function BusinessInquiriesScreen() {
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>{selected.userName}</Text>
                 <Pressable onPress={() => setSelected(null)} hitSlop={10}>
-                  <Text style={styles.close}>✕</Text>
+                  <Ionicons name="close" size={21} color={SECONDARY} />
                 </Pressable>
               </View>
               <Text style={styles.meta}>
@@ -182,7 +185,7 @@ export default function BusinessInquiriesScreen() {
 
               {selected.contactLocked ? (
                 <Pressable style={styles.lockCard} onPress={() => { setSelected(null); router.push('/plans'); }}>
-                  <Text style={styles.lockTitle}>🔒 Contact details locked</Text>
+                  <Text style={styles.lockTitle}>Contact details locked</Text>
                   <Text style={styles.lockSub}>Upgrade to Pro to see contact details ›</Text>
                 </Pressable>
               ) : (
@@ -190,16 +193,16 @@ export default function BusinessInquiriesScreen() {
                   {selected.userPhone ? (
                     <>
                       <Pressable style={styles.contactBtn} onPress={() => Linking.openURL(`tel:${selected.userPhone}`)}>
-                        <Text style={styles.contactBtnText}>📞 Call</Text>
+                        <Text style={styles.contactBtnText}>Call</Text>
                       </Pressable>
                       <Pressable style={styles.contactBtn} onPress={() => Linking.openURL(whatsAppUrl(selected.userPhone!))}>
-                        <Text style={styles.contactBtnText}>💬 WhatsApp</Text>
+                        <Text style={styles.contactBtnText}>WhatsApp</Text>
                       </Pressable>
                     </>
                   ) : null}
                   {selected.userEmail ? (
                     <Pressable style={styles.contactBtn} onPress={() => Linking.openURL(`mailto:${selected.userEmail}`)}>
-                      <Text style={styles.contactBtnText}>✉️ Email</Text>
+                      <Text style={styles.contactBtnText}>Email</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -227,6 +230,7 @@ export default function BusinessInquiriesScreen() {
           )}
         </View>
       </Modal>
+      <BottomTabBar active="leads" variant="business" />
     </SafeAreaView>
   );
 }
@@ -241,21 +245,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: CARD,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 30 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
   tabsRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: CARD },
-  tab: { flex: 1, paddingVertical: 8, borderRadius: 20, alignItems: 'center', backgroundColor: '#F3F4F6' },
+  tab: { flex: 1, paddingVertical: 8, borderRadius: 20, alignItems: 'center', backgroundColor: '#F5F6F6' },
   tabActive: { backgroundColor: ORANGE },
   tabText: { fontSize: 12, fontWeight: '700', color: SECONDARY },
-  tabTextActive: { color: '#FFF' },
+  tabTextActive: { color: '#000000' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   emptyIcon: { fontSize: 40, marginBottom: 10 },
   emptyText: { color: SECONDARY, fontSize: 14, fontWeight: '600' },
-  list: { padding: 16, gap: 10 },
+  list: { padding: 16, gap: 10, paddingBottom: 128 },
   card: { backgroundColor: CARD, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: BORDER },
-  cardNew: { borderColor: '#FED7AA', backgroundColor: '#FFFBF7' },
+  cardNew: { borderColor: '#FFEDE3', backgroundColor: '#FFEDE3' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   avatar: {
     width: 36,
@@ -265,7 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarText: { fontSize: 15, fontWeight: '800', color: ORANGE },
+  avatarText: { fontSize: 15, fontWeight: '800', color: ORANGE_TEXT },
   name: { fontSize: 14, fontWeight: '800', color: TEXT },
   meta: { fontSize: 11, color: SECONDARY, marginTop: 1 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
@@ -277,16 +281,16 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 18, fontWeight: '800', color: TEXT },
   close: { fontSize: 20, color: SECONDARY, padding: 4 },
   fullMessage: { fontSize: 14, color: TEXT, lineHeight: 21, marginTop: 14, marginBottom: 16 },
-  lockCard: { backgroundColor: '#FFF7ED', borderRadius: 14, borderWidth: 1, borderColor: '#FED7AA', padding: 14 },
+  lockCard: { backgroundColor: '#FFEDE3', borderRadius: 14, borderWidth: 1, borderColor: '#FFEDE3', padding: 14 },
   lockTitle: { fontSize: 14, fontWeight: '800', color: TEXT },
-  lockSub: { fontSize: 12, fontWeight: '700', color: ORANGE, marginTop: 3 },
+  lockSub: { fontSize: 12, fontWeight: '700', color: ORANGE_TEXT, marginTop: 3 },
   contactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   contactBtn: {
     flexGrow: 1,
     paddingVertical: 11,
     borderRadius: 12,
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F6F6',
     borderWidth: 1,
     borderColor: BORDER,
   },
@@ -294,7 +298,7 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   actionBtn: { flex: 1, paddingVertical: 13, borderRadius: 50, alignItems: 'center' },
   actionPrimary: { backgroundColor: ORANGE },
-  actionPrimaryText: { color: '#FFF', fontWeight: '800' },
-  actionSecondary: { backgroundColor: '#F3F4F6' },
+  actionPrimaryText: { color: '#000000', fontWeight: '800' },
+  actionSecondary: { backgroundColor: '#F5F6F6' },
   actionSecondaryText: { color: TEXT, fontWeight: '800' },
 });

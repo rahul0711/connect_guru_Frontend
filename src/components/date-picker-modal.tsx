@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6b7280';
-const DISABLED = '#d1d5db';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const DISABLED = '#E4E6E7';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   headerText: { fontSize: 16, fontWeight: '700', color: TEXT },
-  arrow: { fontSize: 28, color: ORANGE, paddingHorizontal: 8, lineHeight: 30 },
+  arrow: { fontSize: 28, color: ORANGE_TEXT, paddingHorizontal: 8, lineHeight: 30 },
   arrowDisabled: { color: DISABLED },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -205,8 +206,8 @@ const styles = StyleSheet.create({
 
   cellText: { fontSize: 14, color: TEXT },
   cellActive: { backgroundColor: ORANGE },
-  cellTextActive: { color: '#fff', fontWeight: '700' },
+  cellTextActive: { color: '#000000', fontWeight: '700' },
 
   cancelBtn: { alignSelf: 'flex-end', marginTop: 8, paddingVertical: 8, paddingHorizontal: 12 },
-  cancelText: { fontSize: 14, fontWeight: '600', color: ORANGE },
+  cancelText: { fontSize: 14, fontWeight: '600', color: ORANGE_TEXT },
 });

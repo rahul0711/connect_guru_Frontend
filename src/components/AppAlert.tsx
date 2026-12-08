@@ -1,3 +1,4 @@
+import Ionicons, { emojiIcon } from '@/components/Icon';
 /**
  * App-styled replacement for React Native's `Alert.alert` (the plain system alert dialog).
  *
@@ -24,9 +25,10 @@ import {
   View,
 } from 'react-native';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 
 export type AlertTone = 'success' | 'error' | 'warning' | 'confirm' | 'info';
 
@@ -41,11 +43,11 @@ type AlertRequest = {
 };
 
 const TONES: Record<AlertTone, { icon: string; color: string; bg: string }> = {
-  success: { icon: '✓', color: '#16A34A', bg: '#DCFCE7' },
-  error: { icon: '✕', color: '#DC2626', bg: '#FEE2E2' },
-  warning: { icon: '!', color: '#D97706', bg: '#FEF3C7' },
-  confirm: { icon: '?', color: ORANGE, bg: '#FFEDD5' },
-  info: { icon: 'i', color: ORANGE, bg: '#FFEDD5' },
+  success: { icon: '✓', color: '#166534', bg: '#DCFCE7' },
+  error: { icon: '✕', color: '#C81E1E', bg: '#FEE2E2' },
+  warning: { icon: '!', color: '#B45309', bg: '#FEF3C7' },
+  confirm: { icon: '?', color: ORANGE_TEXT, bg: '#FFEDE3' },
+  info: { icon: 'i', color: ORANGE_TEXT, bg: '#FFEDE3' },
 };
 
 /** Picks an icon/colour from the wording so existing Alert.alert calls look right without changes. */
@@ -56,7 +58,7 @@ function inferTone(req: AlertRequest): AlertTone {
     return 'error';
   if (req.buttons.some(b => b.style === 'destructive')) return 'warning';
   if (req.buttons.length > 1) return 'confirm';
-  if (/(success|saved|updated|done|posted|created|submitted|sent|approved|added|deleted|removed|welcome|thank|🎉|✅)/.test(text))
+  if (/(success|saved|updated|done|posted|created|submitted|sent|approved|added|deleted|removed|welcome|thank||)/.test(text))
     return 'success';
   if (/(warning|already|required|please|missing|limit|pending|review)/.test(text)) return 'warning';
   return 'info';
@@ -141,7 +143,7 @@ export function AppAlertHost() {
         />
         <Animated.View style={[styles.card, { transform: [{ scale }] }]}>
           <View style={[styles.iconCircle, { backgroundColor: tone.bg }]}>
-            <Text style={[styles.iconText, { color: tone.color }]}>{tone.icon}</Text>
+            <Ionicons name={emojiIcon(tone.icon)} size={27} color={tone.color} />
           </View>
           <Text style={styles.title}>{current.title}</Text>
           {!!current.message && <Text style={styles.message}>{current.message}</Text>}
@@ -151,7 +153,7 @@ export function AppAlertHost() {
               const isCancel = b.style === 'cancel';
               const isDestructive = b.style === 'destructive';
               const filled = !isCancel && (buttons.length === 1 || isDestructive || b === ordered[ordered.length - 1]);
-              const bg = isDestructive ? '#DC2626' : ORANGE;
+              const bg = isDestructive ? '#C81E1E' : ORANGE;
               return (
                 <Pressable
                   key={`${b.text}-${i}`}
@@ -166,7 +168,7 @@ export function AppAlertHost() {
                     numberOfLines={1}
                     style={[
                       styles.btnText,
-                      filled ? { color: '#FFF' } : { color: isCancel ? SECONDARY : isDestructive ? '#DC2626' : ORANGE },
+                      filled ? { color: '#FFF' } : { color: isCancel ? SECONDARY : isDestructive ? '#C81E1E' : ORANGE },
                     ]}>
                     {b.text ?? 'OK'}
                   </Text>
@@ -183,7 +185,7 @@ export function AppAlertHost() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17,24,39,0.55)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 28,
@@ -210,6 +212,6 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 10, marginTop: 22, alignSelf: 'stretch' },
   buttonsStacked: { flexDirection: 'column' },
   btn: { paddingVertical: 13, paddingHorizontal: 12, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  btnOutline: { backgroundColor: '#F3F4F6' },
+  btnOutline: { backgroundColor: '#F5F6F6' },
   btnText: { fontSize: 15, fontWeight: '700' },
 });

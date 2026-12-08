@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -33,12 +34,13 @@ import {
   updateProduct,
 } from '@/services/products';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -208,8 +210,8 @@ export default function BusinessProductsScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn} hitSlop={8}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Products / Services</Text>
         <Pressable onPress={openAdd} disabled={unavailable} hitSlop={8}>
@@ -218,7 +220,7 @@ export default function BusinessProductsScreen() {
       </View>
 
       <Pressable style={styles.servicesLink} onPress={() => router.push('/business/my')}>
-        <Text style={styles.servicesLinkText}>🛠️ Services are edited in your Business Profile ›</Text>
+        <Text style={styles.servicesLinkText}>Services are edited in your Business Profile ›</Text>
       </Pressable>
 
       {loading ? (
@@ -242,7 +244,7 @@ export default function BusinessProductsScreen() {
           }
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyIcon}>📦</Text>
+              <Ionicons name="cube-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>
                 {unavailable ? 'Products will be available soon' : 'No products yet'}
               </Text>
@@ -261,7 +263,7 @@ export default function BusinessProductsScreen() {
                   <Image source={{ uri: img }} style={styles.thumb} contentFit="cover" />
                 ) : (
                   <View style={[styles.thumb, styles.thumbEmpty]}>
-                    <Text style={{ fontSize: 22 }}>📦</Text>
+                    <Ionicons name="cube-outline" size={23} color={'#000000'} />
                   </View>
                 )}
                 <View style={{ flex: 1 }}>
@@ -279,7 +281,7 @@ export default function BusinessProductsScreen() {
                     value={item.isActive}
                     onValueChange={v => toggleActive(item, v)}
                     disabled={togglingId === item.productId}
-                    trackColor={{ true: ORANGE, false: '#D1D5DB' }}
+                    trackColor={{ true: ORANGE, false: '#E4E6E7' }}
                     thumbColor="#FFF"
                   />
                   <Text style={styles.switchLabel}>{item.isActive ? 'Active' : 'Hidden'}</Text>
@@ -296,7 +298,7 @@ export default function BusinessProductsScreen() {
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>{editing ? 'Edit Product' : 'Add Product'}</Text>
               <Pressable onPress={() => setModalOpen(false)} hitSlop={10}>
-                <Text style={styles.close}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled">
@@ -304,7 +306,7 @@ export default function BusinessProductsScreen() {
                 {currentImage ? (
                   <Image source={{ uri: currentImage }} style={styles.imagePreview} contentFit="cover" />
                 ) : (
-                  <Text style={styles.imagePickerText}>📷 Add product image</Text>
+                  <Text style={styles.imagePickerText}>Add product image</Text>
                 )}
               </Pressable>
               {currentImage ? (
@@ -319,10 +321,10 @@ export default function BusinessProductsScreen() {
               ) : null}
 
               <Text style={styles.label}>Product Name *</Text>
-              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. LED Bulb 9W" placeholderTextColor="#9CA3AF" />
+              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. LED Bulb 9W" placeholderTextColor="#5E6466" />
 
               <Text style={styles.label}>Price (₹)</Text>
-              <TextInput style={styles.input} value={price} onChangeText={setPrice} placeholder="e.g. 499" placeholderTextColor="#9CA3AF" keyboardType="numeric" />
+              <TextInput style={styles.input} value={price} onChangeText={setPrice} placeholder="e.g. 499" placeholderTextColor="#5E6466" keyboardType="numeric" />
 
               <Text style={styles.label}>Description</Text>
               <TextInput
@@ -330,12 +332,12 @@ export default function BusinessProductsScreen() {
                 value={description}
                 onChangeText={setDescription}
                 placeholder="Short description"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 multiline
               />
 
               <Pressable style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-                {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveBtnText}>{editing ? 'Save Changes' : 'Add Product'}</Text>}
+                {saving ? <ActivityIndicator color="#000000" /> : <Text style={styles.saveBtnText}>{editing ? 'Save Changes' : 'Add Product'}</Text>}
               </Pressable>
             </ScrollView>
           </View>
@@ -355,18 +357,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: CARD,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 50 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
-  addText: { width: 50, textAlign: 'right', color: ORANGE, fontWeight: '800', fontSize: 14 },
-  servicesLink: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFF7ED' },
-  servicesLinkText: { color: ORANGE, fontSize: 12, fontWeight: '700' },
+  addText: { width: 50, textAlign: 'right', color: ORANGE_TEXT, fontWeight: '800', fontSize: 14 },
+  servicesLink: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFEDE3' },
+  servicesLinkText: { color: ORANGE_TEXT, fontSize: 12, fontWeight: '700' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   emptyIcon: { fontSize: 40, marginBottom: 10 },
   emptyText: { color: SECONDARY, fontSize: 14, fontWeight: '600' },
   emptyBtn: { marginTop: 14, backgroundColor: ORANGE, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10 },
-  emptyBtnText: { color: '#FFF', fontWeight: '800' },
+  emptyBtnText: { color: '#000000', fontWeight: '800' },
   list: { padding: 16, gap: 10 },
   card: {
     flexDirection: 'row',
@@ -378,12 +380,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
   },
-  thumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: '#F3F4F6' },
+  thumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: '#F5F6F6' },
   thumbEmpty: { justifyContent: 'center', alignItems: 'center' },
   name: { fontSize: 15, fontWeight: '800', color: TEXT },
-  price: { fontSize: 13, fontWeight: '800', color: ORANGE, marginTop: 2 },
+  price: { fontSize: 13, fontWeight: '800', color: ORANGE_TEXT, marginTop: 2 },
   desc: { fontSize: 12, color: SECONDARY, marginTop: 2 },
-  deleteLink: { fontSize: 11, color: '#DC2626', fontWeight: '700', marginTop: 6 },
+  deleteLink: { fontSize: 11, color: '#C81E1E', fontWeight: '700', marginTop: 6 },
   switchLabel: { fontSize: 10, color: SECONDARY, fontWeight: '700' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: CARD, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '90%' },
@@ -396,14 +398,14 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: BORDER,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
   },
   imagePreview: { width: '100%', height: '100%' },
   imagePickerText: { color: SECONDARY, fontWeight: '700' },
-  removeImage: { color: '#DC2626', fontSize: 12, fontWeight: '700', marginTop: 6 },
+  removeImage: { color: '#C81E1E', fontSize: 12, fontWeight: '700', marginTop: 6 },
   label: { fontSize: 13, fontWeight: '600', color: TEXT, marginTop: 14, marginBottom: 6 },
   input: {
     borderWidth: 1,
@@ -413,8 +415,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   saveBtn: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  saveBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  saveBtnText: { color: '#000000', fontSize: 15, fontWeight: '800' },
 });

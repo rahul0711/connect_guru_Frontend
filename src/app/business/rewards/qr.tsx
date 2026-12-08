@@ -1,11 +1,10 @@
 /**
  * My shop QR — the counter QR customers scan to earn points. Print a standee, share, add or switch off QRs.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import * as Print from 'expo-print';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, RefreshControl, ScrollView, Share, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '@/components/AppAlert';
@@ -22,8 +21,9 @@ import {
   s as ui,
   useLoad,
 } from '@/components/loyalty/ui';
+import { FadeIn, PressScale } from '@/components/motion';
 import { getApiErrorMessage } from '@/lib/api-error';
-import { C, GRADIENT_INK } from '@/lib/brand';
+import { C, SHADOW } from '@/lib/brand';
 import { createMerchantQr, deactivateMerchantQr, getMerchantAccount, getMerchantQrCodes, type MerchantQr } from '@/services/loyalty';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -52,14 +52,14 @@ export default function ShopQrScreen() {
         html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   body{font-family:-apple-system,Roboto,Helvetica,Arial,sans-serif;margin:0;display:flex;justify-content:center;padding:40px 0;}
-  .card{width:420px;border-radius:32px;background:linear-gradient(150deg,#212C4C,#0B1023);color:#fff;text-align:center;padding:36px 32px;}
-  .brand{letter-spacing:3px;font-size:14px;font-weight:800;color:#F06B00;}
+  .card{width:420px;border-radius:32px;background:linear-gradient(150deg,#000000,#000000);color:#fff;text-align:center;padding:36px 32px;}
+  .brand{letter-spacing:3px;font-size:14px;font-weight:800;color:#FF5B00;}
   .qr{background:#fff;border-radius:24px;padding:24px;margin:24px auto;width:300px;height:300px;}
   .qr svg{width:100%;height:100%;}
   h1{font-size:28px;margin:0 0 6px;}
-  p{margin:4px 0;color:#B8C0D4;font-size:16px;}
+  p{margin:4px 0;color:#9FA4A6;font-size:16px;}
   .tag{color:#fff;font-weight:700;font-size:20px;}
-  .note{margin-top:20px;font-size:13px;color:#8A93A8;}
+  .note{margin-top:20px;font-size:13px;color:#9FA4A6;}
 </style></head><body><div class="card">
   <div class="brand">CONNECTGURU REWARDS</div>
   <div class="qr">${qrSvg(q.qrPayload)}</div>
@@ -145,8 +145,14 @@ export default function ShopQrScreen() {
             />
           ) : (
             <>
-              <LinearGradient {...GRADIENT_INK} style={st.card}>
-                <Text style={st.brand}>CONNECTGURU REWARDS</Text>
+              <FadeIn style={st.card}>
+                <View style={st.blob} />
+                <View style={st.brandRow}>
+                  <Image source={require('@/assets/logo/logo-small.webp')} style={st.brandLogo} />
+                  <Text style={st.brand}>
+                    Connect<Text style={{ color: C.primaryLight }}>Guru</Text> Rewards
+                  </Text>
+                </View>
                 <View style={st.qrBox}>
                   <QrCode value={qr.qrPayload} size={220} color={C.navy} />
                   <View style={st.logo}>
@@ -160,12 +166,18 @@ export default function ShopQrScreen() {
                   {tagline} · ID {qr.qrToken.slice(0, 6)}…
                 </Text>
                 <Text style={st.label}>{qr.label}</Text>
-              </LinearGradient>
+              </FadeIn>
 
-              <View style={st.actions}>
-                <Button label="Print standee" icon="print-outline" onPress={() => print(qr)} loading={busy === 'print'} style={{ flex: 1 }} compact />
-                <Button label="Share" icon="share-social-outline" onPress={() => share(qr)} style={{ flex: 1 }} compact />
-              </View>
+              <FadeIn index={1} style={st.actions}>
+                <PressScale style={st.tile} onPress={() => print(qr)} disabled={busy === 'print'} accessibilityRole="button" accessibilityLabel="Print standee">
+                  {busy === 'print' ? <ActivityIndicator color={C.primary} /> : <Ionicons name="document-text-outline" size={22} color={C.primary} />}
+                  <Text style={st.tileText}>Print standee</Text>
+                </PressScale>
+                <PressScale style={st.tile} onPress={() => share(qr)} accessibilityRole="button" accessibilityLabel="Share">
+                  <Ionicons name="share-social-outline" size={22} color={C.primary} />
+                  <Text style={st.tileText}>Share</Text>
+                </PressScale>
+              </FadeIn>
               <Text style={st.hint}>Print standee → choose "Save as PDF" in the print screen to download it.</Text>
 
               <Banner
@@ -197,26 +209,31 @@ export default function ShopQrScreen() {
 }
 
 const st = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 120 },
-  card: { borderRadius: 28, padding: 24, alignItems: 'center' },
-  brand: { color: '#F06B00', fontWeight: '800', letterSpacing: 2.5, fontSize: 13 },
-  qrBox: { backgroundColor: '#fff', borderRadius: 24, padding: 18, marginTop: 18, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 20, paddingBottom: 128 },
+  card: { borderRadius: 28, padding: 24, alignItems: 'center', backgroundColor: C.navy, overflow: 'hidden', marginTop: 4 },
+  blob: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: C.primary, opacity: 0.2, right: -70, top: -60 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandLogo: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#fff' },
+  brand: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  qrBox: { backgroundColor: '#fff', borderRadius: 24, padding: 18, marginTop: 16, alignItems: 'center', justifyContent: 'center' },
   logo: {
     position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: 12,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     backgroundColor: C.primary,
     borderWidth: 4,
     borderColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  logoText: { color: '#000000', fontWeight: '900', fontSize: 16 },
   shop: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 18 },
-  tag: { color: '#B8C0D4', fontSize: 14, marginTop: 4 },
-  label: { color: '#8A93A8', fontSize: 12, marginTop: 4 },
+  tag: { color: '#FFFFFF', fontSize: 14, marginTop: 4, fontWeight: '600' },
+  label: { color: '#9FA4A6', fontSize: 12, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.border, paddingVertical: 16, ...SHADOW },
+  tileText: { fontSize: 13, fontWeight: '800', color: C.fg },
   hint: { fontSize: 12, color: C.mutedFg, textAlign: 'center', marginTop: 8 },
   manage: { flexDirection: 'row', gap: 10, marginTop: 16 },
 });

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -36,13 +36,13 @@ import {
   updateAd,
 } from '@/services/ads';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
-const GREEN = '#16A34A';
+const BORDER = '#E4E6E7';
+const GREEN = '#166534';
 const PLACEMENTS: AdPlacement[] = ['Home', 'Business', 'Sidebar'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
@@ -230,7 +230,7 @@ export default function AdminAdsScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin'))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Advertisement Management</Text>
         <View style={{ width: 30 }} />
@@ -264,7 +264,7 @@ export default function AdminAdsScreen() {
           }
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyIcon}>📢</Text>
+              <Ionicons name="megaphone-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>
                 {unavailable ? 'Advertisements will be available after the backend update' : 'No ads yet'}
               </Text>
@@ -279,7 +279,7 @@ export default function AdminAdsScreen() {
                   <Image source={{ uri: img }} style={styles.banner} contentFit="cover" />
                 ) : (
                   <View style={[styles.banner, styles.bannerEmpty]}>
-                    <Text style={{ fontSize: 26 }}>🖼️</Text>
+                    <Ionicons name="image-outline" size={27} color={'#000000'} />
                   </View>
                 )}
                 <View style={styles.cardBody}>
@@ -297,16 +297,16 @@ export default function AdminAdsScreen() {
                     value={item.isActive}
                     onValueChange={v => toggle(item, v)}
                     disabled={togglingId === item.advertisementId}
-                    trackColor={{ true: ORANGE, false: '#D1D5DB' }}
+                    trackColor={{ true: ORANGE, false: '#E4E6E7' }}
                     thumbColor="#FFF"
                   />
                 </View>
                 <View style={styles.cardActions}>
                   <Pressable style={styles.editBtn} onPress={() => openEdit(item)}>
-                    <Text style={styles.editBtnText}>✏️ Edit</Text>
+                    <Text style={styles.editBtnText}>Edit</Text>
                   </Pressable>
                   <Pressable style={styles.deleteBtn} onPress={() => remove(item)}>
-                    <Text style={styles.deleteBtnText}>🗑 Delete</Text>
+                    <Text style={styles.deleteBtnText}>Delete</Text>
                   </Pressable>
                 </View>
               </View>
@@ -321,7 +321,7 @@ export default function AdminAdsScreen() {
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>{editing ? 'Edit Ad' : 'Add New Ad'}</Text>
               <Pressable onPress={() => setModalOpen(false)} hitSlop={10}>
-                <Text style={styles.close}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled">
@@ -329,12 +329,12 @@ export default function AdminAdsScreen() {
                 {preview ? (
                   <Image source={{ uri: preview }} style={styles.imagePreview} contentFit="cover" />
                 ) : (
-                  <Text style={styles.imagePickerText}>🖼️ Choose banner image *</Text>
+                  <Text style={styles.imagePickerText}>Choose banner image *</Text>
                 )}
               </Pressable>
 
               <Text style={styles.label}>Title *</Text>
-              <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="e.g. Diwali Offer" placeholderTextColor="#9CA3AF" />
+              <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="e.g. Diwali Offer" placeholderTextColor="#5E6466" />
 
               <Text style={styles.label}>Placement *</Text>
               <View style={styles.chipsRow}>
@@ -351,7 +351,7 @@ export default function AdminAdsScreen() {
                 value={targetUrl}
                 onChangeText={setTargetUrl}
                 placeholder="https://… or an app route like /plans"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 autoCapitalize="none"
               />
 
@@ -361,7 +361,7 @@ export default function AdminAdsScreen() {
                 value={displayOrder}
                 onChangeText={setDisplayOrder}
                 placeholder="0"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 keyboardType="number-pad"
               />
 
@@ -382,11 +382,11 @@ export default function AdminAdsScreen() {
 
               <View style={styles.activeRow}>
                 <Text style={styles.activeLabel}>Active</Text>
-                <Switch value={isActive} onValueChange={setIsActive} trackColor={{ true: ORANGE, false: '#D1D5DB' }} thumbColor="#FFF" />
+                <Switch value={isActive} onValueChange={setIsActive} trackColor={{ true: ORANGE, false: '#E4E6E7' }} thumbColor="#FFF" />
               </View>
 
               <Pressable style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-                {saving ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveBtnText}>{editing ? 'Save Changes' : 'Create Ad'}</Text>}
+                {saving ? <ActivityIndicator color="#000000" /> : <Text style={styles.saveBtnText}>{editing ? 'Save Changes' : 'Create Ad'}</Text>}
               </Pressable>
             </ScrollView>
           </View>
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: CARD,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 30 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
@@ -428,19 +428,19 @@ const styles = StyleSheet.create({
   emptyText: { color: SECONDARY, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   list: { padding: 16, gap: 12 },
   addBtn: { backgroundColor: ORANGE, borderRadius: 14, paddingVertical: 13, alignItems: 'center', marginBottom: 4 },
-  addBtnText: { color: '#FFF', fontWeight: '800', fontSize: 15 },
+  addBtnText: { color: '#000000', fontWeight: '800', fontSize: 15 },
   card: { backgroundColor: CARD, borderRadius: 16, borderWidth: 1, borderColor: BORDER, overflow: 'hidden' },
-  banner: { width: '100%', aspectRatio: 2.6, backgroundColor: '#F3F4F6' },
+  banner: { width: '100%', aspectRatio: 2.6, backgroundColor: '#F5F6F6' },
   bannerEmpty: { justifyContent: 'center', alignItems: 'center' },
   cardBody: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
   title: { fontSize: 15, fontWeight: '800', color: TEXT },
   meta: { fontSize: 12, color: SECONDARY, marginTop: 2 },
   status: { fontSize: 11, fontWeight: '800', marginTop: 4 },
-  cardActions: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+  cardActions: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#F5F6F6' },
   editBtn: { flex: 1, paddingVertical: 11, alignItems: 'center' },
   editBtnText: { color: TEXT, fontWeight: '700', fontSize: 13 },
-  deleteBtn: { flex: 1, paddingVertical: 11, alignItems: 'center', borderLeftWidth: 1, borderLeftColor: '#F3F4F6' },
-  deleteBtnText: { color: '#DC2626', fontWeight: '700', fontSize: 13 },
+  deleteBtn: { flex: 1, paddingVertical: 11, alignItems: 'center', borderLeftWidth: 1, borderLeftColor: '#F5F6F6' },
+  deleteBtnText: { color: '#C81E1E', fontWeight: '700', fontSize: 13 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: CARD, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '92%' },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: BORDER,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -469,13 +469,13 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: BORDER, backgroundColor: '#FAFAFA' },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: BORDER, backgroundColor: '#F5F6F6' },
   chipOn: { backgroundColor: ORANGE, borderColor: ORANGE },
   chipText: { fontSize: 12, fontWeight: '700', color: SECONDARY },
-  chipTextOn: { color: '#FFF' },
+  chipTextOn: { color: '#000000' },
   dateRow: { flexDirection: 'row', gap: 10 },
   dateBtn: {
     flex: 1,
@@ -484,12 +484,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   dateText: { fontSize: 13, color: TEXT, fontWeight: '600' },
-  clearDates: { color: '#DC2626', fontSize: 12, fontWeight: '700', marginTop: 6 },
+  clearDates: { color: '#C81E1E', fontSize: 12, fontWeight: '700', marginTop: 6 },
   activeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 },
   activeLabel: { fontSize: 14, fontWeight: '700', color: TEXT },
   saveBtn: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  saveBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  saveBtnText: { color: '#000000', fontSize: 15, fontWeight: '800' },
 });

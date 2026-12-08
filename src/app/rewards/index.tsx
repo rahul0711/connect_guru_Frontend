@@ -1,13 +1,15 @@
 /**
  * Rewards tab — "My wallet" (balance, expiry, activity) and "Redeem" (rewards marketplace).
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabBar } from '@/components/BottomTabBar';
+import { BrandHeader } from '@/components/BrandHeader';
+import { CountUp, FadeIn, PressScale, Progress } from '@/components/motion';
 import { entryStyle } from '@/components/loyalty/status';
 import {
   Banner,
@@ -23,7 +25,7 @@ import {
   s as ui,
   useLoad,
 } from '@/components/loyalty/ui';
-import { C, formatPoints, formatShortDate } from '@/lib/brand';
+import { C, formatPoints, formatShortDate, SHADOW } from '@/lib/brand';
 import { resolveImageUrl } from '@/lib/image-url';
 import {
   getRewardCategories,
@@ -44,18 +46,9 @@ export default function RewardsScreen() {
 
   return (
     <SafeAreaView style={ui.safe} edges={['top']}>
-      <View style={st.header}>
-        <Text style={st.title} accessibilityRole="header">
-          Rewards
-        </Text>
-        {wallet.data && (
-          <View style={st.balancePill} accessibilityLabel={`${wallet.data.availablePoints} points available`}>
-            <Ionicons name="sparkles" size={16} color={C.primary} />
-            <Text style={st.balancePillText}>{formatPoints(wallet.data.availablePoints)}</Text>
-          </View>
-        )}
-      </View>
-      <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
+      <BrandHeader />
+      {wallet.data && <BalanceCard w={wallet.data} />}
+      <View style={{ paddingHorizontal: 16, marginTop: 12, marginBottom: 12 }}>
         <Segmented
           value={tab}
           onChange={setTab}
@@ -68,6 +61,41 @@ export default function RewardsScreen() {
       {tab === 'wallet' ? <WalletTab wallet={wallet} /> : <RedeemTab available={wallet.data?.availablePoints} />}
       <BottomTabBar active="rewards" />
     </SafeAreaView>
+  );
+}
+
+/** Navy "CG Wallet balance" card with progress to the next reward (design). */
+function BalanceCard({ w }: { w: Wallet }) {
+  const rewards = useLoad(() => getRewards());
+  const list = (rewards.data ?? []).filter(r => r.inStock !== false).sort((a, b) => a.pointsCost - b.pointsCost);
+  const next = list.find(r => r.pointsCost > w.availablePoints);
+  return (
+    <FadeIn style={st.balance}>
+      <View style={st.balanceBlob} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.balanceLabel}>CG Wallet balance</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 4 }}>
+            <CountUp value={w.availablePoints} style={st.balanceValue} />
+            <Text style={st.balancePts}> pts</Text>
+          </View>
+          {w.availableValueInRupees > 0 && (
+            <Text style={st.balanceWorth}>Worth ₹{w.availableValueInRupees.toLocaleString('en-IN')}</Text>
+          )}
+        </View>
+        <View style={st.balanceIcon}>
+          <Ionicons name="wallet-outline" size={24} color={C.primaryLight} />
+        </View>
+      </View>
+      {list.length > 0 && (
+        <View style={{ marginTop: 14 }}>
+          <Progress value={next ? w.availablePoints / next.pointsCost : 1} />
+          <Text style={st.balanceGoal} numberOfLines={1}>
+            {next ? `${formatPoints(next.pointsCost - w.availablePoints)} pts to ${next.title}` : 'You can redeem any reward now'}
+          </Text>
+        </View>
+      )}
+    </FadeIn>
   );
 }
 
@@ -96,15 +124,11 @@ function WalletTab({ wallet }: { wallet: LoadState<Wallet> }) {
     <ScrollView
       contentContainerStyle={st.scroll}
       refreshControl={<RefreshControl refreshing={wallet.refreshing} onRefresh={refresh} tintColor={C.primary} />}>
-      <View style={st.stats}>
-        <Stat value={w.availablePoints} label="Available" />
-        <Stat value={w.lockedPoints} label={`Locked ${w.lockHours}h`} />
-        <Stat value={w.expiringSoonPoints} label="Expiring" />
-      </View>
-
-      {w.availableValueInRupees > 0 && (
-        <Text style={st.worth}>Your available points are worth ₹{w.availableValueInRupees.toLocaleString('en-IN')}</Text>
-      )}
+      <FadeIn index={1} style={st.stats}>
+        <Stat value={w.availablePoints} label="Available" color={C.success} />
+        <Stat value={w.lockedPoints} label={`Locked · ${w.lockHours}h`} color={C.warning} />
+        <Stat value={w.expiringSoonPoints} label="Expiring soon" color={C.danger} />
+      </FadeIn>
 
       {w.expiringSoonPoints > 0 && !!w.nextExpiryAt && (
         <Banner
@@ -123,11 +147,11 @@ function WalletTab({ wallet }: { wallet: LoadState<Wallet> }) {
         />
       )}
 
-      <View style={st.links}>
+      <FadeIn index={2} style={st.links}>
         <QuickLink icon="receipt-outline" label="My bills" href="/rewards/bills" />
         <QuickLink icon="ticket-outline" label="My rewards" href="/rewards/redemptions" />
         <QuickLink icon="help-buoy-outline" label="Help" href="/support" />
-      </View>
+      </FadeIn>
 
       <SectionLabel style={{ marginTop: 22, marginBottom: 10 }}>Recent activity</SectionLabel>
       {history.loading && !history.data ? null : !history.data?.items.length ? (
@@ -138,22 +162,20 @@ function WalletTab({ wallet }: { wallet: LoadState<Wallet> }) {
           action={{ label: 'Scan & earn', onPress: () => router.push('/rewards/scan') }}
         />
       ) : (
-        <View style={{ gap: 10 }}>
+        <Card style={{ paddingVertical: 4 }}>
           {history.data.items.map((e, i) => (
-            <ActivityRow key={`${e.createdAt}-${i}`} entry={e} onPress={() => openEntry(e)} />
+            <ActivityRow key={`${e.createdAt}-${i}`} entry={e} first={i === 0} onPress={() => openEntry(e)} />
           ))}
-        </View>
+        </Card>
       )}
     </ScrollView>
   );
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <Card style={st.stat}>
-      <Text style={st.statValue} numberOfLines={1} adjustsFontSizeToFit>
-        {formatPoints(value)}
-      </Text>
+      <CountUp value={value} style={[st.statValue, { color }]} />
       <Text style={st.statLabel}>{label}</Text>
     </Card>
   );
@@ -162,19 +184,19 @@ function Stat({ value, label }: { value: number; label: string }) {
 function QuickLink({ icon, label, href }: { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href }) {
   const router = useRouter();
   return (
-    <Pressable onPress={() => router.push(href)} style={({ pressed }) => [st.link, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-      <Ionicons name={icon} size={20} color={C.primary} />
+    <PressScale onPress={() => router.push(href)} style={st.link} accessibilityRole="button">
+      <Ionicons name={icon} size={20} color={C.primaryDark} />
       <Text style={st.linkText}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
-function ActivityRow({ entry, onPress }: { entry: WalletEntry; onPress: () => void }) {
+function ActivityRow({ entry, onPress, first }: { entry: WalletEntry; onPress: () => void; first: boolean }) {
   const style = entryStyle(entry.entryType);
   const positive = entry.points > 0;
   return (
-    <Pressable onPress={onPress} disabled={!entry.reference} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-      <Card style={st.row}>
+    <Pressable onPress={onPress} disabled={!entry.reference} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+      <View style={[st.row, !first && st.rowBorder]}>
         <IconBubble icon={style.icon} />
         <View style={{ flex: 1 }}>
           <Text style={st.rowTitle} numberOfLines={1}>
@@ -189,7 +211,7 @@ function ActivityRow({ entry, onPress }: { entry: WalletEntry; onPress: () => vo
           </Text>
           <Pill tone={style.tone} label={style.label} />
         </View>
-      </Card>
+      </View>
     </Pressable>
   );
 }
@@ -228,12 +250,14 @@ function RedeemTab({ available }: { available?: number }) {
       ListEmptyComponent={
         <EmptyState icon="gift-outline" title="No rewards here yet" text="New rewards are added regularly. Check back soon." />
       }
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
+        <FadeIn index={index} style={{ flex: 1, maxWidth: '50%' }}>
         <RewardCard
           item={item}
           affordable={available === undefined || available >= item.pointsCost}
           onPress={() => router.push({ pathname: '/rewards/reward/[id]', params: { id: String(item.rewardItemId) } })}
         />
+        </FadeIn>
       )}
     />
   );
@@ -242,7 +266,7 @@ function RedeemTab({ available }: { available?: number }) {
 function RewardCard({ item, affordable, onPress }: { item: RewardItem; affordable: boolean; onPress: () => void }) {
   const img = resolveImageUrl(item.imageUrl);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.reward, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+    <PressScale onPress={onPress} style={st.reward} accessibilityRole="button">
       <View style={st.rewardTop}>
         {img ? <Image source={{ uri: img }} style={StyleSheet.absoluteFill} /> : <Ionicons name="gift" size={34} color={C.primary} />}
         {!item.inStock && (
@@ -260,21 +284,24 @@ function RewardCard({ item, affordable, onPress }: { item: RewardItem; affordabl
         </Text>
         <Text style={[st.rewardCost, !affordable && { color: C.mutedFg }]}>{formatPoints(item.pointsCost)} pts</Text>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
 const st = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
-  title: { fontSize: 32, fontWeight: '800', color: C.fg, letterSpacing: -0.8 },
-  balancePill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.navy, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
-  balancePillText: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  scroll: { paddingHorizontal: 20, paddingBottom: 120 },
+  balance: { marginHorizontal: 16, marginTop: 16, backgroundColor: C.navy, borderRadius: 26, padding: 20, overflow: 'hidden' },
+  balanceBlob: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: C.primary, opacity: 0.2, right: -70, top: -80 },
+  balanceLabel: { fontSize: 13, color: C.navyMuted, fontWeight: '700' },
+  balanceValue: { fontSize: 36, fontWeight: '800', color: '#fff', letterSpacing: -1 },
+  balancePts: { fontSize: 17, fontWeight: '800', color: C.primaryLight },
+  balanceWorth: { fontSize: 12.5, color: C.navyMuted, fontWeight: '600', marginTop: 2 },
+  balanceIcon: { width: 52, height: 52, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  balanceGoal: { fontSize: 13, fontWeight: '700', color: '#FFFFFF', marginTop: 8 },
+  scroll: { paddingHorizontal: 16, paddingBottom: 128 },
   stats: { flexDirection: 'row', gap: 10 },
   stat: { flex: 1, alignItems: 'center', paddingVertical: 18, paddingHorizontal: 8 },
-  statValue: { fontSize: 24, fontWeight: '800', color: C.fg },
-  statLabel: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
-  worth: { fontSize: 13, color: C.mutedFg, textAlign: 'center', marginTop: 10 },
+  statValue: { fontSize: 22, fontWeight: '800', color: C.fg },
+  statLabel: { fontSize: 12, fontWeight: '600', color: C.mutedFg, marginTop: 2, textAlign: 'center' },
   links: { flexDirection: 'row', gap: 10, marginTop: 14 },
   link: {
     flex: 1,
@@ -287,16 +314,17 @@ const st = StyleSheet.create({
     borderColor: C.border,
   },
   linkText: { fontSize: 13, fontWeight: '700', color: C.fg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
-  rowTitle: { fontSize: 16, fontWeight: '700', color: C.fg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: C.border },
+  rowTitle: { fontSize: 14.5, fontWeight: '800', color: C.fg },
   rowSub: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
   rowPoints: { fontSize: 16, fontWeight: '800' },
   chips: { gap: 8, paddingBottom: 4 },
-  reward: { flex: 1, maxWidth: '50%', backgroundColor: C.card, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
+  reward: { flex: 1, backgroundColor: C.card, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: C.border, ...SHADOW },
   rewardTop: { height: 110, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
   soldOut: { position: 'absolute', top: 8, left: 8, backgroundColor: C.navy, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   soldOutText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   rewardCat: { fontSize: 12, color: C.mutedFg, fontWeight: '600' },
   rewardTitle: { fontSize: 15, fontWeight: '800', color: C.fg, marginTop: 2, minHeight: 38 },
-  rewardCost: { fontSize: 15, fontWeight: '800', color: C.primary, marginTop: 6 },
+  rewardCost: { fontSize: 15, fontWeight: '800', color: C.primaryDark, marginTop: 6 },
 });

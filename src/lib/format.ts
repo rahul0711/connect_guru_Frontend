@@ -63,7 +63,7 @@ export function timeAgo(iso?: string | null): string {
 /** "⭐⭐⭐⭐☆" for a 0–5 rating (rounded to nearest whole star). */
 export function starString(rating: number): string {
   const full = Math.max(0, Math.min(5, Math.round(rating)));
-  return '★'.repeat(full) + '☆'.repeat(5 - full);
+  return''.repeat(full) + ''.repeat(5 - full);
 }
 
 /** WhatsApp link; 10-digit Indian numbers get the 91 country code. */

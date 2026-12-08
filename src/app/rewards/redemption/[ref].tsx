@@ -1,7 +1,7 @@
 /**
  * Reward ready — voucher code(s) with copy, delivery details, and cancel while allowed.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Lottie } from '@/components/Lottie';
 import { Alert } from '@/components/AppAlert';
 import { redemptionStatus } from '@/components/loyalty/status';
 import { Button, Card, LoadGate, Pill, ScreenHeader, SectionLabel, s as ui, useLoad } from '@/components/loyalty/ui';
@@ -57,9 +58,13 @@ export default function RedemptionScreen() {
         <>
           <ScrollView contentContainerStyle={st.content}>
             <LinearGradient {...GRADIENT_INK} style={st.ticket}>
-              <View style={st.tickIcon}>
-                <Ionicons name={r.status === 'Cancelled' ? 'close' : 'checkmark'} size={30} color="#fff" />
-              </View>
+              {r.status === 'Cancelled' ? (
+                <View style={st.tickIcon}>
+                  <Ionicons name="close" size={30} color="#000000" />
+                </View>
+              ) : (
+                <Lottie name="successCheckLight" size={110} />
+              )}
               <Text style={st.ticketTitle}>{r.status === 'Cancelled' ? 'Cancelled' : 'Redeemed!'}</Text>
               <Text style={st.ticketSub}>{r.rewardTitle}</Text>
               {r.vouchers?.length ? (
@@ -174,8 +179,8 @@ const st = StyleSheet.create({
   ticket: { borderRadius: 24, padding: 24, alignItems: 'center' },
   tickIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   ticketTitle: { color: '#fff', fontSize: 26, fontWeight: '800', marginTop: 12 },
-  ticketSub: { color: '#B8C0D4', fontSize: 15, marginTop: 4, textAlign: 'center' },
-  ticketNote: { color: '#B8C0D4', fontSize: 13, marginTop: 12, textAlign: 'center' },
+  ticketSub: { color: '#9FA4A6', fontSize: 15, marginTop: 4, textAlign: 'center' },
+  ticketNote: { color: '#9FA4A6', fontSize: 13, marginTop: 12, textAlign: 'center' },
   voucher: {
     alignSelf: 'stretch',
     alignItems: 'center',
@@ -185,7 +190,7 @@ const st = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: 'rgba(255,255,255,0.25)',
   },
-  voucherLabel: { color: '#8A93A8', fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
+  voucherLabel: { color: '#9FA4A6', fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   code: { color: '#fff', fontSize: 26, fontWeight: '800', letterSpacing: 2, marginTop: 6, textAlign: 'center' },
   pin: { color: '#fff', fontSize: 15, fontWeight: '700', marginTop: 4 },
   copy: {

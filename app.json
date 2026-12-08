@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ConnectGuruExpo",
+    "name": "Connect Guru",
     "slug": "ConnectGuruExpo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,8 +18,7 @@
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.ConnectGuruExpo"
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
@@ -50,11 +49,9 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/BricolageGrotesque_800ExtraBold.ttf",
-            "./assets/fonts/PlusJakartaSans_400Regular.ttf",
-            "./assets/fonts/PlusJakartaSans_500Medium.ttf",
-            "./assets/fonts/PlusJakartaSans_700Bold.ttf",
-            "./assets/fonts/PlusJakartaSans_800ExtraBold.ttf"
+            "./assets/fonts/Inter_400Regular.ttf",
+            "./assets/fonts/Inter_600SemiBold.ttf",
+            "./assets/fonts/Inter_800ExtraBold.ttf"
           ]
         }
       ]

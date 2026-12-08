@@ -1,19 +1,18 @@
 /**
- * useBottomSafeHeight
- * Returns the bottom safe-area inset so absolute-positioned bottom bars
- * are never hidden behind the system navigation bar (gesture pill / buttons).
+ * Space to leave at the bottom so buttons always sit above the system navigation
+ * (Android 3-button bar or gesture pill, iOS home indicator).
  *
- * Usage in a stylesheet:
- *   const insets = useBottomSafeHeight();
- *   bottomBar: { paddingBottom: insets + 10, ... }
- *
- * Or inline:
- *   <View style={{ paddingBottom: useBottomSafeHeight() + 14 }}>
+ * Uses the real safe-area inset. Some Android skins (e.g. MIUI with the 3-button bar) report 0
+ * while still drawing the bar over the app, so on Android a 0 inset falls back to the
+ * standard 48dp navigation-bar height.
  */
+import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+export const ANDROID_NAV_BAR = 48;
+
 export function useBottomSafeHeight() {
-  const insets = useSafeAreaInsets();
-  // At minimum 8 px even on phones that report 0 (avoids edge-flush buttons)
-  return Math.max(insets.bottom, 8);
+  const { bottom } = useSafeAreaInsets();
+  if (bottom > 0) return bottom;
+  return Platform.OS === 'android' ? ANDROID_NAV_BAR : 8;
 }

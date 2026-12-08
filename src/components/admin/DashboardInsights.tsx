@@ -2,7 +2,7 @@
  * Admin home: KPIs, trends, charts and the rewards to-do list from GET /admin/dashboard.
  * Renders nothing until that endpoint is available, so the existing dashboard below keeps working.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -185,7 +185,7 @@ const st = StyleSheet.create({
     backgroundColor: C.card,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#EFEAE4',
+    borderColor: '#E4E6E7',
     paddingVertical: 12,
   },
   miniItem: { flex: 1, alignItems: 'center' },
@@ -196,7 +196,7 @@ const st = StyleSheet.create({
   todoIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
   todoLabel: { flex: 1, fontSize: 14.5, fontWeight: '700', color: C.fg },
   todoBadge: { minWidth: 26, height: 24, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  todoBadgeText: { color: '#fff', fontWeight: '800', fontSize: 12.5 },
+  todoBadgeText: { color: '#000000', fontWeight: '800', fontSize: 12.5 },
   monthRow: { flexDirection: 'row', marginTop: 6 },
   monthLabel: { flex: 1, textAlign: 'center', fontSize: 11, color: C.mutedFg },
   caption: { fontSize: 12.5, color: C.mutedFg, marginTop: 10 },

@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -29,13 +30,14 @@ import {
 } from '@/services/user';
 import { type Business, type Category, resolveCategoryId } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
-const INPUT_BG = '#F3F4F6';
+const BORDER = '#F5F6F6';
+const INPUT_BG = '#F5F6F6';
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -142,7 +144,7 @@ export default function SearchScreen() {
         {/* ── Search Bar & Filter Icon Row ── */}
         <View style={styles.searchRow}>
           <View style={styles.searchInputContainer}>
-            <Text style={styles.searchIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={17} color={'#000000'} />
             <TextInput
               style={styles.searchInput}
               placeholder="Search industries, services, city..."
@@ -153,7 +155,7 @@ export default function SearchScreen() {
             />
             {search.length > 0 && (
               <Pressable onPress={() => setSearch('')} style={styles.clearBtn}>
-                <Text style={styles.clearBtnText}>✕</Text>
+                <Ionicons name="close" size={15} color={SECONDARY} />
               </Pressable>
             )}
           </View>
@@ -166,13 +168,7 @@ export default function SearchScreen() {
               pressed && { opacity: 0.8 },
             ]}
             onPress={() => setFilterModalVisible(true)}>
-            <Text
-              style={[
-                styles.filterIconText,
-                selectedCategoryId !== 'ALL' && styles.filterIconTextActive,
-              ]}>
-              🎛️
-            </Text>
+            <Ionicons name="options-outline" size={19} color={'#000000'} />
           </Pressable>
         </View>
 
@@ -225,7 +221,7 @@ export default function SearchScreen() {
               style={styles.activeFilterBadge}
               onPress={() => setSelectedCategoryId('ALL')}>
               <Text style={styles.activeFilterBadgeText}>
-                {selectedCategoryObj.categoryName} ✕
+                {selectedCategoryObj.categoryName} 
               </Text>
             </Pressable>
           )}
@@ -239,7 +235,7 @@ export default function SearchScreen() {
           </View>
         ) : filteredBusinesses.length === 0 ? (
           <View style={styles.centerBox}>
-            <Text style={styles.emptyIcon}>🏢</Text>
+            <Ionicons name="business-outline" size={32} color={'#000000'} />
             <Text style={styles.emptyTitle}>No Businesses Found</Text>
             <Text style={styles.emptySub}>
               Try searching with another keyword or change your category filter.
@@ -307,7 +303,7 @@ export default function SearchScreen() {
                     </Text>
                     {locationStr ? (
                       <View style={styles.locationRow}>
-                        <Text style={styles.locationIcon}>📍</Text>
+                        <Ionicons name="location-outline" size={14} color={'#000000'} />
                         <Text style={styles.locationText} numberOfLines={1}>
                           {locationStr}
                         </Text>
@@ -326,12 +322,12 @@ export default function SearchScreen() {
                         e.stopPropagation();
                         handleCall(item.phoneNumber);
                       }}>
-                      <Text style={styles.callIcon}>📞</Text>
+                      <Ionicons name="call-outline" size={17} color={'#000000'} />
                     </Pressable>
 
                     {rating ? (
                       <View style={styles.ratingBadge}>
-                        <Text style={styles.starIcon}>⭐</Text>
+                        <Ionicons name="star" size={14} color={'#B45309'} />
                         <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
                       </View>
                     ) : null}
@@ -352,7 +348,7 @@ export default function SearchScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Filter by Industry / Category</Text>
               <Pressable onPress={() => setFilterModalVisible(false)}>
-                <Text style={styles.modalCloseText}>✕</Text>
+                <Ionicons name="close" size={19} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -372,10 +368,10 @@ export default function SearchScreen() {
                     styles.filterOptionText,
                     selectedCategoryId === 'ALL' && styles.filterOptionTextActive,
                   ]}>
-                  🏢 All Industries & Categories
+                   All Industries & Categories
                 </Text>
                 {selectedCategoryId === 'ALL' && (
-                  <Text style={styles.checkMark}>✓</Text>
+                  <Ionicons name="checkmark" size={17} color={ORANGE_TEXT} />
                 )}
               </Pressable>
 
@@ -398,9 +394,9 @@ export default function SearchScreen() {
                         styles.filterOptionText,
                         isSelected && styles.filterOptionTextActive,
                       ]}>
-                      📁 {cat.categoryName}
+                       {cat.categoryName}
                     </Text>
-                    {isSelected && <Text style={styles.checkMark}>✓</Text>}
+                    {isSelected && <Ionicons name="checkmark" size={17} color={ORANGE_TEXT} />}
                   </Pressable>
                 );
               })}
@@ -474,11 +470,11 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   filterIconBtnActive: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderColor: ORANGE,
   },
   filterIconText: { fontSize: 18 },
-  filterIconTextActive: { color: ORANGE },
+  filterIconTextActive: { color: ORANGE_TEXT },
 
   /* Category Pills */
   categoryPillsWrapper: {
@@ -493,16 +489,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E4E6E7',
   },
   pillItemActive: {
     backgroundColor: ORANGE,
     borderColor: ORANGE,
   },
   pillText: { fontSize: 12.5, color: TEXT, fontWeight: '600' },
-  pillTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  pillTextActive: { color: '#000000', fontWeight: '700' },
 
   /* Results Header */
   resultsHeaderRow: {
@@ -520,19 +516,19 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   activeFilterBadge: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
   },
-  activeFilterBadgeText: { fontSize: 11, fontWeight: '700', color: ORANGE },
+  activeFilterBadgeText: { fontSize: 11, fontWeight: '700', color: ORANGE_TEXT },
 
   /* Business List */
   listContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 100,
+    paddingBottom: 128,
     gap: 12,
   },
   card: {
@@ -549,13 +545,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
-  cardPressed: { opacity: 0.92, backgroundColor: '#FAFAFA' },
+  cardPressed: { opacity: 0.92, backgroundColor: '#F5F6F6' },
 
   cardImage: {
     width: 80,
     height: 80,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   cardImagePlaceholder: {
     width: 80,
@@ -567,7 +563,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
   },
-  cardInitial: { fontSize: 28, fontWeight: '800', color: ORANGE },
+  cardInitial: { fontSize: 28, fontWeight: '800', color: ORANGE_TEXT },
 
   cardInfoCol: {
     flex: 1,
@@ -587,10 +583,10 @@ const styles = StyleSheet.create({
     height: 76,
   },
   callBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 18,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     borderWidth: 1,
     borderColor: BORDER,
     justifyContent: 'center',
@@ -625,7 +621,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 20,
   },
-  resetBtnText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  resetBtnText: { color: '#000000', fontSize: 13, fontWeight: '700' },
 
   /* Modal Sheet */
   modalOverlay: {
@@ -661,11 +657,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   filterOptionRowActive: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
   },
   filterOptionText: { fontSize: 14, fontWeight: '600', color: TEXT },
-  filterOptionTextActive: { color: ORANGE, fontWeight: '700' },
-  checkMark: { fontSize: 16, fontWeight: '800', color: ORANGE },
+  filterOptionTextActive: { color: ORANGE_TEXT, fontWeight: '700' },
+  checkMark: { fontSize: 16, fontWeight: '800', color: ORANGE_TEXT },
 
   modalFooter: {
     flexDirection: 'row',
@@ -691,7 +687,7 @@ const styles = StyleSheet.create({
     backgroundColor: ORANGE,
     alignItems: 'center',
   },
-  applyFilterBtnText: { fontSize: 14, fontWeight: '700', color: '#FFF' },
+  applyFilterBtnText: { fontSize: 14, fontWeight: '700', color: '#000000' },
 
   /* Bottom Navigation Tab Bar */
   centerPostButton: {

@@ -2,13 +2,15 @@
  * Scan & earn — reads the shop's ConnectGuru QR and opens the bill-amount screen.
  * A typed-code fallback covers phones without camera permission or a damaged QR.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Lottie } from '@/components/Lottie';
 import { Button, GradientButton } from '@/components/loyalty/ui';
 import { C } from '@/lib/brand';
 
@@ -40,7 +42,7 @@ export default function ScanScreen() {
     router.push({ pathname: '/rewards/earn', params: { code: value } });
   };
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(HOME));
 
   const granted = permission?.granted;
 
@@ -58,7 +60,7 @@ export default function ScanScreen() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={torch ? 'Turn torch off' : 'Turn torch on'}>
-            <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color="#fff" />
+            <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? '#000000' : '#fff'} />
           </Pressable>
         ) : (
           <View style={{ width: 44 }} />
@@ -74,7 +76,7 @@ export default function ScanScreen() {
               value={code}
               onChangeText={setCode}
               placeholder="Shop QR code"
-              placeholderTextColor="#8A93A8"
+              placeholderTextColor="#9FA4A6"
               autoCapitalize="none"
               autoCorrect={false}
               style={st.input}
@@ -113,6 +115,7 @@ export default function ScanScreen() {
               <View style={[st.corner, st.tr]} />
               <View style={[st.corner, st.bl]} />
               <View style={[st.corner, st.br]} />
+              <ScanLine />
             </View>
             <Text style={st.point}>Point at the ConnectGuru QR on the shop counter</Text>
           </View>
@@ -120,9 +123,9 @@ export default function ScanScreen() {
 
         <View style={st.bottom}>
           <View style={st.warn}>
-            <Ionicons name="shield-checkmark-outline" size={20} color={C.warning} />
+            <Ionicons name="warning-outline" size={20} color={C.warningFg} />
             <Text style={st.warnText}>
-              Pay the shop first by cash, UPI or card. ConnectGuru never takes your payment.
+              Pay the shop first by cash, UPI or card. Connect Guru never takes your payment, it only gives you points.
             </Text>
           </View>
           <Button
@@ -132,7 +135,7 @@ export default function ScanScreen() {
               setManual(m => !m);
               handled.current = false;
             }}
-            variant="ghostLight"
+            variant="outline"
             compact
           />
         </View>
@@ -142,13 +145,19 @@ export default function ScanScreen() {
 }
 
 const FRAME = 250;
+
+/** The design's scan beam (Lottie) sweeping the frame while the camera looks for a QR. */
+function ScanLine() {
+  return <Lottie name="scanBeam" size={FRAME} style={StyleSheet.absoluteFill} />;
+}
 const st = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0B1023' },
+  safe: { flex: 1, backgroundColor: '#000000' },
+  scanLine: { position: 'absolute', left: 14, right: 14, top: 0, height: 3, borderRadius: 2 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
   roundBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -174,7 +183,7 @@ const st = StyleSheet.create({
   },
   manual: { flex: 1, justifyContent: 'center', padding: 24, gap: 14 },
   manualTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  manualText: { color: '#B8C0D4', fontSize: 15, lineHeight: 21 },
+  manualText: { color: '#9FA4A6', fontSize: 15, lineHeight: 21 },
   input: {
     backgroundColor: 'rgba(255,255,255,0.1)',
     color: '#fff',
@@ -185,15 +194,15 @@ const st = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
-  hint: { color: '#B8C0D4', fontSize: 13, textAlign: 'center' },
-  bottom: { padding: 16, gap: 12 },
+  hint: { color: '#9FA4A6', fontSize: 13, textAlign: 'center' },
+  bottom: { margin: 12, padding: 16, gap: 12, backgroundColor: '#fff', borderRadius: 26 },
   warn: {
     flexDirection: 'row',
     gap: 10,
-    backgroundColor: 'rgba(255,240,204,0.12)',
-    borderRadius: 18,
+    backgroundColor: C.warningSoft,
+    borderRadius: 16,
     padding: 14,
     alignItems: 'flex-start',
   },
-  warnText: { flex: 1, color: '#FFE3A3', fontSize: 14, lineHeight: 20 },
+  warnText: { flex: 1, color: C.warningFg, fontSize: 13.5, fontWeight: '700', lineHeight: 20 },
 });

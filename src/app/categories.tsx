@@ -1,3 +1,4 @@
+import Ionicons, { emojiIcon } from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -23,21 +24,21 @@ import {
 } from '@/services/user';
 import { type Category, resolveCategoryId } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
-const BORDER = '#F3F4F6';
+const BORDER = '#F5F6F6';
 
 const CATEGORY_COLORS = [
-  { icon: '🏠', bg: '#EEF4FF', color: '#2563EB' },
-  { icon: '🏗️', bg: '#FFF2E8', color: '#EA580C' },
-  { icon: '🎓', bg: '#ECFDF5', color: '#16A34A' },
-  { icon: '🚗', bg: '#EEF4FF', color: '#1D4ED8' },
-  { icon: '🩺', bg: '#ECFDF5', color: '#059669' },
-  { icon: '🍽️', bg: '#FEF2F2', color: '#DC2626' },
-  { icon: '⚡', bg: '#F3E8FF', color: '#9333EA' },
-  { icon: '🛋️', bg: '#FFF7ED', color: '#D97706' },
+  { icon: '🏠', bg: '#F5F6F6', color: '#000000' },
+  { icon: '🏗️', bg: '#FFEDE3', color: '#B83E00' },
+  { icon: '🎓', bg: '#ECFDF5', color: '#166534' },
+  { icon: '🚗', bg: '#F5F6F6', color: '#000000' },
+  { icon: '🩺', bg: '#ECFDF5', color: '#166534' },
+  { icon: '🍽️', bg: '#FEF2F2', color: '#C81E1E' },
+  { icon: '⚡', bg: '#F5F6F6', color: '#000000' },
+  { icon: '🛋️', bg: '#FFEDE3', color: '#B45309' },
   { icon: '✈️', bg: '#FEF3C7', color: '#B45309' },
 ];
 
@@ -152,12 +153,12 @@ export default function AllCategoriesScreen() {
           })
         }>
         <View style={[styles.gridIcon, { backgroundColor: dark ? 'rgba(255,255,255,0.12)' : theme.bg }]}>
-          <Text style={[styles.iconText, { color: theme.color }]}>{theme.icon}</Text>
+          <Ionicons name={emojiIcon(theme.icon)} size={23} color={theme.color} />
         </View>
         <Text style={[styles.gridName, dark && { color: '#FFFFFF' }]} numberOfLines={2}>
           {item.categoryName}
         </Text>
-        <Text style={[styles.gridCount, dark && { color: '#B8C0D4' }]}>{countLabel}</Text>
+        <Text style={[styles.gridCount, dark && { color: '#9FA4A6' }]}>{countLabel}</Text>
       </Pressable>
     );
   };
@@ -170,11 +171,11 @@ export default function AllCategoriesScreen() {
       {/* Search Bar */}
       <View style={styles.searchBarContainer}>
         <View style={styles.searchBar}>
-          <Text style={styles.searchBarIcon}>🔍</Text>
+          <Ionicons name="search-outline" size={16} color={'#000000'} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search categories..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#5E6466"
             value={search}
             onChangeText={setSearch}
           />
@@ -204,7 +205,7 @@ export default function AllCategoriesScreen() {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>📂</Text>
+              <Ionicons name="folder-open-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>No categories found</Text>
             </View>
           }
@@ -227,12 +228,12 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#E5E0DA',
+    borderColor: '#E4E6E7',
   },
-  gridCardDark: { backgroundColor: '#161E35', borderColor: '#161E35' },
+  gridCardDark: { backgroundColor: '#000000', borderColor: '#000000' },
   gridIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  gridName: { fontSize: 15, fontWeight: '800', color: '#0F1624' },
-  gridCount: { fontSize: 12, color: '#636975', marginTop: 4 },
+  gridName: { fontSize: 15, fontWeight: '800', color: '#000000' },
+  gridCount: { fontSize: 12, color: '#5E6466', marginTop: 4 },
   safe: { flex: 1, backgroundColor: BG },
 
   /* Header */
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F6F6',
     borderRadius: 14,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 14, color: TEXT },
 
   /* List */
-  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 110 },
+  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 128 },
   iconText: {
     fontSize: 22,
   },

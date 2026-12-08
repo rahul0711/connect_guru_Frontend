@@ -1,14 +1,14 @@
 /**
  * Shop rewards block on the business dashboard: dues & status card, quick actions,
- * and the bills waiting for review. Sits above the existing leads list.
+ * and the bills waiting for review. Sits at the top of the business dashboard.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@/components/Icon';
 import { type Href, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, IconBubble, Pill, SectionLabel, useLoad } from '@/components/loyalty/ui';
-import { C, formatDateTime, formatPoints, GRADIENT_INK, hoursLeft, initials } from '@/lib/brand';
+import { Button, Card, IconBubble, useLoad } from '@/components/loyalty/ui';
+import { CountUp, FadeIn, PressScale, Progress, Shine } from '@/components/motion';
+import { C, formatDateTime, formatPoints, hoursLeft, initials } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
 import { getMerchantAccount, getMerchantClaims } from '@/services/loyalty';
 
@@ -63,40 +63,63 @@ export function ShopRewardsCard({ refreshKey = 0 }: { refreshKey?: number }) {
 
   return (
     <View style={st.wrap}>
-      <LinearGradient {...GRADIENT_INK} style={st.ink}>
+      <FadeIn style={st.ink}>
+        <View style={st.blob} />
         <View style={st.inkTop}>
-          <Text style={st.inkShop} numberOfLines={1}>
-            {a.businessName}
-          </Text>
-          <Pill tone={active ? 'success' : 'danger'} label={a.loyaltyStatus} />
-        </View>
-        <Text style={st.inkLabel}>Dues to ConnectGuru</Text>
-        <Text style={st.inkAmount}>{formatRupees(a.outstandingAmount)}</Text>
-        <View style={st.bar}>
-          <View style={[st.barFill, { width: `${used * 100}%`, backgroundColor: used >= 0.85 ? '#FF6B5B' : C.primary }]} />
+          <View style={st.shopTile}>
+            <Text style={st.shopTileText}>{initials(a.businessName)}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={st.inkShop} numberOfLines={1}>
+              {a.businessName}
+            </Text>
+            <Text style={st.inkSub} numberOfLines={1}>
+              Rewards partner · {a.pointsPer100Rupees} pts per ₹100
+            </Text>
+          </View>
+          <View style={[st.status, { backgroundColor: active ? 'rgba(34,197,94,0.18)' : 'rgba(239,68,68,0.2)' }]}>
+            <View style={[st.statusDot, { backgroundColor: active ? '#4ADE80' : '#C81E1E' }]} />
+            <Text style={[st.statusText, { color: active ? '#86EFAC' : '#FCA5A5' }]}>{a.loyaltyStatus}</Text>
+          </View>
         </View>
         <View style={st.inkRow}>
-          <Text style={st.inkMeta}>Limit {formatRupees(a.amountLimit)}</Text>
-          <Text style={st.inkMeta}>{formatRupees(a.roomLeft)} room left</Text>
+          <Text style={st.inkLabel}>Dues to Connect Guru</Text>
+          <Text style={st.inkLabel}>Limit {formatRupees(a.amountLimit)}</Text>
         </View>
+        <CountUp value={a.outstandingAmount} format={n => formatRupees(n)} style={st.inkAmount} />
+        <View style={{ marginTop: 10 }}>
+          <Progress value={used} colors={used >= 0.85 ? ['#C81E1E', '#C81E1E'] : ['#FF5B00', '#FF5B00']} />
+        </View>
+        <Text style={st.inkMeta}>{formatRupees(a.roomLeft)} left before rewards pause</Text>
         <Text style={st.inkNote}>
           {a.outstandingAmount > 0
             ? `Settle in ${a.settlementCycleDays} days to stay active${daysLeft !== null ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ''}`
             : a.statusMessage}
         </Text>
-        {!active && <Text style={[st.inkNote, { color: '#FFB4A8' }]}>{a.statusMessage}</Text>}
-      </LinearGradient>
+        {!active && <Text style={[st.inkNote, { color: '#FCA5A5' }]}>{a.statusMessage}</Text>}
+        {a.outstandingAmount > 0 && (
+          <PressScale onPress={() => router.push('/business/rewards/settle')} style={st.settleBtn} accessibilityRole="button">
+            <Shine />
+            <Text style={st.settleText}>Settle dues now</Text>
+          </PressScale>
+        )}
+      </FadeIn>
 
-      <View style={st.actions}>
-        <Action icon="receipt-outline" label="Review bills" href="/business/rewards/bills" badge={a.pendingReviewCount} />
-        <Action icon="qr-code-outline" label="My shop QR" href="/business/rewards/qr" />
-        <Action icon="wallet-outline" label="Settle dues" href="/business/rewards/settle" />
-        <Action icon="bar-chart-outline" label="Reports" href="/business/rewards/reports" />
-      </View>
+      <FadeIn index={1} style={st.actions}>
+        <Action icon="receipt-outline" label="Review bills" href="/business/rewards/bills" badge={a.pendingReviewCount} tint={C.primaryDark} bg={C.primarySoft} />
+        <Action icon="qr-code-outline" label="My shop QR" href="/business/rewards/qr" tint={C.navy} bg={C.navySoft} />
+        <Action icon="cash-outline" label="Settle dues" href="/business/rewards/settle" tint={C.success} bg={C.successSoft} />
+        <Action icon="bar-chart-outline" label="Reports" href="/business/rewards/reports" tint="#000000" bg="#F5F6F6" />
+      </FadeIn>
 
       {bills.length > 0 && (
         <Card style={{ marginTop: 12 }}>
-          <SectionLabel style={{ marginBottom: 6 }}>Needs your review · {a.actionWindowHours}h window</SectionLabel>
+          <View style={st.reviewHead}>
+            <Text style={st.reviewTitle}>Needs your review</Text>
+            <View style={st.windowPill}>
+              <Text style={st.windowText}>{a.actionWindowHours}h window</Text>
+            </View>
+          </View>
           {bills.map(b => (
             <View key={b.txnRef} style={st.billRow}>
               <View style={st.avatar}>
@@ -124,12 +147,14 @@ export function ShopRewardsCard({ refreshKey = 0 }: { refreshKey?: number }) {
   );
 }
 
-function Action({ icon, label, href, badge }: { icon: IconName; label: string; href: Href; badge?: number }) {
+function Action({ icon, label, href, badge, tint, bg }: { icon: IconName; label: string; href: Href; badge?: number; tint: string; bg: string }) {
   const router = useRouter();
   return (
-    <Pressable onPress={() => router.push(href)} style={({ pressed }) => [st.action, pressed && { opacity: 0.75 }]} accessibilityRole="button">
+    <PressScale onPress={() => router.push(href)} style={st.action} accessibilityRole="button">
       <View>
-        <IconBubble icon={icon} size={46} />
+        <View style={[st.actionIcon, { backgroundColor: bg }]}>
+          <Ionicons name={icon} size={22} color={tint} />
+        </View>
         {!!badge && (
           <View style={st.badge}>
             <Text style={st.badgeText}>{badge > 99 ? '99+' : badge}</Text>
@@ -139,7 +164,7 @@ function Action({ icon, label, href, badge }: { icon: IconName; label: string; h
       <Text style={st.actionLabel} numberOfLines={2}>
         {label}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -147,19 +172,41 @@ const st = StyleSheet.create({
   wrap: { marginHorizontal: 16, marginTop: 12 },
   joinTitle: { fontSize: 16, fontWeight: '800', color: C.fg },
   joinText: { fontSize: 13, color: C.mutedFg, marginTop: 2, lineHeight: 18 },
-  ink: { borderRadius: 22, padding: 18 },
-  inkTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  inkShop: { color: '#fff', fontSize: 16, fontWeight: '800', flex: 1 },
-  inkLabel: { color: '#8A93A8', fontSize: 13, marginTop: 14 },
-  inkAmount: { color: '#fff', fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
-  bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 12, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4 },
-  inkRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  inkMeta: { color: '#B8C0D4', fontSize: 12 },
-  inkNote: { color: '#FFD9B8', fontSize: 13, marginTop: 10, fontWeight: '600' },
-  actions: { flexDirection: 'row', marginTop: 14, gap: 6 },
-  action: { flex: 1, alignItems: 'center', gap: 6 },
-  actionLabel: { fontSize: 12, fontWeight: '700', color: C.fg, textAlign: 'center' },
+  ink: { borderRadius: 26, padding: 18, backgroundColor: C.navy, overflow: 'hidden' },
+  blob: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: C.primary, opacity: 0.2, right: -80, top: -90 },
+  inkTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  shopTile: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  shopTileText: { color: C.primaryDark, fontSize: 17, fontWeight: '800' },
+  inkShop: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  inkSub: { color: C.navyMuted, fontSize: 12, fontWeight: '600', marginTop: 1 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontSize: 12, fontWeight: '800' },
+  inkLabel: { color: C.navyMuted, fontSize: 12.5, fontWeight: '700' },
+  inkAmount: { color: '#fff', fontSize: 34, fontWeight: '800', letterSpacing: -0.8, marginTop: 2 },
+  inkRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
+  inkMeta: { color: C.navyMuted, fontSize: 12, marginTop: 8, fontWeight: '600' },
+  inkNote: { color: '#FFEDE3', fontSize: 13, marginTop: 8, fontWeight: '600' },
+  settleBtn: { marginTop: 14, height: 50, borderRadius: 16, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  settleText: { color: '#000000', fontSize: 15, fontWeight: '800' },
+  actions: { flexDirection: 'row', marginTop: 12, gap: 8 },
+  action: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: C.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+  },
+  actionIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontSize: 12, fontWeight: '800', color: C.fg, textAlign: 'center' },
+  reviewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  reviewTitle: { fontSize: 16, fontWeight: '800', color: C.fg },
+  windowPill: { backgroundColor: C.warningSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  windowText: { fontSize: 11.5, fontWeight: '800', color: C.warningFg },
   badge: {
     position: 'absolute',
     top: -4,
@@ -176,8 +223,8 @@ const st = StyleSheet.create({
   },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   billRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: C.primary, fontWeight: '800' },
+  avatar: { width: 44, height: 44, borderRadius: 14, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.primaryDark, fontWeight: '800' },
   billName: { fontSize: 14, fontWeight: '700', color: C.fg },
   billMeta: { fontSize: 12, color: C.mutedFg, marginTop: 1 },
 });

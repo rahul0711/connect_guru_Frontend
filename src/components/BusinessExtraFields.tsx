@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BORDER = '#E5E7EB';
+const ORANGE = '#FF5B00';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BORDER = '#E4E6E7';
 
 export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
@@ -129,7 +129,7 @@ export function BusinessExtraFields({
         <TextInput
           style={styles.input}
           placeholder="www.yourbusiness.com"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor="#5E6466"
           value={value.website}
           onChangeText={t => set('website', t)}
           autoCapitalize="none"
@@ -142,7 +142,7 @@ export function BusinessExtraFields({
         <TextInput
           style={styles.input}
           placeholder="Leave empty to use your phone number"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor="#5E6466"
           value={value.whatsAppNumber}
           onChangeText={t => set('whatsAppNumber', t)}
           keyboardType="phone-pad"
@@ -169,7 +169,7 @@ export function BusinessExtraFields({
           <TextInput
             style={styles.input}
             placeholder="09:00"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#5E6466"
             value={value.openingTime}
             onChangeText={t => set('openingTime', maskTime(t))}
             keyboardType="number-pad"
@@ -181,7 +181,7 @@ export function BusinessExtraFields({
           <TextInput
             style={styles.input}
             placeholder="19:00"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#5E6466"
             value={value.closingTime}
             onChangeText={t => set('closingTime', maskTime(t))}
             keyboardType="number-pad"
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   daysRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dayChip: {
@@ -215,10 +215,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: BORDER,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   dayChipOn: { backgroundColor: ORANGE, borderColor: ORANGE },
   dayChipText: { fontSize: 12, fontWeight: '700', color: SECONDARY },
-  dayChipTextOn: { color: '#FFF' },
+  dayChipTextOn: { color: '#000000' },
   hint: { fontSize: 11, color: SECONDARY, marginTop: -8, marginBottom: 16 },
 });

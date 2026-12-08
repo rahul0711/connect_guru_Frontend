@@ -1,8 +1,8 @@
 /**
  * Small building blocks shared by the rewards screens (customer, shop owner and support).
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import qrcode from 'qrcode-generator';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
@@ -17,10 +17,11 @@ import {
 } from 'react-native';
 
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
-import { C, GRADIENT_PRIMARY } from '@/lib/brand';
+import { PressScale, Shine } from '@/components/motion';
+import { C, SHADOW } from '@/lib/brand';
 
 type IconName = keyof typeof Ionicons.glyphMap;
-export type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'muted' | 'navy';
+export type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'muted' | 'navy' | 'info';
 
 const TONES: Record<Tone, { bg: string; fg: string }> = {
   primary: { bg: C.primarySoft, fg: C.primary },
@@ -29,6 +30,7 @@ const TONES: Record<Tone, { bg: string; fg: string }> = {
   danger: { bg: C.dangerSoft, fg: C.danger },
   muted: { bg: C.muted, fg: C.mutedFg },
   navy: { bg: C.navy, fg: '#FFFFFF' },
+  info: { bg: C.infoSoft, fg: C.info },
 };
 
 export const toneColors = (t: Tone) => TONES[t];
@@ -122,7 +124,7 @@ export function ScreenHeader({
   title,
   subtitle,
   back = true,
-  fallback = '/home',
+  fallback = HOME,
   right,
 }: {
   title: string;
@@ -231,23 +233,24 @@ export function GradientButton({
 }) {
   const off = disabled || loading;
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: loading }}
-      style={({ pressed }) => [s.btnShadow, { opacity: off ? 0.55 : pressed ? 0.85 : 1 }, style]}>
-      <LinearGradient {...GRADIENT_PRIMARY} style={s.btn}>
+      style={[s.btnShadow, { opacity: off ? 0.55 : 1 }, style]}>
+      <View style={[s.btn, { backgroundColor: C.primary, overflow: 'hidden' }]}>
+        {!off && <Shine />}
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color="#000000" />
         ) : (
           <>
-            {icon && <Ionicons name={icon} size={18} color="#fff" />}
+            {icon && <Ionicons name={icon} size={18} color="#000000" />}
             <Text style={s.btnText}>{label}</Text>
           </>
         )}
-      </LinearGradient>
-    </Pressable>
+      </View>
+    </PressScale>
   );
 }
 
@@ -263,7 +266,7 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'outline' | 'navy' | 'success' | 'dangerSoft' | 'soft' | 'ghostLight';
+  variant?: 'outline' | 'navy' | 'success' | 'primary' | 'dangerSoft' | 'soft' | 'ghostLight';
   disabled?: boolean;
   loading?: boolean;
   icon?: IconName;
@@ -274,23 +277,19 @@ export function Button({
     outline: { bg: C.card, fg: C.fg, border: C.border },
     navy: { bg: C.navy, fg: '#fff', border: C.navy },
     success: { bg: C.success, fg: '#fff', border: C.success },
+    primary: { bg: C.primary, fg: C.onPrimary, border: C.primary },
     dangerSoft: { bg: C.dangerSoft, fg: C.danger, border: C.dangerSoft },
-    soft: { bg: C.primarySoft, fg: C.primary, border: C.primarySoft },
+    soft: { bg: C.primarySoft, fg: C.primaryDark, border: C.primarySoft },
     ghostLight: { bg: 'transparent', fg: '#FFFFFF', border: 'rgba(255,255,255,0.3)' },
   }[variant];
   const off = disabled || loading;
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: loading }}
-      style={({ pressed }) => [
-        s.btn,
-        compact && s.btnCompact,
-        { backgroundColor: v.bg, borderColor: v.border, borderWidth: 1.5, opacity: off ? 0.55 : pressed ? 0.8 : 1 },
-        style,
-      ]}>
+      style={[s.btn, compact && s.btnCompact, { backgroundColor: v.bg, borderColor: v.border, borderWidth: 1, opacity: off ? 0.55 : 1 }, style]}>
       {loading ? (
         <ActivityIndicator color={v.fg} />
       ) : (
@@ -301,7 +300,7 @@ export function Button({
           </Text>
         </>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -422,7 +421,7 @@ export function Keypad({ value, onChange, max = 1000000 }: { value: string; onCh
           key={k}
           onPress={() => press(k)}
           onLongPress={k === 'del' ? () => onChange('') : undefined}
-          style={({ pressed }) => [s.key, pressed && { backgroundColor: C.muted }]}
+          style={({ pressed }) => [s.key, pressed && { backgroundColor: C.border, transform: [{ scale: 0.96 }] }]}
           accessibilityRole="button"
           accessibilityLabel={k === 'del' ? 'Delete' : k}>
           {k === 'del' ? (
@@ -497,9 +496,9 @@ export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, gap: 10 },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
@@ -512,13 +511,11 @@ export const s = StyleSheet.create({
     backgroundColor: C.card,
     borderRadius: 20,
     padding: 16,
-    shadowColor: '#3B2A1A',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: C.border,
+    ...SHADOW,
   },
-  sectionLabel: { fontSize: 12, fontWeight: '800', color: C.mutedFg, letterSpacing: 1.2, textTransform: 'uppercase' },
+  sectionLabel: { fontSize: 12, fontWeight: '800', color: C.mutedFg, letterSpacing: 1, textTransform: 'uppercase' },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -533,36 +530,29 @@ export const s = StyleSheet.create({
   bannerText: { flex: 1, fontSize: 14, lineHeight: 20 },
   bubble: { alignItems: 'center', justifyContent: 'center' },
   btnShadow: {
-    borderRadius: 999,
-    shadowColor: C.primary,
-    shadowOpacity: 0.3,
+    borderRadius: 16,
+    shadowColor: C.primaryDark,
+    shadowOpacity: 0.35,
     shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 5,
   },
   btn: {
-    minHeight: 54,
-    borderRadius: 999,
+    minHeight: 52,
+    borderRadius: 16,
     paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  btnCompact: { minHeight: 44, paddingHorizontal: 16 },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  seg: { flexDirection: 'row', backgroundColor: C.muted, borderRadius: 999, padding: 4 },
-  segItem: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 999 },
-  segItemOn: {
-    backgroundColor: C.card,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  segText: { fontSize: 15, fontWeight: '700', color: C.mutedFg },
-  segTextOn: { color: C.fg },
+  btnCompact: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14 },
+  btnText: { color: '#000000', fontSize: 15, fontWeight: '800' },
+  seg: { flexDirection: 'row', backgroundColor: C.card, borderRadius: 16, padding: 4, borderWidth: 1, borderColor: C.border },
+  segItem: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 12 },
+  segItemOn: { backgroundColor: C.navy },
+  segText: { fontSize: 14, fontWeight: '800', color: C.mutedFg },
+  segTextOn: { color: '#fff' },
   chip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -578,7 +568,7 @@ export const s = StyleSheet.create({
   empty: { alignItems: 'center', justifyContent: 'center', padding: 32, paddingTop: 48 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: C.fg, marginTop: 16, textAlign: 'center' },
   emptyText: { fontSize: 14, color: C.mutedFg, marginTop: 6, textAlign: 'center', lineHeight: 20 },
-  keypad: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-  key: { width: '33.333%', height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
-  keyText: { fontSize: 26, fontWeight: '700', color: C.fg },
+  keypad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  key: { width: '32%', height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: C.muted },
+  keyText: { fontSize: 24, fontWeight: '800', color: C.fg },
 });

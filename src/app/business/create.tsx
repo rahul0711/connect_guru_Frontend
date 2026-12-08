@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -30,11 +31,12 @@ import { createBusinessListing, getMyBusiness } from '@/services/business';
 import { getPublicCategories, getUserProfile } from '@/services/user';
 import { type Category, resolveCategoryId } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 export default function CreateBusinessScreen() {
   const router = useRouter();
@@ -195,7 +197,7 @@ export default function CreateBusinessScreen() {
 
       if (res.success || res.data?.businessId) {
         Alert.alert(
-          'Business Registered 🎉',
+          'Business Registered',
           res.message || 'Business created successfully and is pending approval.',
           [{ text: 'Go to Business Dashboard', onPress: () => router.replace('/business') }]
         );
@@ -214,8 +216,8 @@ export default function CreateBusinessScreen() {
       <View style={{ flex: 1 }}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#000000" />
           </Pressable>
           <Text style={styles.headerTitle}>Register Business</Text>
           <View style={{ width: 28 }} />
@@ -230,7 +232,7 @@ export default function CreateBusinessScreen() {
             <TextInput
               style={styles.input}
               placeholder="e.g. Sharma Electricals"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={businessName}
               onChangeText={setBusinessName}
             />
@@ -254,7 +256,7 @@ export default function CreateBusinessScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="9876543210"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -266,7 +268,7 @@ export default function CreateBusinessScreen() {
                 style={styles.input}
                 autoCapitalize="none"
                 placeholder="sharma@example.com"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -280,7 +282,7 @@ export default function CreateBusinessScreen() {
             <TextInput
               style={styles.input}
               placeholder="12 MG Road"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={address}
               onChangeText={setAddress}
             />
@@ -292,7 +294,7 @@ export default function CreateBusinessScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Pune"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={city}
                 onChangeText={setCity}
               />
@@ -302,7 +304,7 @@ export default function CreateBusinessScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Maharashtra"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={state}
                 onChangeText={setState}
               />
@@ -316,7 +318,7 @@ export default function CreateBusinessScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="411001"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={pincode}
                 onChangeText={setPincode}
                 keyboardType="numeric"
@@ -327,7 +329,7 @@ export default function CreateBusinessScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="India"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
                 value={country}
                 onChangeText={setCountry}
               />
@@ -340,7 +342,7 @@ export default function CreateBusinessScreen() {
             <TextInput
               style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
               placeholder="Describe your electrical / construction services..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={description}
               onChangeText={setDescription}
               multiline
@@ -353,21 +355,21 @@ export default function CreateBusinessScreen() {
             <TextInput
               style={styles.input}
               placeholder="Service Name (e.g. Wiring)"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={serviceName}
               onChangeText={setServiceName}
             />
             <TextInput
               style={[styles.input, { marginTop: 8 }]}
               placeholder="Service Description (e.g. Home wiring)"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={serviceDesc}
               onChangeText={setServiceDesc}
             />
             <TextInput
               style={[styles.input, { marginTop: 8 }]}
               placeholder="Price in ₹ (optional, e.g. 500)"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={servicePrice}
               onChangeText={setServicePrice}
               keyboardType="numeric"
@@ -381,9 +383,9 @@ export default function CreateBusinessScreen() {
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Business Photo (Optional)</Text>
             <Pressable style={styles.photoPickerBox} onPress={handlePickImage}>
-              <Text style={styles.photoPickerIcon}>📷</Text>
+              <Ionicons name="camera-outline" size={21} color={'#000000'} />
               <Text style={styles.photoPickerText}>
-                {imageUri ? 'Photo Selected ✓' : 'Upload Business Photo'}
+                {imageUri ?'Photo Selected' :'Upload Business Photo'}
               </Text>
             </Pressable>
           </View>
@@ -391,7 +393,7 @@ export default function CreateBusinessScreen() {
           {/* Submit Button */}
           <Pressable style={styles.btnSubmit} onPress={handleSubmit} disabled={loading}>
             {loading ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color="#000000" />
             ) : (
               <Text style={styles.btnSubmitText}>Submit Business Registration</Text>
             )}
@@ -406,7 +408,7 @@ export default function CreateBusinessScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Business Category</Text>
               <Pressable onPress={() => setModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -425,7 +427,7 @@ export default function CreateBusinessScreen() {
                     <Text style={[styles.catOptionText, isSelected && styles.catOptionTextSelected]}>
                       {cat.categoryName}
                     </Text>
-                    {isSelected && <Text style={{ color: ORANGE, fontWeight: '700' }}>✓</Text>}
+                    {isSelected && <Ionicons name="checkmark" size={18} color={ORANGE_TEXT} />}
                   </Pressable>
                 );
               })}
@@ -446,7 +448,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
@@ -466,7 +468,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   pickerPill: {
     flexDirection: 'row',
@@ -477,7 +479,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   pickerPillText: { fontSize: 14, color: TEXT, fontWeight: '500' },
   pickerArrow: { fontSize: 18, color: SECONDARY },
@@ -490,7 +492,7 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     flexDirection: 'row',
     gap: 8,
   },
@@ -504,15 +506,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 12,
   },
-  btnSubmitText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  btnSubmitText: { color: '#000000', fontSize: 16, fontWeight: '700' },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modalContent: { backgroundColor: BG, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   modalTitle: { fontSize: 16, fontWeight: '700', color: TEXT },
   modalClose: { fontSize: 20, color: SECONDARY, padding: 4 },
-  catOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  catOptionSelected: { backgroundColor: '#FFF7ED' },
+  catOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F5F6F6' },
+  catOptionSelected: { backgroundColor: '#FFEDE3' },
   catOptionText: { fontSize: 15, color: TEXT, fontWeight: '500' },
-  catOptionTextSelected: { color: ORANGE, fontWeight: '700' },
+  catOptionTextSelected: { color: ORANGE_TEXT, fontWeight: '700' },
 });

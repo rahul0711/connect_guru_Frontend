@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -39,13 +40,14 @@ import {
 import { getPublicCategories } from '@/services/user';
 import { type Category, resolveCategoryId } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const GREEN = '#16A34A';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const GREEN = '#166534';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 export default function MyBusinessProfileScreen() {
   const router = useRouter();
@@ -266,7 +268,7 @@ export default function MyBusinessProfileScreen() {
       const res = await updateMyBusiness(formData);
 
       if (res.success || res.message) {
-        Alert.alert('Success 🎉', res.message || 'Business profile updated successfully.');
+        Alert.alert('Success', res.message || 'Business profile updated successfully.');
         setIsEditing(false);
         await loadData();
       } else {
@@ -302,8 +304,8 @@ export default function MyBusinessProfileScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header ── */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>
           {business ? (isEditing ? 'Edit Business' : 'My Business Profile') : 'Business Profile'}
@@ -326,10 +328,10 @@ export default function MyBusinessProfileScreen() {
 
       {!business ? (
         <ScrollView contentContainerStyle={styles.emptyContainer} showsVerticalScrollIndicator={false}>
-          <Text style={styles.emptyIcon}>🏢</Text>
+          <Ionicons name="business-outline" size={32} color={'#000000'} />
           <Text style={styles.emptyTitle}>No Business Profile Found</Text>
           <Text style={styles.emptySub}>
-            You haven't registered a business profile under this account yet. Create a listing to get leads and respond to customers.
+            You haven't registered a business profile under this account yet. Create a listing to reach customers and reward them with points.
           </Text>
           <Pressable
             style={styles.btnCreateBiz}
@@ -363,7 +365,7 @@ export default function MyBusinessProfileScreen() {
                         <Pressable
                           style={styles.removeImageBtn}
                           onPress={() => handleRemoveExistingImage(img.businessImageId)}>
-                          <Text style={styles.removeImageText}>✕</Text>
+                          <Ionicons name="close" size={14} color={'#FFF'} />
                         </Pressable>
                       )}
                     </View>
@@ -378,7 +380,7 @@ export default function MyBusinessProfileScreen() {
                         <Pressable
                           style={styles.removeImageBtn}
                           onPress={() => handleRemoveNewImage(uri)}>
-                          <Text style={styles.removeImageText}>✕</Text>
+                          <Ionicons name="close" size={14} color={'#FFF'} />
                         </Pressable>
                       )}
                     </View>
@@ -392,7 +394,7 @@ export default function MyBusinessProfileScreen() {
                 </ScrollView>
               ) : (
                 <View style={styles.noImagesBox}>
-                  <Text style={styles.noImagesIcon}>📷</Text>
+                  <Ionicons name="camera-outline" size={32} color={'#000000'} />
                   <Text style={styles.noImagesText}>No photos uploaded yet.</Text>
                   {isEditing && (
                     <Pressable style={styles.btnUploadInitial} onPress={handlePickImage}>
@@ -424,7 +426,7 @@ export default function MyBusinessProfileScreen() {
                       styles.statusPillText,
                       business.status === 'Approved' ? styles.statusApprovedText : styles.statusPendingText,
                     ]}>
-                    {business.status === 'Approved' ? '✓ Approved' : `⏱ ${business.status}`}
+                    {business.status === 'Approved' ?'Approved' :`${business.status}`}
                   </Text>
                 </View>
               </View>
@@ -432,19 +434,19 @@ export default function MyBusinessProfileScreen() {
               <View style={styles.divider} />
 
               <View style={styles.infoRow}>
-                <Text style={styles.infoIcon}>📍</Text>
+                <Ionicons name="location-outline" size={15} color={'#000000'} />
                 <Text style={styles.infoText}>
                   {[business.address, business.city, business.state].filter(Boolean).join(', ')}{business.pincode ? ` - ${business.pincode}` : ''}
                 </Text>
               </View>
 
               <View style={styles.infoRow}>
-                <Text style={styles.infoIcon}>📞</Text>
+                <Ionicons name="call-outline" size={15} color={'#000000'} />
                 <Text style={styles.infoText}>{business.phoneNumber || 'Not provided'}</Text>
               </View>
 
               <View style={styles.infoRow}>
-                <Text style={styles.infoIcon}>✉️</Text>
+                <Ionicons name="mail-outline" size={15} color={'#000000'} />
                 <Text style={styles.infoText}>{business.email || 'Not provided'}</Text>
               </View>
             </View>
@@ -565,7 +567,7 @@ export default function MyBusinessProfileScreen() {
                     <Pressable
                       style={styles.btnDeleteService}
                       onPress={() => handleRemoveService(idx)}>
-                      <Text style={styles.btnDeleteServiceText}>✕</Text>
+                      <Ionicons name="close" size={17} color={'#C81E1E'} />
                     </Pressable>
                   )}
                 </View>
@@ -578,14 +580,14 @@ export default function MyBusinessProfileScreen() {
                     value={newServiceName}
                     onChangeText={setNewServiceName}
                     placeholder="Add a new service name..."
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor="#5E6466"
                   />
                   <TextInput
                     style={[styles.addServiceInput, { flex: 0, width: 80 }]}
                     value={newServicePrice}
                     onChangeText={setNewServicePrice}
                     placeholder="₹ Price"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor="#5E6466"
                     keyboardType="numeric"
                   />
                   <Pressable style={styles.btnAddService} onPress={handleAddService}>
@@ -601,13 +603,13 @@ export default function MyBusinessProfileScreen() {
               ) : (
                 <View style={{ marginBottom: 12 }}>
                   <Text style={styles.serviceItemDesc}>
-                    🌐 {extras.website || 'No website added'}
+                     {extras.website || 'No website added'}
                   </Text>
                   <Text style={styles.serviceItemDesc}>
-                    💬 WhatsApp: {extras.whatsAppNumber || phoneNumber || 'Not added'}
+                     WhatsApp: {extras.whatsAppNumber || phoneNumber || 'Not added'}
                   </Text>
                   <Text style={styles.serviceItemDesc}>
-                    🕒 {formatBusinessHours(extras.workingDays.join(','), extras.openingTime, extras.closingTime) || 'Hours not set'}
+                     {formatBusinessHours(extras.workingDays.join(','), extras.openingTime, extras.closingTime) || 'Hours not set'}
                   </Text>
                 </View>
               )}
@@ -619,7 +621,7 @@ export default function MyBusinessProfileScreen() {
                   onPress={handleSaveUpdate}
                   disabled={saving}>
                   {saving ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color="#000000" />
                   ) : (
                     <Text style={styles.btnSaveText}>Save Changes</Text>
                   )}
@@ -637,7 +639,7 @@ export default function MyBusinessProfileScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Category</Text>
               <Pressable onPress={() => setCategoryModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={19} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -656,7 +658,7 @@ export default function MyBusinessProfileScreen() {
                     <Text style={[styles.catOptionText, isSelected && styles.catOptionTextSelected]}>
                       {cat.categoryName}
                     </Text>
-                    {isSelected && <Text style={styles.catOptionCheck}>✓</Text>}
+                    {isSelected && <Ionicons name="checkmark" size={18} color={ORANGE_TEXT} />}
                   </Pressable>
                 );
               })}
@@ -688,7 +690,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
   },
-  editToggleText: { fontSize: 13, color: ORANGE, fontWeight: '800' },
+  editToggleText: { fontSize: 13, color: ORANGE_TEXT, fontWeight: '800' },
 
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 12, fontSize: 14, color: SECONDARY, fontWeight: '600' },
@@ -709,7 +711,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   imageThumb: { width: '100%', height: '100%' },
   removeImageBtn: {
@@ -733,7 +735,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
-  newBadgeText: { color: '#FFF', fontSize: 9, fontWeight: '800' },
+  newBadgeText: { color: '#000000', fontSize: 9, fontWeight: '800' },
   addImageBtn: {
     width: 100,
     height: 90,
@@ -745,14 +747,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ORANGE + '08',
   },
-  addImageIcon: { fontSize: 24, color: ORANGE, fontWeight: '600' },
-  addImageText: { fontSize: 11, color: ORANGE, fontWeight: '700', marginTop: 2 },
+  addImageIcon: { fontSize: 24, color: ORANGE_TEXT, fontWeight: '600' },
+  addImageText: { fontSize: 11, color: ORANGE_TEXT, fontWeight: '700', marginTop: 2 },
 
   noImagesBox: { padding: 20, alignItems: 'center' },
   noImagesIcon: { fontSize: 32, marginBottom: 4 },
   noImagesText: { fontSize: 13, color: SECONDARY },
   btnUploadInitial: { marginTop: 8, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: ORANGE + '15', borderRadius: 8 },
-  btnUploadInitialText: { color: ORANGE, fontSize: 12, fontWeight: '700' },
+  btnUploadInitialText: { color: ORANGE_TEXT, fontSize: 12, fontWeight: '700' },
 
   /* ── Status Card ── */
   statusCard: {
@@ -765,13 +767,13 @@ const styles = StyleSheet.create({
   },
   statusHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   bizNameTitle: { fontSize: 18, fontWeight: '800', color: TEXT },
-  bizCategorySub: { fontSize: 13, color: ORANGE, fontWeight: '600', marginTop: 2 },
+  bizCategorySub: { fontSize: 13, color: ORANGE_TEXT, fontWeight: '600', marginTop: 2 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   statusApproved: { backgroundColor: '#DCFCE7' },
   statusPending: { backgroundColor: '#FEF3C7' },
   statusPillText: { fontSize: 11, fontWeight: '800' },
   statusApprovedText: { color: GREEN },
-  statusPendingText: { color: '#D97706' },
+  statusPendingText: { color: '#B45309' },
 
   divider: { height: 1, backgroundColor: BORDER, marginVertical: 12 },
 
@@ -798,9 +800,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
-  inputDisabled: { backgroundColor: '#F3F4F6', color: '#4B5563' },
+  inputDisabled: { backgroundColor: '#F5F6F6', color: '#5E6466' },
   inputMultiline: { height: 75, textAlignVertical: 'top' },
   rowInputs: { flexDirection: 'row', gap: 10 },
 
@@ -810,7 +812,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -825,12 +827,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   serviceItemName: { fontSize: 14, color: TEXT, fontWeight: '600' },
   serviceItemDesc: { fontSize: 12, color: SECONDARY, marginTop: 2 },
   btnDeleteService: { padding: 4 },
-  btnDeleteServiceText: { color: '#EF4444', fontSize: 16, fontWeight: '700' },
+  btnDeleteServiceText: { color: '#C81E1E', fontSize: 16, fontWeight: '700' },
 
   addServiceBox: { flexDirection: 'row', gap: 8, marginTop: 10 },
   addServiceInput: {
@@ -841,7 +843,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 13,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   btnAddService: {
     backgroundColor: ORANGE,
@@ -850,7 +852,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  btnAddServiceText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  btnAddServiceText: { color: '#000000', fontSize: 13, fontWeight: '700' },
 
   btnSave: {
     backgroundColor: ORANGE,
@@ -859,7 +861,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 22,
   },
-  btnSaveText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  btnSaveText: { color: '#000000', fontSize: 15, fontWeight: '800' },
 
   /* ── Empty State ── */
   emptyContainer: { padding: 32, alignItems: 'center', justifyContent: 'center' },
@@ -872,7 +874,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 24,
   },
-  btnCreateBizText: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+  btnCreateBizText: { color: '#000000', fontSize: 14, fontWeight: '800' },
 
   /* ── Modal ── */
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 },
@@ -887,10 +889,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   catOptionSelected: { backgroundColor: ORANGE + '10', borderRadius: 8 },
   catOptionText: { fontSize: 14, color: TEXT },
-  catOptionTextSelected: { color: ORANGE, fontWeight: '700' },
-  catOptionCheck: { color: ORANGE, fontWeight: '800' },
+  catOptionTextSelected: { color: ORANGE_TEXT, fontWeight: '700' },
+  catOptionCheck: { color: ORANGE_TEXT, fontWeight: '800' },
 });

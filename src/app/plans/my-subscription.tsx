@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -21,14 +22,15 @@ import {
   type MyPaymentItem,
 } from '@/services/subscriptions';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
-const GREEN = '#16A34A';
-const RED = '#DC2626';
+const BORDER = '#E4E6E7';
+const GREEN = '#166534';
+const RED = '#C81E1E';
 
 type TabType = 'overview' | 'history' | 'payments';
 
@@ -103,8 +105,8 @@ export default function MySubscriptionScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header ── */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>My Subscription & Billing</Text>
         <View style={{ width: 32 }} />
@@ -188,7 +190,7 @@ export default function MySubscriptionScreen() {
                           : ''}
                       </Text>
                     </View>
-                    <Text style={styles.planCrown}>👑</Text>
+                    <Ionicons name="crown-outline" size={32} color={'#000000'} />
                   </View>
 
                   <View style={styles.divider} />
@@ -207,7 +209,7 @@ export default function MySubscriptionScreen() {
 
                   {daysRemaining !== null && (
                     <View style={styles.remainingBox}>
-                      <Text style={styles.remainingIcon}>⏳</Text>
+                      <Ionicons name="hourglass-outline" size={17} color={'#000000'} />
                       <Text style={styles.remainingText}>
                         {daysRemaining > 0
                           ? `${daysRemaining} days remaining in current billing cycle`
@@ -220,15 +222,15 @@ export default function MySubscriptionScreen() {
                   <Pressable
                     style={styles.btnUpgrade}
                     onPress={() => router.push('/plans')}>
-                    <Text style={styles.btnUpgradeText}>⚡ Change / Upgrade Plan</Text>
+                    <Text style={styles.btnUpgradeText}>Change / Upgrade Plan</Text>
                   </Pressable>
                 </View>
               ) : (
                 <View style={styles.emptyCard}>
-                  <Text style={styles.emptyIcon}>📦</Text>
+                  <Ionicons name="cube-outline" size={32} color={'#000000'} />
                   <Text style={styles.emptyTitle}>No Active Subscription</Text>
                   <Text style={styles.emptySub}>
-                    Upgrade your business account with a subscription plan to unlock more leads and premium features.
+                    Upgrade your business account with a subscription plan to unlock more visibility and premium features.
                   </Text>
                   <Pressable
                     style={styles.btnExplore}
@@ -355,7 +357,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   tabTextActive: {
-    color: ORANGE,
+    color: ORANGE_TEXT,
     fontWeight: '700',
   },
 
@@ -389,11 +391,11 @@ const styles = StyleSheet.create({
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   statusActive: { backgroundColor: '#DCFCE7' },
   statusPending: { backgroundColor: '#FEF3C7' },
-  statusInactive: { backgroundColor: '#F3F4F6' },
+  statusInactive: { backgroundColor: '#F5F6F6' },
   statusFailed: { backgroundColor: '#FEE2E2' },
   statusPillText: { fontSize: 11, fontWeight: '800' },
   statusTextActive: { color: GREEN },
-  statusTextPending: { color: '#D97706' },
+  statusTextPending: { color: '#B45309' },
 
   statusPillSmall: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   statusPillSmallText: { fontSize: 10, fontWeight: '700' },
@@ -408,14 +410,14 @@ const styles = StyleSheet.create({
   remainingBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF6FF',
+    backgroundColor: '#F5F6F6',
     padding: 12,
     borderRadius: 12,
     marginBottom: 18,
     gap: 8,
   },
   remainingIcon: { fontSize: 16 },
-  remainingText: { fontSize: 12, color: '#1D4ED8', fontWeight: '600', flex: 1 },
+  remainingText: { fontSize: 12, color: '#000000', fontWeight: '600', flex: 1 },
 
   btnUpgrade: {
     backgroundColor: ORANGE,
@@ -423,7 +425,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  btnUpgradeText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  btnUpgradeText: { color: '#000000', fontSize: 15, fontWeight: '800' },
 
   /* Empty Card */
   emptyCard: {
@@ -443,7 +445,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 24,
   },
-  btnExploreText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  btnExploreText: { color: '#000000', fontSize: 14, fontWeight: '800' },
 
   /* History & Payments List */
   historyCard: {
@@ -479,7 +481,7 @@ const styles = StyleSheet.create({
     borderTopColor: BORDER,
   },
   paymentIdText: { fontSize: 11, color: SECONDARY },
-  paymentRzpText: { fontSize: 11, color: '#0284C7', fontWeight: '600' },
+  paymentRzpText: { fontSize: 11, color: '#000000', fontWeight: '600' },
 
   emptyList: { padding: 40, alignItems: 'center' },
   emptyListText: { color: SECONDARY, fontSize: 13 },

@@ -2,7 +2,8 @@
  * Get rewards — after scanning: shows the shop, takes the bill amount and creates the claim.
  * When the shop can't give rewards right now (`canEarn = false`) it shows the "paused" screen.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -21,6 +22,8 @@ import {
   ScreenHeader,
   s as ui,
 } from '@/components/loyalty/ui';
+import { Lottie } from '@/components/Lottie';
+import { FadeIn, SlideToConfirm } from '@/components/motion';
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
 import { C, formatPoints, initials } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
@@ -118,22 +121,26 @@ export default function EarnScreen() {
     <SafeAreaView style={ui.safe} edges={['top', 'bottom']}>
       <ScreenHeader title="Get rewards" />
       <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
-        <ShopCard preview={preview} active subtitle={`earn ${pct}% back`} />
+        <FadeIn>
+          <ShopCard preview={preview} active subtitle={`earn ${pct}% back`} />
+        </FadeIn>
 
         <Text style={st.label}>Enter your bill amount</Text>
         <Text style={[st.amount, !amount && { color: C.border }]} accessibilityLiveRegion="polite">
           ₹{amount ? Number(amount).toLocaleString('en-IN') : '0'}
         </Text>
-        <View style={{ alignItems: 'center', marginTop: 6 }}>
+        <View style={{ alignItems: 'center', marginTop: 8 }}>
           {belowMin ? (
             <Pill tone="danger" icon="alert-circle-outline" label={`Minimum bill is ${formatRupees(preview.minBillAmount)}`} />
           ) : (
-            <Pill tone="primary" icon="sparkles" label={`You'll earn ${formatPoints(points)} points`} />
+            <View style={st.earnPill}>
+              <View style={st.earnDot}>
+                <Ionicons name="sparkles" size={13} color="#000000" />
+              </View>
+              <Text style={st.earnText}>You'll earn {formatPoints(points)} points</Text>
+            </View>
           )}
         </View>
-        <Text style={st.note}>
-          Enter the actual bill · the shop can check it within {preview.lockHours} hours
-        </Text>
 
         {showBillNo ? (
           <TextInput
@@ -146,21 +153,23 @@ export default function EarnScreen() {
           />
         ) : (
           <Pressable onPress={() => setShowBillNo(true)} style={st.addBill} hitSlop={6}>
-            <Ionicons name="add-circle-outline" size={18} color={C.primary} />
+            <Ionicons name="add-circle-outline" size={18} color={C.primaryDark} />
             <Text style={st.addBillText}>Add bill number (optional)</Text>
           </Pressable>
         )}
-
-        <Keypad value={amount} onChange={setAmount} />
       </ScrollView>
-      <View style={st.footer}>
-        <GradientButton
-          label="Get rewards"
-          icon="gift-outline"
-          onPress={submit}
-          loading={submitting}
-          disabled={bill <= 0 || belowMin || points < 1}
-        />
+
+      <View style={st.sheet}>
+        <Text style={st.note}>Enter the exact bill. The shop can check it within {preview.lockHours} hours.</Text>
+        <Keypad value={amount} onChange={setAmount} />
+        <View style={{ marginTop: 12 }}>
+          <SlideToConfirm
+            label={points > 0 ? `Slide to get ${formatPoints(points)} points` : 'Enter your bill amount'}
+            onConfirm={submit}
+            loading={submitting}
+            disabled={bill <= 0 || belowMin || points < 1}
+          />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -201,7 +210,13 @@ function Paused({ preview, onScanAgain }: { preview: QrPreview; onScanAgain: () 
       <ScrollView contentContainerStyle={st.content}>
         <ShopCard preview={preview} active={false} />
         <View style={st.pausedIcon}>
-          <Ionicons name="pause" size={34} color={C.danger} />
+          <Lottie name="pulse" size={200} style={st.pulse} />
+          <View style={st.pausedInner}>
+            <Ionicons name="storefront-outline" size={30} color={C.fg} />
+          </View>
+          <View style={st.pausedBadge}>
+            <Ionicons name="pause" size={14} color="#FFFFFF" />
+          </View>
         </View>
         <Text style={st.pausedTitle}>Rewards paused here</Text>
         <Text style={st.pausedText}>{preview.message}</Text>
@@ -214,7 +229,7 @@ function Paused({ preview, onScanAgain }: { preview: QrPreview; onScanAgain: () 
       </ScrollView>
       <View style={st.footer}>
         <GradientButton label="Scan another QR" icon="scan-outline" onPress={onScanAgain} />
-        <Button label="Back to home" onPress={() => router.dismissTo('/home')} style={{ marginTop: 10 }} />
+        <Button label="Back to home" onPress={() => router.dismissTo(HOME)} style={{ marginTop: 10 }} />
       </View>
     </SafeAreaView>
   );
@@ -225,14 +240,30 @@ const st = StyleSheet.create({
   shop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   shopImg: { width: 52, height: 52, borderRadius: 16, backgroundColor: C.muted },
   shopInitials: { backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  shopInitialsText: { color: C.primary, fontWeight: '800', fontSize: 18 },
+  shopInitialsText: { color: C.primaryDark, fontWeight: '800', fontSize: 18 },
   shopName: { fontSize: 17, fontWeight: '800', color: C.fg },
   shopMeta: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
-  label: { textAlign: 'center', color: C.mutedFg, fontSize: 15, marginTop: 24, fontWeight: '600' },
-  amount: { textAlign: 'center', fontSize: 48, fontWeight: '800', color: C.fg, letterSpacing: -1, marginTop: 4 },
-  note: { textAlign: 'center', color: C.mutedFg, fontSize: 13, marginTop: 10 },
-  addBill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: 12 },
-  addBillText: { color: C.primary, fontWeight: '700', fontSize: 14 },
+  label: { textAlign: 'center', color: C.mutedFg, fontSize: 14, marginTop: 26, fontWeight: '700' },
+  amount: { textAlign: 'center', fontSize: 48, fontWeight: '800', color: C.fg, letterSpacing: -1.2, marginTop: 4 },
+  earnPill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.navy, borderRadius: 999, paddingLeft: 6, paddingRight: 16, paddingVertical: 6 },
+  earnDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  earnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  note: { textAlign: 'center', color: C.mutedFg, fontSize: 12, fontWeight: '600', marginBottom: 12 },
+  sheet: {
+    backgroundColor: C.card,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    shadowColor: '#000000',
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -10 },
+    elevation: 12,
+  },
+  addBill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: 14 },
+  addBillText: { color: C.primaryDark, fontWeight: '700', fontSize: 14 },
   input: {
     backgroundColor: C.card,
     borderRadius: 16,
@@ -245,10 +276,25 @@ const st = StyleSheet.create({
     marginVertical: 12,
   },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
+  pulse: { position: 'absolute', left: -48, top: -48 },
+  pausedInner: { width: 70, height: 70, borderRadius: 35, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  pausedBadge: {
+    position: 'absolute',
+    right: 6,
+    bottom: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: C.danger,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pausedIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 104,
+    height: 104,
+    borderRadius: 52,
     backgroundColor: C.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center',

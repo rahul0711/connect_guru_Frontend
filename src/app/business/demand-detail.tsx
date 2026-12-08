@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -19,13 +20,14 @@ import { getBusinessDemandDetail, respondToDemand } from '@/services/business';
 import { getMySubscription } from '@/services/subscriptions';
 import { type Demand } from '@/services/user';
 
-const ORANGE = '#E85D04';
-const GREEN = '#16A34A';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const GREEN = '#166534';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 export default function BusinessDemandDetailScreen() {
   const router = useRouter();
@@ -74,7 +76,7 @@ export default function BusinessDemandDetailScreen() {
         'Details Locked',
         'You are on the Free tier. Upgrade to Pro to see the customer’s full requirements, exact location, and contact notes before responding.',
         [
-          { text: 'Upgrade to Pro 👑', onPress: () => router.push('/plans') },
+          { text:'Upgrade to Pro', onPress: () =>router.push('/plans') },
           {
             text: 'Respond Anyway',
             onPress: () => {
@@ -102,7 +104,7 @@ export default function BusinessDemandDetailScreen() {
       const res = await respondToDemand(did, responseMessage.trim());
 
       if (res.success || res.data?.responseId) {
-        Alert.alert('Quote Submitted 🎉', res.message || 'Your response was submitted to the customer.');
+        Alert.alert('Quote Submitted', res.message || 'Your response was submitted to the customer.');
         setRespondModalVisible(false);
       } else {
         Alert.alert('Error', res.message || 'Could not submit response.');
@@ -130,8 +132,8 @@ export default function BusinessDemandDetailScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#000000" />
           </Pressable>
           <Text style={styles.headerTitle}>Demand Detail</Text>
           <View style={{ width: 32 }} />
@@ -157,8 +159,8 @@ export default function BusinessDemandDetailScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Customer Requirement</Text>
         <View style={{ width: 32 }} />
@@ -182,7 +184,7 @@ export default function BusinessDemandDetailScreen() {
           <View style={styles.cardHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.demandTitle}>{demand.title}</Text>
-              <Text style={styles.demandMeta}>📅 Posted: {dateStr}</Text>
+              <Text style={styles.demandMeta}>Posted: {dateStr}</Text>
             </View>
             <View style={styles.categoryBadge}>
               <Text style={styles.categoryBadgeText}>{categoryName}</Text>
@@ -195,14 +197,14 @@ export default function BusinessDemandDetailScreen() {
           {isLocked ? (
             <View style={styles.lockedContainer}>
               <View style={styles.lockedIconBox}>
-                <Text style={styles.lockedIcon}>🔒</Text>
+                <Ionicons name="lock-closed-outline" size={23} color={'#000000'} />
               </View>
               <Text style={styles.lockedTitle}>Customer Details Locked</Text>
               <Text style={styles.lockedDesc}>
-                Full description, exact street address, city, and location coordinates are available to <Text style={{ fontWeight: '700', color: ORANGE }}>Pro Subscribers</Text>.
+                Full description, exact street address, city, and location coordinates are available to <Text style={{ fontWeight: '700', color: ORANGE_TEXT }}>Pro Subscribers</Text>.
               </Text>
               <Pressable style={styles.btnUpgradePro} onPress={() => router.push('/plans')}>
-                <Text style={styles.btnUpgradeProText}>👑 Upgrade to Pro to Unlock</Text>
+                <Text style={styles.btnUpgradeProText}>Upgrade to Pro to Unlock</Text>
               </Pressable>
             </View>
           ) : (
@@ -214,7 +216,7 @@ export default function BusinessDemandDetailScreen() {
 
               <Text style={styles.sectionHeading}>Location Details</Text>
               <View style={styles.locationRow}>
-                <Text style={styles.locationIcon}>📍</Text>
+                <Ionicons name="location-outline" size={17} color={'#000000'} />
                 <Text style={styles.locationText}>
                   {[demand.address, demand.city, demand.state].filter(Boolean).join(', ') || 'Location not shared'}{demand.pincode ? ` - ${demand.pincode}` : ''}
                 </Text>
@@ -228,7 +230,7 @@ export default function BusinessDemandDetailScreen() {
           style={({ pressed }) => [styles.btnRespondAction, pressed && { opacity: 0.88 }]}
           onPress={handleOpenRespond}>
           <Text style={styles.btnRespondActionText}>
-            {isLocked ? '💬 Respond to Requirement' : '💬 Send Quote & Message'}
+            {isLocked ?'Respond to Requirement' :'Send Quote & Message'}
           </Text>
         </Pressable>
       </ScrollView>
@@ -240,7 +242,7 @@ export default function BusinessDemandDetailScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Send Quote to Customer</Text>
               <Pressable onPress={() => setRespondModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -253,7 +255,7 @@ export default function BusinessDemandDetailScreen() {
             <TextInput
               style={styles.responseInput}
               placeholder="Explain how you can help, availability, and pricing estimate..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={responseMessage}
               onChangeText={setResponseMessage}
               multiline
@@ -265,7 +267,7 @@ export default function BusinessDemandDetailScreen() {
               onPress={handleSubmitResponse}
               disabled={submitting}>
               {submitting ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color="#000000" />
               ) : (
                 <Text style={styles.btnSubmitText}>Submit Quote</Text>
               )}
@@ -312,7 +314,7 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   demandTitle: { fontSize: 18, fontWeight: '800', color: TEXT, letterSpacing: -0.3 },
   demandMeta: { fontSize: 12, color: SECONDARY, marginTop: 4 },
-  categoryBadge: { backgroundColor: '#F3F4F6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  categoryBadge: { backgroundColor: '#F5F6F6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   categoryBadgeText: { fontSize: 11, fontWeight: '700', color: SECONDARY },
 
   divider: { height: 1, backgroundColor: BORDER, marginVertical: 16 },
@@ -325,19 +327,19 @@ const styles = StyleSheet.create({
 
   /* Locked State */
   lockedContainer: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderRadius: 16,
     padding: 18,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     marginVertical: 6,
   },
   lockedIconBox: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFEDD5',
+    backgroundColor: '#FFEDE3',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
   },
-  btnUpgradeProText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  btnUpgradeProText: { color: '#000000', fontSize: 13, fontWeight: '800' },
 
   btnRespondAction: {
     backgroundColor: ORANGE,
@@ -375,11 +377,11 @@ const styles = StyleSheet.create({
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   modalTitle: { fontSize: 16, fontWeight: '700', color: TEXT },
   modalClose: { fontSize: 20, color: SECONDARY, padding: 4 },
-  demandSummaryBox: { backgroundColor: '#F9FAFB', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: BORDER },
+  demandSummaryBox: { backgroundColor: '#F5F6F6', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: BORDER },
   summaryTitle: { fontSize: 14, fontWeight: '700', color: TEXT },
   summarySub: { fontSize: 12, color: SECONDARY, marginTop: 2 },
   responseLabel: { fontSize: 13, fontWeight: '600', color: TEXT, marginBottom: 8 },
-  responseInput: { borderWidth: 1, borderColor: BORDER, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: TEXT, backgroundColor: '#FAFAFA', height: 100, textAlignVertical: 'top' },
+  responseInput: { borderWidth: 1, borderColor: BORDER, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: TEXT, backgroundColor: '#F5F6F6', height: 100, textAlignVertical: 'top' },
   btnSubmit: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 18 },
-  btnSubmitText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
+  btnSubmitText: { color: '#000000', fontSize: 15, fontWeight: '700' },
 });

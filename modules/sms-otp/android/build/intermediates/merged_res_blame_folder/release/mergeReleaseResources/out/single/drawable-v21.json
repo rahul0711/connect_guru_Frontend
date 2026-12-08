@@ -1,0 +1,6 @@
+[
+    {
+        "merged": "expo.modules.smsotp.sms-otp-release-17:/drawable-v21/notification_action_background.xml",
+        "source": "expo.modules.smsotp.sms-otp-core-1.17.0-11:/drawable-v21/notification_action_background.xml"
+    }
+]

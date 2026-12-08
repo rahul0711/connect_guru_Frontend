@@ -197,7 +197,7 @@ export default function CustomerScreen() {
                   <ListCard
                     key={r.reviewId}
                     leading={<Avatar icon="star" size={40} />}
-                    title={`${'★'.repeat(Math.round(r.rating))}${'☆'.repeat(5 - Math.round(r.rating))} · ${r.businessName ?? ''}`}
+                    title={`${''.repeat(Math.round(r.rating))}${''.repeat(5 - Math.round(r.rating))} · ${r.businessName ??''}`}
                     subtitle={r.comment}
                     meta={day(r.createdAt)}
                   />

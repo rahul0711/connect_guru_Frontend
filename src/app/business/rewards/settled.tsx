@@ -1,7 +1,7 @@
 /**
  * Payment done — shown after a dues settlement is verified.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Lottie } from '@/components/Lottie';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,9 +26,7 @@ export default function SettledScreen() {
         <LoadGate state={settlements} what="Payments" />
       ) : (
         <View style={st.body}>
-          <View style={st.check}>
-            <Ionicons name="checkmark" size={46} color="#fff" />
-          </View>
+          <Lottie name="successCheckLight" size={120} style={{ alignSelf: 'center' }} />
           <Text style={st.title}>Dues settled</Text>
           <Text style={st.sub}>
             {formatRupees(s.amount)} paid{a ? ` · ${a.businessName} is ${a.loyaltyStatus}` : ''}

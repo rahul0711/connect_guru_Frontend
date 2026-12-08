@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { IS_VENDOR_APP } from '@/lib/app-variant';
 import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,17 +22,18 @@ import { registerUser, type RegisterPayload } from '@/services/auth';
 type Role = 'User' | 'Business';
 type Gender = 'Male' | 'Female' | 'Other';
 
-const ORANGE = '#E85D04';
-const BORDER = '#e5e7eb';
-const PLACEHOLDER = '#9ca3af';
-const TEXT = '#111827';
-const SECONDARY = '#6b7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const BORDER = '#E4E6E7';
+const PLACEHOLDER = '#5E6466';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 
 export default function RegisterScreen() {
   const router = useRouter();
 
   // ── Role toggle ───────────────────────────────────────
-  const [role, setRole] = useState<Role>('User');
+  const [role] = useState<Role>(IS_VENDOR_APP ? 'Business' : 'User');
 
   // ── Form state ────────────────────────────────────────
   const [fullName, setFullName] = useState('');
@@ -82,7 +84,7 @@ export default function RegisterScreen() {
     try {
       setLoading(true);
       const res = await registerUser(payload);
-      Alert.alert('Success 🎉', res.message ?? 'Account created successfully!', [
+      Alert.alert('Success', res.message ??'Account created successfully!', [
         { text: 'Go to Login', onPress: () => router.replace('/login') },
       ]);
     } catch (err: any) {
@@ -102,30 +104,14 @@ export default function RegisterScreen() {
 
           {/* ── Back ── */}
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#111827" />
+            <Ionicons name="arrow-back" size={22} color="#000000" />
           </Pressable>
 
           {/* ── Header ── */}
           <Text style={styles.title}>Create Your Account</Text>
-          <Text style={styles.subtitle}>Join Connect Guru</Text>
+          <Text style={styles.subtitle}>{IS_VENDOR_APP ? 'Register your shop on Connect Guru' : 'Join Connect Guru'}</Text>
 
-          {/* ── Role Toggle ── */}
-          <View style={styles.roleToggle}>
-            <Pressable
-              style={[styles.roleBtn, role === 'User' && styles.roleBtnActive]}
-              onPress={() => setRole('User')}>
-              <Text style={[styles.roleBtnText, role === 'User' && styles.roleBtnTextActive]}>
-                👤 User
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.roleBtn, role === 'Business' && styles.roleBtnActive]}
-              onPress={() => setRole('Business')}>
-              <Text style={[styles.roleBtnText, role === 'Business' && styles.roleBtnTextActive]}>
-                🏢 Business
-              </Text>
-            </Pressable>
-          </View>
+          {/* Role comes from the app: the Vendor app registers shops, the Customer app registers customers. */}
 
           {/* ── Form Fields ── */}
           <View style={styles.form}>
@@ -142,7 +128,7 @@ export default function RegisterScreen() {
                   onChangeText={setFullName}
                   autoCapitalize="words"
                 />
-                <Text style={styles.icon}>👤</Text>
+                <Ionicons name="person-outline" size={17} color={'#000000'} />
               </View>
             </View>
 
@@ -159,7 +145,7 @@ export default function RegisterScreen() {
                   keyboardType="phone-pad"
                   maxLength={10}
                 />
-                <Text style={styles.icon}>📞</Text>
+                <Ionicons name="call-outline" size={17} color={'#000000'} />
               </View>
             </View>
 
@@ -177,7 +163,7 @@ export default function RegisterScreen() {
                   autoCapitalize="none"
                 />
                 <Pressable onPress={() => setShowPassword((v) => !v)}>
-                  <Text style={styles.icon}>{showPassword ? '🙈' : '👁️'}</Text>
+                  <Text style={styles.icon}>{showPassword ?'' :''}</Text>
                 </Pressable>
               </View>
             </View>
@@ -189,7 +175,7 @@ export default function RegisterScreen() {
                 <Text style={[styles.input, !dateOfBirth && { color: PLACEHOLDER }]}>
                   {dateOfBirth || 'Select your date of birth'}
                 </Text>
-                <Text style={styles.icon}>📅</Text>
+                <Ionicons name="calendar-outline" size={17} color={'#000000'} />
               </Pressable>
               <DatePickerModal
                 visible={showDobPicker}
@@ -232,7 +218,7 @@ export default function RegisterScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
-                <Text style={styles.icon}>✉️</Text>
+                <Ionicons name="mail-outline" size={17} color={'#000000'} />
               </View>
             </View>
 
@@ -249,7 +235,7 @@ export default function RegisterScreen() {
                       value={address}
                       onChangeText={setAddress}
                     />
-                    <Text style={styles.icon}>🏠</Text>
+                    <Ionicons name="home-outline" size={17} color={'#000000'} />
                   </View>
                 </View>
 
@@ -308,7 +294,7 @@ export default function RegisterScreen() {
           <Pressable
             style={({ pressed }) => [styles.btnOtp, pressed && { opacity: 0.8 }]}
             onPress={() => router.push('/register-otp')}>
-            <Text style={styles.otpIcon}>📱</Text>
+            <Ionicons name="phone-portrait-outline" size={19} color={'#000000'} />
             <Text style={styles.btnOtpText}>Quick Register with Mobile OTP</Text>
           </Pressable>
 
@@ -336,7 +322,7 @@ const styles = StyleSheet.create({
 
   roleToggle: {
     flexDirection: 'row',
-    backgroundColor: '#f3f4f6',
+    backgroundColor: '#F5F6F6',
     borderRadius: 40,
     padding: 4,
     marginBottom: 24,
@@ -361,7 +347,7 @@ const styles = StyleSheet.create({
   form: { gap: 14 },
   fieldGroup: { gap: 5 },
   label: { fontSize: 13, fontWeight: '600', color: TEXT },
-  req: { color: ORANGE },
+  req: { color: ORANGE_TEXT },
 
   inputRow: {
     flexDirection: 'row',
@@ -370,7 +356,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     borderRadius: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#fafafa',
+    backgroundColor: '#F5F6F6',
   },
   input: {
     flex: 1,
@@ -386,7 +372,7 @@ const styles = StyleSheet.create({
     paddingVertical: Platform.OS === 'ios' ? 13 : 10,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#fafafa',
+    backgroundColor: '#F5F6F6',
   },
   icon: { fontSize: 16, marginLeft: 6 },
 
@@ -422,7 +408,7 @@ const styles = StyleSheet.create({
   btnSignUpText: { color: '#fff', fontSize: 17, fontWeight: '700', letterSpacing: 0.3 },
 
   legal: { fontSize: 11.5, color: SECONDARY, textAlign: 'center', marginTop: 14, lineHeight: 18 },
-  legalLink: { color: ORANGE, fontWeight: '600' },
+  legalLink: { color: ORANGE_TEXT, fontWeight: '600' },
 
   dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 20, gap: 10 },
   dividerLine: { flex: 1, height: 1, backgroundColor: BORDER },
@@ -437,5 +423,5 @@ const styles = StyleSheet.create({
 
   footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 20 },
   footerText: { fontSize: 13, color: SECONDARY },
-  footerLink: { fontSize: 13, color: ORANGE, fontWeight: '700' },
+  footerLink: { fontSize: 13, color: ORANGE_TEXT, fontWeight: '700' },
 });

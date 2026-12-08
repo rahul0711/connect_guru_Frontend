@@ -1,20 +1,20 @@
 /**
- * Brand fonts (bundled in assets/fonts and embedded by the expo-font config plugin).
- * On Android the family name is the file name; _layout also registers them by the same names for iOS.
+ * Brand font: Inter, weights 400, 600 and 800 only (bundled in assets/fonts and embedded by the
+ * expo-font config plugin). On Android the family name is the file name; _layout also registers
+ * them by the same names for iOS.
  */
 export const FONT_FILES = {
-  BricolageGrotesque_800ExtraBold: require('@/assets/fonts/BricolageGrotesque_800ExtraBold.ttf'),
-  PlusJakartaSans_400Regular: require('@/assets/fonts/PlusJakartaSans_400Regular.ttf'),
-  PlusJakartaSans_500Medium: require('@/assets/fonts/PlusJakartaSans_500Medium.ttf'),
-  PlusJakartaSans_700Bold: require('@/assets/fonts/PlusJakartaSans_700Bold.ttf'),
-  PlusJakartaSans_800ExtraBold: require('@/assets/fonts/PlusJakartaSans_800ExtraBold.ttf'),
+  Inter_400Regular: require('@/assets/fonts/Inter_400Regular.ttf'),
+  Inter_600SemiBold: require('@/assets/fonts/Inter_600SemiBold.ttf'),
+  Inter_800ExtraBold: require('@/assets/fonts/Inter_800ExtraBold.ttf'),
 };
 
 export const F = {
-  /** Headlines — Bricolage Grotesque ExtraBold */
-  display: 'BricolageGrotesque_800ExtraBold',
-  regular: 'PlusJakartaSans_400Regular',
-  medium: 'PlusJakartaSans_500Medium',
-  bold: 'PlusJakartaSans_700Bold',
-  extraBold: 'PlusJakartaSans_800ExtraBold',
+  regular: 'Inter_400Regular',
+  semiBold: 'Inter_600SemiBold',
+  extraBold: 'Inter_800ExtraBold',
+  /** Older names, kept so existing styles keep working. */
+  medium: 'Inter_600SemiBold',
+  bold: 'Inter_600SemiBold',
+  display: 'Inter_800ExtraBold',
 } as const;

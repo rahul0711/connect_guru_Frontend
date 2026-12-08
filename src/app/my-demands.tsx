@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -33,12 +34,13 @@ import {
   type Demand,
 } from '@/services/user';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
+const BORDER = '#F5F6F6';
 
 type TabOption = 'Active' | 'Inquiries' | 'Closed';
 
@@ -211,7 +213,7 @@ export default function MyDemandsScreen() {
               setResponsesList(prev =>
                 prev.map(r => (r.responseId === responseId ? { ...r, status: 'Accepted' } : r))
               );
-              Alert.alert('Success 🎉', res.message || 'Response accepted successfully.');
+              Alert.alert('Success', res.message || 'Response accepted successfully.');
             } else {
               Alert.alert('Error', res.message || 'Could not accept response.');
             }
@@ -263,7 +265,7 @@ export default function MyDemandsScreen() {
           <View style={{ alignItems: 'flex-end', gap: 6 }}>
             {/* Business View Count Badge (Above Open) */}
             <View style={styles.viewsBadge}>
-              <Text style={styles.viewsBadgeText}>👁️ {item.viewCount ?? 0} views</Text>
+              <Text style={styles.viewsBadgeText}>{item.viewCount ?? 0} views</Text>
             </View>
 
             <View
@@ -288,7 +290,7 @@ export default function MyDemandsScreen() {
           </Text>
         ) : null}
         {item.budget ? (
-          <Text style={[styles.cardDesc, { color: '#E85D04', fontWeight: '700' }]}>
+          <Text style={[styles.cardDesc, { color: '#B83E00', fontWeight: '700' }]}>
             Budget: {formatRupees(item.budget)}
           </Text>
         ) : null}
@@ -299,14 +301,14 @@ export default function MyDemandsScreen() {
             <Pressable
               style={styles.actionBtnResponses}
               onPress={() => handleOpenResponses(item)}>
-              <Text style={styles.actionBtnResponsesText}>💬 Responses</Text>
+              <Text style={styles.actionBtnResponsesText}>Responses</Text>
             </Pressable>
 
             <Pressable
               style={styles.actionBtnEdit}
               onPress={() => handleOpenEdit(item)}
               disabled={actionLoadingId === did}>
-              <Text style={styles.actionBtnEditText}>✏️ Edit</Text>
+              <Text style={styles.actionBtnEditText}>Edit</Text>
             </Pressable>
 
             <Pressable
@@ -314,9 +316,9 @@ export default function MyDemandsScreen() {
               onPress={() => handleCloseDemand(did)}
               disabled={actionLoadingId === did}>
               {actionLoadingId === did ? (
-                <ActivityIndicator size="small" color="#DC2626" />
+                <ActivityIndicator size="small" color="#C81E1E" />
               ) : (
-                <Text style={styles.actionBtnCloseText}>✕ Close</Text>
+                <Text style={styles.actionBtnCloseText}>Close</Text>
               )}
             </Pressable>
 
@@ -324,7 +326,7 @@ export default function MyDemandsScreen() {
               style={styles.actionBtnCancel}
               onPress={() => handleCancelDemand(did)}
               disabled={actionLoadingId === did}>
-              <Text style={styles.actionBtnCancelText}>🚫 Cancel</Text>
+              <Text style={styles.actionBtnCancelText}>Cancel</Text>
             </Pressable>
           </View>
         )}
@@ -376,7 +378,7 @@ export default function MyDemandsScreen() {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>{loadError ? '⚠️' : '📋'}</Text>
+              <Text style={styles.emptyIcon}>{loadError ?'' :''}</Text>
               <Text style={styles.emptyText}>
                 {loadError ? "Couldn't load your demands." : `No ${activeTab.toLowerCase()} demands found.`}
               </Text>
@@ -389,7 +391,7 @@ export default function MyDemandsScreen() {
                       loadData();
                     }}
                     style={{ marginTop: 12, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, backgroundColor: ORANGE }}>
-                    <Text style={{ color: '#FFF', fontWeight: '700' }}>Try again</Text>
+                    <Text style={{ color: '#000000', fontWeight: '700' }}>Try again</Text>
                   </Pressable>
                 </>
               )}
@@ -414,7 +416,7 @@ export default function MyDemandsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Update Demand</Text>
               <Pressable onPress={() => setEditModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={19} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -446,7 +448,7 @@ export default function MyDemandsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Business Responses Received</Text>
               <Pressable onPress={() => setResponsesModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={19} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -455,7 +457,7 @@ export default function MyDemandsScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={[styles.summaryDemandTitle, { flex: 1, marginRight: 8 }]}>{responsesDemand.title}</Text>
                   <View style={styles.viewsBadge}>
-                    <Text style={styles.viewsBadgeText}>👁️ {responsesDemand.viewCount ?? 0} views</Text>
+                    <Text style={styles.viewsBadgeText}>{responsesDemand.viewCount ?? 0} views</Text>
                   </View>
                 </View>
                 <Text style={styles.summaryDemandCategory}>
@@ -468,7 +470,7 @@ export default function MyDemandsScreen() {
               <ActivityIndicator style={{ marginVertical: 30 }} size="large" color={ORANGE} />
             ) : responsesList.length === 0 ? (
               <View style={styles.emptyResponsesBox}>
-                <Text style={styles.emptyResponsesIcon}>💬</Text>
+                <Ionicons name="chatbubble-outline" size={32} color={'#000000'} />
                 <Text style={styles.emptyResponsesText}>
                   No responses received yet from businesses. Approved businesses will respond shortly.
                 </Text>
@@ -513,7 +515,7 @@ export default function MyDemandsScreen() {
                       ) : null}
 
                       {r.business?.phoneNumber ? (
-                        <Text style={styles.responseContact}>📞 {r.business.phoneNumber}</Text>
+                        <Text style={styles.responseContact}>{r.business.phoneNumber}</Text>
                       ) : null}
 
                       {!isAccepted ? (
@@ -527,12 +529,12 @@ export default function MyDemandsScreen() {
                           {acceptingId === r.responseId ? (
                             <ActivityIndicator size="small" color="#FFF" />
                           ) : (
-                            <Text style={styles.btnAcceptResponseText}>✓ Accept Quote</Text>
+                            <Text style={styles.btnAcceptResponseText}>Accept Quote</Text>
                           )}
                         </Pressable>
                       ) : (
                         <View style={styles.acceptedTag}>
-                          <Text style={styles.acceptedTagText}>✓ Quote Accepted</Text>
+                          <Text style={styles.acceptedTagText}>Quote Accepted</Text>
                         </View>
                       )}
                     </View>
@@ -574,7 +576,7 @@ const styles = StyleSheet.create({
   tabItem: { paddingVertical: 14, position: 'relative' },
   tabItemActive: {},
   tabText: { fontSize: 14, fontWeight: '600', color: SECONDARY },
-  tabTextActive: { color: ORANGE, fontWeight: '700' },
+  tabTextActive: { color: ORANGE_TEXT, fontWeight: '700' },
   tabIndicator: {
     position: 'absolute',
     bottom: 0,
@@ -604,31 +606,31 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 15, fontWeight: '700', color: TEXT, letterSpacing: -0.2 },
   cardLocation: { fontSize: 12, color: SECONDARY, marginTop: 4 },
   inquiriesRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  cardInquiries: { fontSize: 12, fontWeight: '700', color: ORANGE },
-  viewResponsesLink: { fontSize: 12, fontWeight: '600', color: ORANGE },
+  cardInquiries: { fontSize: 12, fontWeight: '700', color: ORANGE_TEXT },
+  viewResponsesLink: { fontSize: 12, fontWeight: '600', color: ORANGE_TEXT },
   cardDesc: { fontSize: 13, color: SECONDARY, marginTop: 8, lineHeight: 18 },
 
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   statusBadgeActive: { backgroundColor: '#ECFDF5' },
-  statusBadgeClosed: { backgroundColor: '#F3F4F6' },
+  statusBadgeClosed: { backgroundColor: '#F5F6F6' },
   statusBadgeText: { fontSize: 11, fontWeight: '700' },
-  statusBadgeTextActive: { color: '#10B981' },
-  statusBadgeTextClosed: { color: '#6B7280' },
+  statusBadgeTextActive: { color: '#166534' },
+  statusBadgeTextClosed: { color: '#5E6466' },
 
   viewsBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E4E6E7',
   },
   viewsBadgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#374151',
+    color: '#000000',
   },
 
   cardActions: {
@@ -644,11 +646,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#FED7AA',
-    backgroundColor: '#FFF7ED',
+    borderColor: '#FFEDE3',
+    backgroundColor: '#FFEDE3',
     alignItems: 'center',
   },
-  actionBtnResponsesText: { fontSize: 11, fontWeight: '700', color: ORANGE },
+  actionBtnResponsesText: { fontSize: 11, fontWeight: '700', color: ORANGE_TEXT },
   actionBtnEdit: {
     flex: 1,
     paddingVertical: 8,
@@ -656,7 +658,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
     alignItems: 'center',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   actionBtnEditText: { fontSize: 11, fontWeight: '600', color: TEXT },
   actionBtnClose: {
@@ -668,17 +670,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
     alignItems: 'center',
   },
-  actionBtnCloseText: { fontSize: 11, fontWeight: '700', color: '#DC2626' },
+  actionBtnCloseText: { fontSize: 11, fontWeight: '700', color: '#C81E1E' },
   actionBtnCancel: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F3F4F6',
+    borderColor: '#E4E6E7',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
   },
-  actionBtnCancelText: { fontSize: 11, fontWeight: '700', color: '#6B7280' },
+  actionBtnCancelText: { fontSize: 11, fontWeight: '700', color: '#5E6466' },
 
   bottomBar: {
     position: 'absolute',
@@ -697,7 +699,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  btnPostText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  btnPostText: { color: '#000000', fontSize: 16, fontWeight: '700' },
 
   empty: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: { fontSize: 36, marginBottom: 8 },
@@ -710,12 +712,12 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 16, fontWeight: '700', color: TEXT },
   modalClose: { fontSize: 18, color: SECONDARY, padding: 4 },
   editLabel: { fontSize: 13, fontWeight: '600', color: TEXT, marginBottom: 6, marginTop: 10 },
-  editInput: { borderWidth: 1, borderColor: BORDER, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: TEXT, backgroundColor: '#FAFAFA' },
+  editInput: { borderWidth: 1, borderColor: BORDER, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: TEXT, backgroundColor: '#F5F6F6' },
   btnSaveEdit: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  btnSaveEditText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
+  btnSaveEditText: { color: '#000000', fontSize: 15, fontWeight: '700' },
 
   /* Responses Modal Cards */
-  summaryDemandCard: { backgroundColor: '#FFF7ED', borderRadius: 14, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#FED7AA' },
+  summaryDemandCard: { backgroundColor: '#FFEDE3', borderRadius: 14, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#FFEDE3' },
   summaryDemandTitle: { fontSize: 14, fontWeight: '700', color: TEXT },
   summaryDemandCategory: { fontSize: 12, color: SECONDARY, marginTop: 2 },
 
@@ -723,20 +725,20 @@ const styles = StyleSheet.create({
   responseCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   responseBizName: { fontSize: 15, fontWeight: '700', color: TEXT },
   responseStatusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
-  responseStatusBadgePending: { backgroundColor: '#FFF7ED' },
+  responseStatusBadgePending: { backgroundColor: '#FFEDE3' },
   responseStatusBadgeAccepted: { backgroundColor: '#ECFDF5' },
   responseStatusText: { fontSize: 11, fontWeight: '700' },
-  responseStatusTextPending: { color: '#EA580C' },
-  responseStatusTextAccepted: { color: '#16A34A' },
+  responseStatusTextPending: { color: '#B83E00' },
+  responseStatusTextAccepted: { color: '#166534' },
 
-  responseBizDesc: { fontSize: 12, color: '#6B7280', marginTop: 4 },
+  responseBizDesc: { fontSize: 12, color: '#5E6466', marginTop: 4 },
   responseMsg: { fontSize: 13, color: TEXT, fontStyle: 'italic', marginBottom: 8, lineHeight: 18 },
   responseContact: { fontSize: 12, color: SECONDARY, fontWeight: '600', marginBottom: 10 },
 
-  btnAcceptResponse: { backgroundColor: '#10B981', paddingVertical: 10, borderRadius: 12, alignItems: 'center' },
+  btnAcceptResponse: { backgroundColor: '#166534', paddingVertical: 10, borderRadius: 12, alignItems: 'center' },
   btnAcceptResponseText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
   acceptedTag: { backgroundColor: '#ECFDF5', borderRadius: 10, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: '#A7F3D0' },
-  acceptedTagText: { color: '#16A34A', fontWeight: '700', fontSize: 12 },
+  acceptedTagText: { color: '#166534', fontWeight: '700', fontSize: 12 },
 
   emptyResponsesBox: { alignItems: 'center', paddingVertical: 30 },
   emptyResponsesIcon: { fontSize: 32, marginBottom: 6 },

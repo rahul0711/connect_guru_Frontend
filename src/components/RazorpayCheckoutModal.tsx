@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -59,14 +60,14 @@ export function RazorpayCheckoutModal({
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #F9FAFB;
+      background-color: #F5F6F6;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      color: #111827;
+      color: #000000;
       text-align: center;
       padding: 24px;
     }
@@ -79,8 +80,8 @@ export function RazorpayCheckoutModal({
       width: 100%;
     }
     .spinner {
-      border: 3.5px solid #F3F4F6;
-      border-top: 3.5px solid #E85D04;
+      border: 3.5px solid #F5F6F6;
+      border-top: 3.5px solid #FF5B00;
       border-radius: 50%;
       width: 36px;
       height: 36px;
@@ -94,12 +95,12 @@ export function RazorpayCheckoutModal({
     .title {
       font-size: 17px;
       font-weight: 700;
-      color: #1F2937;
+      color: #000000;
       margin-bottom: 6px;
     }
     .subtitle {
       font-size: 13px;
-      color: #6B7280;
+      color: #5E6466;
       line-height: 1.4;
     }
   </style>
@@ -133,7 +134,7 @@ export function RazorpayCheckoutModal({
           contact: ${JSON.stringify(options.prefill?.contact || '')}
         },
         theme: {
-          color: "#E85D04"
+          color: "#FF5B00"
         },
         handler: function(response) {
           sendToNative("PAYMENT_SUCCESS", {
@@ -191,11 +192,11 @@ export function RazorpayCheckoutModal({
         {/* Header Bar */}
         <View style={styles.header}>
           <Pressable onPress={onCancel} style={styles.closeBtn} hitSlop={10}>
-            <Text style={styles.closeText}>✕</Text>
+            <Ionicons name="close" size={17} color={'#000000'} />
           </Pressable>
           <View style={styles.headerTitleContainer}>
             <Text style={styles.headerTitle}>Secure Checkout</Text>
-            <Text style={styles.headerSub}>ConnectGuru • ⚡ Razorpay</Text>
+            <Text style={styles.headerSub}>ConnectGuru • Razorpay</Text>
           </View>
           <View style={{ width: 32 }} />
         </View>
@@ -220,7 +221,7 @@ export function RazorpayCheckoutModal({
 
           {webViewLoading && (
             <View style={styles.loaderOverlay}>
-              <ActivityIndicator size="large" color="#E85D04" />
+              <ActivityIndicator size="large" color="#FF5B00" />
               <Text style={styles.loadingText}>Initializing Payment...</Text>
             </View>
           )}
@@ -242,21 +243,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
     backgroundColor: '#FFFFFF',
   },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#374151',
+    color: '#000000',
   },
   headerTitleContainer: {
     alignItems: 'center',
@@ -264,11 +265,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111827',
+    color: '#000000',
   },
   headerSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#5E6466',
     marginTop: 1,
   },
   webviewWrapper: {
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   },
   webview: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F6F6',
   },
   loaderOverlay: {
     position: 'absolute',
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
-    color: '#6B7280',
+    color: '#5E6466',
     fontWeight: '600',
   },
 });

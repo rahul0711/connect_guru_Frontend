@@ -1,3 +1,4 @@
+import Ionicons, { emojiIcon } from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -23,12 +24,13 @@ import {
   type Business,
 } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
+const BORDER = '#F5F6F6';
 
 type Stats = {
   pending: number;
@@ -58,7 +60,7 @@ function StatCard({
       style={({ pressed }) => [styles.statCard, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
       onPress={onPress}>
       <View style={[styles.statIconContainer, { backgroundColor: bgColor }]}>
-        <Text style={[styles.statIconText, { color }]}>{icon}</Text>
+        <Ionicons name={emojiIcon(icon)} size={21} color={color} />
       </View>
       <View style={styles.statContent}>
         <Text style={[styles.statValue, { color }]}>{value}</Text>
@@ -99,31 +101,31 @@ function RecentSubmissionItem({
     switch (st.toLowerCase()) {
       case 'approved':
         return {
-          bg: '#FFF7ED',
-          border: '#FED7AA',
-          text: '#EA580C',
+          bg: '#FFEDE3',
+          border: '#FFEDE3',
+          text: '#FF5B00',
           icon: '⏱️',
         };
       case 'rejected':
         return {
           bg: '#FEF2F2',
           border: '#FECACA',
-          text: '#DC2626',
+          text: '#C81E1E',
           icon: '✕',
         };
       case 'suspended':
         return {
-          bg: '#F3F4F6',
-          border: '#E5E7EB',
-          text: '#4B5563',
+          bg: '#F5F6F6',
+          border: '#E4E6E7',
+          text: '#5E6466',
           icon: '⏸',
         };
       case 'pending':
       default:
         return {
-          bg: '#FFF7ED',
-          border: '#FED7AA',
-          text: '#EA580C',
+          bg: '#FFEDE3',
+          border: '#FFEDE3',
+          text: '#FF5B00',
           icon: '⏱️',
         };
     }
@@ -163,14 +165,14 @@ function RecentSubmissionItem({
         </Text>
         <View style={styles.bizMetaRow}>
           <View style={styles.metaItem}>
-            <Text style={styles.metaIcon}>📍</Text>
+            <Ionicons name="location-outline" size={14} color={'#000000'} />
             <Text style={styles.bizMetaText} numberOfLines={1}>
               {locationText}
             </Text>
           </View>
           <Text style={styles.bizMetaDot}>•</Text>
           <View style={styles.metaItemDate}>
-            <Text style={styles.metaIcon}>📅</Text>
+            <Ionicons name="calendar-outline" size={14} color={'#000000'} />
             <Text style={styles.bizMetaText} numberOfLines={1}>
               {dateText}
             </Text>
@@ -179,7 +181,7 @@ function RecentSubmissionItem({
       </View>
 
       <View style={[styles.statusBadge, { backgroundColor: statusCfg.bg, borderColor: statusCfg.border }]}>
-        <Text style={styles.statusIcon}>{statusCfg.icon}</Text>
+        <Ionicons name={emojiIcon(statusCfg.icon)} size={16} color={'#000000'} />
         <Text style={[styles.statusBadgeText, { color: statusCfg.text }]}>{status}</Text>
       </View>
     </Pressable>
@@ -274,7 +276,7 @@ export default function AdminDashboard() {
         <Pressable
           style={styles.headerIconButton}
           onPress={() => setMenuOpen(true)}>
-          <Text style={styles.hamburgerIcon}>☰</Text>
+          <Ionicons name="menu" size={21} color={TEXT} />
         </Pressable>
 
         <Text style={styles.headerTitle}>Admin Dashboard</Text>
@@ -287,7 +289,7 @@ export default function AdminDashboard() {
           <Pressable
             style={styles.logoutIconButton}
             onPress={handleLogout}>
-            <Text style={styles.logoutIcon}>🚪</Text>
+            <Ionicons name="log-out-outline" size={17} color={'#000000'} />
           </Pressable>
         </View>
       </View>
@@ -318,23 +320,23 @@ export default function AdminDashboard() {
             icon="🏠"
             value={stats.pending}
             label="Pending Approvals"
-            color="#EA580C"
-            bgColor="#FFF2E8"
+            color="#FF5B00"
+            bgColor="#FFEDE3"
             onPress={() => router.push('/admin/businesses')}
           />
           <StatCard
             icon="💼"
             value={stats.total}
             label="Total Businesses"
-            color="#2563EB"
-            bgColor="#EEF4FF"
+            color="#000000"
+            bgColor="#F5F6F6"
             onPress={() => router.push('/admin/businesses')}
           />
           <StatCard
             icon="✅"
             value={stats.approved}
             label="Approved"
-            color="#16A34A"
+            color="#166534"
             bgColor="#ECFDF5"
             onPress={() => router.push('/admin/businesses')}
           />
@@ -342,7 +344,7 @@ export default function AdminDashboard() {
             icon="🚫"
             value={stats.rejected}
             label="Rejected"
-            color="#DC2626"
+            color="#C81E1E"
             bgColor="#FEF2F2"
             onPress={() => router.push('/admin/businesses')}
           />
@@ -350,15 +352,15 @@ export default function AdminDashboard() {
             icon="📂"
             value={stats.categories}
             label="Categories"
-            color="#9333EA"
-            bgColor="#F3E8FF"
+            color="#000000"
+            bgColor="#F5F6F6"
             onPress={() => router.push('/admin/categories')}
           />
           <StatCard
             icon="💳"
             value={2}
             label="Subscription Plans"
-            color="#059669"
+            color="#166534"
             bgColor="#D1FAE5"
             onPress={() => router.push('/admin/plans')}
           />
@@ -373,22 +375,22 @@ export default function AdminDashboard() {
           <Pressable
             style={styles.quickPill}
             onPress={() => router.push('/admin/businesses')}>
-            <Text style={styles.quickPillText}>🏢 Manage Businesses</Text>
+            <Text style={styles.quickPillText}>Manage Businesses</Text>
           </Pressable>
           <Pressable
             style={styles.quickPill}
             onPress={() => router.push('/admin/categories')}>
-            <Text style={styles.quickPillText}>📂 Manage Categories</Text>
+            <Text style={styles.quickPillText}>Manage Categories</Text>
           </Pressable>
           <Pressable
             style={styles.quickPill}
             onPress={() => router.push('/admin/plans')}>
-            <Text style={styles.quickPillText}>💳 Subscription Plans</Text>
+            <Text style={styles.quickPillText}>Subscription Plans</Text>
           </Pressable>
           <Pressable
             style={styles.quickPill}
             onPress={() => router.push('/admin/approvals')}>
-            <Text style={styles.quickPillText}>✅ Approvals</Text>
+            <Text style={styles.quickPillText}>Approvals</Text>
           </Pressable>
         </ScrollView>
 
@@ -406,7 +408,7 @@ export default function AdminDashboard() {
         <View style={styles.submissionsList}>
           {recentPending.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyIcon}>📭</Text>
+              <Ionicons name="file-tray-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>No business submissions found</Text>
             </View>
           ) : (
@@ -479,10 +481,10 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   headerIconButton: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: 19,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -518,13 +520,13 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#C81E1E',
     borderWidth: 1.5,
-    borderColor: '#F3F4F6',
+    borderColor: '#F5F6F6',
   },
   logoutIconButton: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: 19,
     backgroundColor: '#FEF2F2',
     borderWidth: 1,
@@ -634,13 +636,13 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontSize: 14,
     fontWeight: '600',
-    color: ORANGE,
+    color: ORANGE_TEXT,
     marginRight: 3,
   },
   viewAllArrow: {
     fontSize: 16,
     fontWeight: '700',
-    color: ORANGE,
+    color: ORANGE_TEXT,
   },
 
   /* Submissions List */
@@ -655,7 +657,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     shadowColor: '#000',
     shadowOpacity: 0.04,
     shadowRadius: 10,
@@ -673,22 +675,22 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   bizAvatar: {
     width: 62,
     height: 62,
     borderRadius: 16,
-    backgroundColor: '#FFF3EB',
+    backgroundColor: '#FFEDE3',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#FFE4D6',
+    borderColor: '#FFEDE3',
   },
   bizAvatarText: {
     fontSize: 24,
     fontWeight: '700',
-    color: ORANGE,
+    color: ORANGE_TEXT,
   },
   bizContent: {
     flex: 1,
@@ -735,7 +737,7 @@ const styles = StyleSheet.create({
   },
   bizMetaDot: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#5E6466',
     marginHorizontal: 5,
   },
 

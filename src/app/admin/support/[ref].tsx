@@ -1,7 +1,7 @@
 /**
  * Ticket conversation — read the thread, reply (optionally changing status), set status / priority.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -108,8 +108,8 @@ export default function TicketDetailScreen() {
                     <Text style={[st.sender, mine && { color: 'rgba(255,255,255,0.8)' }]}>
                       {m.senderName} · {when(m.createdAt)}
                     </Text>
-                    <Text style={[st.msg, mine && { color: '#fff' }]}>{m.message}</Text>
-                    {!!m.attachmentUrl && <Text style={[st.sender, mine && { color: '#fff' }]}>Attachment: {m.attachmentUrl.split('/').pop()}</Text>}
+                    <Text style={[st.msg, mine && { color: '#000000' }]}>{m.message}</Text>
+                    {!!m.attachmentUrl && <Text style={[st.sender, mine && { color: '#000000' }]}>Attachment: {m.attachmentUrl.split('/').pop()}</Text>}
                   </View>
                 );
               })}
@@ -133,7 +133,7 @@ export default function TicketDetailScreen() {
             <View style={st.inputRow}>
               <TextInput value={text} onChangeText={setText} placeholder="Write a reply" placeholderTextColor={C.mutedFg} multiline style={st.input} />
               <Pressable onPress={send} disabled={!text.trim() || sending} style={[st.send, (!text.trim() || sending) && { opacity: 0.5 }]} accessibilityLabel="Send reply">
-                {sending ? <ActivityIndicator color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}
+                {sending ? <ActivityIndicator color="#000000" /> : <Ionicons name="send" size={18} color="#000000" />}
               </Pressable>
             </View>
           </View>
@@ -146,7 +146,7 @@ export default function TicketDetailScreen() {
 const st = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 24 },
   subject: { fontSize: 17, fontWeight: '800', color: C.fg },
-  link: { fontSize: 13.5, fontWeight: '700', color: C.primary },
+  link: { fontSize: 13.5, fontWeight: '700', color: C.primaryDark },
   label: { fontSize: 12.5, fontWeight: '800', color: C.mutedFg, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
   bubble: { maxWidth: '86%', borderRadius: 18, padding: 12 },
   mine: { alignSelf: 'flex-end', backgroundColor: C.primary, borderBottomRightRadius: 6 },

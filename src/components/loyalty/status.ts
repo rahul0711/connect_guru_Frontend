@@ -1,5 +1,5 @@
 /** Labels, tones and icons for rewards status values (see LOYALTY-API.md §10). */
-import type Ionicons from '@expo/vector-icons/Ionicons';
+import type Ionicons from '@/components/Icon';
 
 import type { Tone } from '@/components/loyalty/ui';
 

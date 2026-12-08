@@ -1,10 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
+import { FEATURES } from '@/lib/features';
+
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
 
 type BrandHeaderProps = {
   showPostBtn?: boolean;
@@ -20,7 +24,7 @@ export function BrandHeader({ showPostBtn = false, showBackBtn = false, rightAct
       <View style={styles.leftContainer}>
         {showBackBtn && (
           <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
             style={styles.backBtn}
             accessibilityRole="button"
             accessibilityLabel="Go back">
@@ -28,7 +32,7 @@ export function BrandHeader({ showPostBtn = false, showBackBtn = false, rightAct
           </Pressable>
         )}
         <Pressable
-          onPress={() => router.dismissTo('/home')}
+          onPress={() => router.dismissTo(HOME)}
           style={styles.logoPressable}
           accessibilityRole="button"
           accessibilityLabel="ConnectGuru home">
@@ -38,14 +42,15 @@ export function BrandHeader({ showPostBtn = false, showBackBtn = false, rightAct
             contentFit="contain"
           />
           <Text style={styles.brandText}>
-            Connect<Text style={{ color: ORANGE }}>Guru</Text>
+            <Text style={{ color: '#000000' }}>Connect</Text>
+            <Text style={{ color: ORANGE }}>Guru</Text>
           </Text>
         </Pressable>
       </View>
 
       <View style={styles.rightContainer}>
         {rightAction}
-        {showPostBtn && (
+        {showPostBtn && FEATURES.requirements && (
           <Pressable
             style={({ pressed }) => [styles.postBtn, pressed && { opacity: 0.8 }]}
             onPress={() => router.push('/create-demand')}>
@@ -63,11 +68,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
+    minHeight: 60,
     paddingTop: 8,
     paddingBottom: 8,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#E4E6E7',
   },
   leftContainer: {
     flexDirection: 'row',
@@ -75,10 +81,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E4E6E7',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -88,12 +96,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logoIcon: {
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
   },
   brandText: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     color: TEXT,
     letterSpacing: -0.5,
   },
@@ -103,15 +112,15 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   postBtn: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
   },
   postBtnText: {
-    color: ORANGE,
+    color: ORANGE_TEXT,
     fontSize: 12,
     fontWeight: '700',
   },

@@ -1,7 +1,7 @@
 /**
  * A support ticket conversation with a reply box.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
@@ -68,7 +68,7 @@ export default function TicketScreen() {
             {(t.messages ?? []).map((m, i) => (
               <View key={i} style={[st.bubble, m.isMine ? st.mine : st.theirs]}>
                 {!m.isMine && <Text style={st.sender}>{m.senderName}</Text>}
-                <Text style={[st.msg, m.isMine && { color: '#fff' }]}>{m.message}</Text>
+                <Text style={[st.msg, m.isMine && { color: '#000000' }]}>{m.message}</Text>
                 <Text style={[st.time, m.isMine && { color: 'rgba(255,255,255,0.75)' }]}>{formatDateTime(m.createdAt)}</Text>
               </View>
             ))}
@@ -91,7 +91,7 @@ export default function TicketScreen() {
                 style={[st.send, (!text.trim() || sending) && { opacity: 0.5 }]}
                 accessibilityRole="button"
                 accessibilityLabel="Send reply">
-                {sending ? <ActivityIndicator color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}
+                {sending ? <ActivityIndicator color="#000000" /> : <Ionicons name="send" size={18} color="#000000" />}
               </Pressable>
             </View>
           )}
@@ -106,7 +106,7 @@ const st = StyleSheet.create({
   bubble: { maxWidth: '85%', borderRadius: 18, padding: 12 },
   mine: { alignSelf: 'flex-end', backgroundColor: C.primary, borderBottomRightRadius: 6 },
   theirs: { alignSelf: 'flex-start', backgroundColor: C.card, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: C.border },
-  sender: { fontSize: 12, fontWeight: '800', color: C.primary, marginBottom: 2 },
+  sender: { fontSize: 12, fontWeight: '800', color: C.primaryDark, marginBottom: 2 },
   msg: { fontSize: 15, color: C.fg, lineHeight: 21 },
   time: { fontSize: 11, color: C.mutedFg, marginTop: 4, alignSelf: 'flex-end' },
   closed: { textAlign: 'center', color: C.mutedFg, padding: 16 },

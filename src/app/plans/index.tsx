@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -24,12 +24,13 @@ import {
   type CurrentSubscription,
 } from '@/services/subscriptions';
 
-const ORANGE = '#E85D04';
-const GREEN = '#16A34A';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const GREEN = '#166534';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 // ── "Upgrade to Pro" landing view ────────────────────────────
 function UpgradeView({
@@ -82,11 +83,11 @@ function UpgradeView({
 
       {/* ── Orange Hero Banner ── */}
       <View style={styles.heroBanner}>
-        <Text style={styles.heroCrown}>👑</Text>
+        <Ionicons name="crown-outline" size={32} color={'#000000'} />
         <View style={styles.heroText}>
           <Text style={styles.heroTitle}>Go Pro & Get More Benefits</Text>
           <Text style={styles.heroSub}>
-            More visibility. More leads.{'\n'}Grow your business faster.
+            More visibility. More customers.{'\n'}Grow your business faster.
           </Text>
         </View>
       </View>
@@ -130,7 +131,7 @@ function UpgradeView({
         {/* Features list */}
         {displayFeatures.map((feat) => (
           <View key={feat.planFeatureId} style={styles.featureRow}>
-            <Text style={styles.featureCheckCircle}>✅</Text>
+            <Ionicons name="checkmark-circle" size={17} color={'#000000'} />
             <Text style={styles.featureLabel}>
               {feat.featureName}
               {feat.featureValue ? ` — ${feat.featureValue}` : ''}
@@ -150,14 +151,14 @@ function UpgradeView({
 
       {/* Compare Plans link */}
       <Pressable style={styles.comparePlansBtn} onPress={onComparePlans}>
-        <Text style={styles.comparePlansText}>📊 Compare All Plans</Text>
+        <Text style={styles.comparePlansText}>Compare All Plans</Text>
       </Pressable>
 
       {/* Razorpay footer */}
       <View style={styles.razorpayFooter}>
-        <Text style={styles.secureIcon}>🔒</Text>
+        <Ionicons name="lock-closed-outline" size={14} color={'#000000'} />
         <Text style={styles.razorpayText}> Secure payment with </Text>
-        <Text style={styles.razorpayBrand}>⚡ Razorpay</Text>
+        <Text style={styles.razorpayBrand}>Razorpay</Text>
       </View>
     </ScrollView>
   );
@@ -254,7 +255,7 @@ function ChoosePlanView({
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.proTitle}>{proPlan.planName} Plan</Text>
               {currentSub?.planId === proPlan.planId && (
-                <Text style={{ fontSize: 9, fontWeight: '800', color: ORANGE }}>CURRENT</Text>
+                <Text style={{ fontSize: 9, fontWeight: '800', color: ORANGE_TEXT }}>CURRENT</Text>
               )}
             </View>
 
@@ -307,9 +308,9 @@ function ChoosePlanView({
 
       {/* Razorpay footer */}
       <View style={styles.razorpayFooter}>
-        <Text style={styles.secureIcon}>🔒</Text>
+        <Ionicons name="lock-closed-outline" size={14} color={'#000000'} />
         <Text style={styles.razorpayText}> Secure payment with </Text>
-        <Text style={styles.razorpayBrand}>⚡ Razorpay</Text>
+        <Text style={styles.razorpayBrand}>Razorpay</Text>
       </View>
     </ScrollView>
   );
@@ -390,7 +391,7 @@ export default function PlansScreen() {
               router.back();
             }
           }}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>{headerTitle}</Text>
         <Pressable
@@ -471,14 +472,14 @@ const styles = StyleSheet.create({
   backBtn: { padding: 4 },
   headerTitle: { fontSize: 18, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
   historyBtn: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
   },
-  historyBtnText: { fontSize: 12, color: ORANGE, fontWeight: '700' },
+  historyBtnText: { fontSize: 12, color: ORANGE_TEXT, fontWeight: '700' },
 
   scrollContent: { paddingHorizontal: 16, paddingBottom: 40, paddingTop: 16 },
 
@@ -494,8 +495,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   activeSubTitle: { fontSize: 13, fontWeight: '700', color: '#065F46' },
-  activeSubExpiry: { fontSize: 11, color: '#047857', marginTop: 2 },
-  activeSubLink: { fontSize: 13, color: '#059669', fontWeight: '700', marginLeft: 8 },
+  activeSubExpiry: { fontSize: 11, color: '#166534', marginTop: 2 },
+  activeSubLink: { fontSize: 13, color: '#166534', fontWeight: '700', marginLeft: 8 },
 
   /* ── Upgrade View ── */
   heroBanner: {
@@ -536,7 +537,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 6,
   },
-  currentBadgeText: { fontSize: 9, fontWeight: '800', color: '#15803D' },
+  currentBadgeText: { fontSize: 9, fontWeight: '800', color: '#166534' },
   priceTagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   strikePriceSmall: {
     fontSize: 15,
@@ -550,7 +551,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 8,
   },
-  discountBadgeText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
+  discountBadgeText: { color: '#166534', fontSize: 11, fontWeight: '800' },
 
   bigPriceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 8 },
   bigPrice: { fontSize: 36, fontWeight: '900', color: TEXT, letterSpacing: -1 },
@@ -582,7 +583,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
-  comparePlansText: { color: ORANGE, fontSize: 14, fontWeight: '700' },
+  comparePlansText: { color: ORANGE_TEXT, fontSize: 14, fontWeight: '700' },
 
   /* ── Choose Plan View ── */
   choosePlansRow: {
@@ -603,11 +604,11 @@ const styles = StyleSheet.create({
   },
   proCard: {
     borderColor: ORANGE,
-    backgroundColor: '#FFF9F6',
+    backgroundColor: '#FFEDE3',
   },
 
   freeTitle: { fontSize: 16, fontWeight: '800', color: GREEN },
-  proTitle: { fontSize: 16, fontWeight: '800', color: ORANGE },
+  proTitle: { fontSize: 16, fontWeight: '800', color: ORANGE_TEXT },
 
   proOriginalRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   strikePrice: {
@@ -626,7 +627,7 @@ const styles = StyleSheet.create({
 
   chooseFeatureRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 7 },
   freeBullet: { fontSize: 8, color: GREEN, marginRight: 6, marginTop: 5 },
-  proBullet: { fontSize: 8, color: ORANGE, marginRight: 6, marginTop: 5 },
+  proBullet: { fontSize: 8, color: ORANGE_TEXT, marginRight: 6, marginTop: 5 },
   chooseFeatureText: { fontSize: 12, color: TEXT, fontWeight: '600', flex: 1, lineHeight: 18 },
 
   chooseFreeBtn: {
@@ -650,7 +651,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
-  chooseProBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  chooseProBtnText: { color: '#000000', fontWeight: '700', fontSize: 13 },
 
   /* ── Razorpay Footer ── */
   razorpayFooter: {
@@ -661,5 +662,5 @@ const styles = StyleSheet.create({
   },
   secureIcon: { fontSize: 13 },
   razorpayText: { fontSize: 13, color: SECONDARY },
-  razorpayBrand: { fontSize: 14, fontWeight: '800', color: '#0284C7' },
+  razorpayBrand: { fontSize: 14, fontWeight: '800', color: '#000000' },
 });

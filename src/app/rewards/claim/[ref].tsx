@@ -2,21 +2,24 @@
  * A reward claim: the "Points earned" screen right after Get rewards (`fresh=1`),
  * and the claim detail opened from the wallet or a notification.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '@/components/AppAlert';
+import { Lottie } from '@/components/Lottie';
+import { CountUp } from '@/components/motion';
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
 import {
   Banner,
   Button,
   Card,
-  GradientButton,
   LoadGate,
   Pill,
   ScreenHeader,
@@ -26,7 +29,7 @@ import {
 } from '@/components/loyalty/ui';
 import { claimStatus } from '@/components/loyalty/status';
 import { getApiErrorMessage } from '@/lib/api-error';
-import { C, formatDateTime, parseIst, formatPoints, GRADIENT_INK, GRADIENT_PRIMARY } from '@/lib/brand';
+import { C, formatDateTime, parseIst, formatPoints, GRADIENT_INK } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
 import { resolveImageUrl } from '@/lib/image-url';
 import { getStoredUser } from '@/lib/session';
@@ -95,17 +98,25 @@ export default function ClaimScreen() {
           contentContainerStyle={{ paddingBottom: 24 }}
           refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={state.refresh} tintColor={C.primary} />}>
           {isFresh ? (
-            <LinearGradient {...GRADIENT_PRIMARY} style={st.hero}>
-              <View style={st.check}>
-                <Ionicons name="checkmark" size={44} color={C.primary} />
+            <View style={st.hero}>
+              <View style={[st.ring, { width: 260, height: 260, right: -70, top: -90 }]} />
+              <View style={[st.ring, { width: 170, height: 170, left: -60, bottom: -50 }]} />
+              <View style={st.lottieBox}>
+                <Lottie name="sparkleBurst" size={240} style={st.burst} />
+                <Lottie name="successCheck" size={130} />
               </View>
-              <Text style={st.heroTitle}>Congratulations{firstName ? `, ${firstName}` : ''}!</Text>
-              <Text style={st.heroPoints}>+{formatPoints(claim.points)} points</Text>
+              <Animated.Text entering={FadeInDown.delay(260).duration(400)} style={st.heroTitle}>
+                Congratulations{firstName ? `, ${firstName}` : ''}!
+              </Animated.Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
+                <CountUp value={claim.points} format={n => `+${formatPoints(n)}`} style={st.heroPoints} duration={1100} />
+                <Text style={st.heroPoints}> points</Text>
+              </View>
               <Text style={st.heroSub}>
                 from {claim.businessName} · bill {formatRupees(claim.billAmount)}
               </Text>
               {!!message && <Text style={st.heroMsg}>{message}</Text>}
-            </LinearGradient>
+            </View>
           ) : (
             <Summary claim={claim} />
           )}
@@ -177,8 +188,8 @@ export default function ClaimScreen() {
       )}
       {isFresh && claim && (
         <View style={[st.freshFooter, { paddingBottom: 12 + bottomSafe }]}>
-          <Button label="Home" onPress={() => router.dismissTo('/home')} style={{ flex: 1 }} />
-          <Button label="View wallet" variant="navy" onPress={() => router.replace('/rewards')} style={{ flex: 1 }} />
+          <Button label="Home" onPress={() => router.dismissTo(HOME)} style={{ flex: 1 }} />
+          <Button label="View wallet" variant="primary" onPress={() => router.replace('/rewards')} style={{ flex: 1 }} />
         </View>
       )}
     </SafeAreaView>
@@ -210,10 +221,10 @@ function Summary({ claim }: { claim: Claim }) {
 function LockCard({ claim }: { claim: Claim }) {
   if (claim.status === 'RolledBack' || claim.status === 'Rejected') return null;
   const reviewed = claim.status !== 'Pending' || !claim.canMerchantAct;
-  const steps = [
-    { label: 'Submitted', done: true },
-    { label: 'Shop review', done: reviewed },
-    { label: 'Unlocks', done: !claim.isLocked },
+  const steps: { label: string; done: boolean; icon: keyof typeof Ionicons.glyphMap }[] = [
+    { label: 'Submitted', done: true, icon: 'checkmark-circle-outline' },
+    { label: 'Shop review', done: reviewed, icon: 'time-outline' },
+    { label: 'Unlocks', done: !claim.isLocked, icon: 'lock-closed-outline' },
   ];
   const hours = Math.max(0, Math.round((parseIst(claim.lockUntil).getTime() - parseIst(claim.claimedAt).getTime()) / 3_600_000));
   return (
@@ -230,12 +241,18 @@ function LockCard({ claim }: { claim: Claim }) {
         </View>
       </View>
       <View style={st.steps}>
-        {steps.map((step, i) => (
-          <View key={step.label} style={st.step}>
-            <View style={[st.stepBar, step.done && { backgroundColor: C.primary }, i === 0 && { marginLeft: 0 }]} />
-            <Text style={[st.stepLabel, step.done && { color: C.fg }]}>{step.label}</Text>
-          </View>
-        ))}
+        {steps.map((step, i) => {
+          const color = step.done ? C.success : i === steps.findIndex(x => !x.done) ? C.warningFg : C.mutedFg;
+          return (
+            <View key={step.label} style={st.step}>
+              {i > 0 && <View style={[st.stepLine, step.done && { backgroundColor: C.success }]} />}
+              <Ionicons name={step.done ? 'checkmark-circle-outline' : step.icon} size={15} color={color} />
+              <Text style={[st.stepLabel, { color }]} numberOfLines={1}>
+                {step.label}
+              </Text>
+            </View>
+          );
+        })}
       </View>
     </Card>
   );
@@ -262,7 +279,7 @@ function ScratchCardView({ card, onScratched }: { card: ScratchCard; onScratched
   return (
     <LinearGradient {...GRADIENT_INK} style={st.scratch}>
       <View style={st.scratchIcon}>
-        <Ionicons name="gift" size={22} color="#fff" />
+        <Ionicons name="gift" size={22} color="#000000" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={st.scratchTitle}>Scratch & win</Text>
@@ -282,7 +299,8 @@ function ScratchCardView({ card, onScratched }: { card: ScratchCard; onScratched
 }
 
 const st = StyleSheet.create({
-  hero: { alignItems: 'center', paddingTop: 36, paddingBottom: 56, paddingHorizontal: 24 },
+  hero: { alignItems: 'center', paddingTop: 24, paddingBottom: 64, paddingHorizontal: 24, backgroundColor: C.primary, overflow: 'hidden' },
+  ring: { position: 'absolute', borderRadius: 999, backgroundColor: '#fff', opacity: 0.1 },
   check: {
     width: 84,
     height: 84,
@@ -292,10 +310,13 @@ const st = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 18,
   },
-  heroTitle: { color: '#fff', fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  heroPoints: { color: '#fff', fontSize: 44, fontWeight: '800', marginTop: 6, letterSpacing: -1 },
-  heroSub: { color: 'rgba(255,255,255,0.9)', fontSize: 15, marginTop: 4, textAlign: 'center' },
-  heroMsg: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 10, textAlign: 'center' },
+  // Animated.Text isn't routed through AppText, so it names its font file itself.
+  heroTitle: { color: '#000000', fontSize: 15, fontFamily: 'Inter_600SemiBold', textAlign: 'center', marginTop: 8 },
+  heroPoints: { color: '#000000', fontSize: 44, fontWeight: '800', letterSpacing: -1.2 },
+  heroSub: { color: '#000000', fontSize: 14, fontWeight: '600', marginTop: 4, textAlign: 'center' },
+  heroMsg: { color: '#000000', fontSize: 13, marginTop: 10, textAlign: 'center' },
+  lottieBox: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
+  burst: { position: 'absolute', left: -45, top: -45 },
   body: { paddingHorizontal: 20, gap: 14, paddingTop: 4 },
   bodyFresh: { backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, paddingTop: 20 },
   freshFooter: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, backgroundColor: C.bg },
@@ -303,17 +324,17 @@ const st = StyleSheet.create({
   sumPoints: { fontSize: 38, fontWeight: '800', color: C.fg, marginTop: 4, letterSpacing: -1 },
   sumBill: { fontSize: 14, color: C.mutedFg, marginTop: 2 },
   ref: { fontSize: 12, color: C.mutedFg, marginTop: 12 },
-  lockIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.warningSoft, alignItems: 'center', justifyContent: 'center' },
+  lockIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: C.warningSoft, alignItems: 'center', justifyContent: 'center' },
   lockTitle: { fontSize: 16, fontWeight: '800', color: C.fg },
   lockSub: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
-  steps: { flexDirection: 'row', marginTop: 16, gap: 6 },
-  step: { flex: 1 },
-  stepBar: { height: 6, borderRadius: 3, backgroundColor: C.muted },
-  stepLabel: { fontSize: 12, color: C.mutedFg, marginTop: 6, fontWeight: '600' },
+  steps: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
+  stepLine: { flex: 1, height: 1.5, backgroundColor: C.border, marginRight: 6, minWidth: 8 },
+  stepLabel: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
   scratch: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 16 },
   scratchIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   scratchTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  scratchSub: { color: '#B8C0D4', fontSize: 13, marginTop: 2 },
+  scratchSub: { color: '#9FA4A6', fontSize: 13, marginTop: 2 },
   billImg: { width: '100%', height: 220, borderRadius: 14, marginTop: 10, backgroundColor: C.muted },
   histRow: { flexDirection: 'row', gap: 12, paddingVertical: 8 },
   histDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary, marginTop: 5 },

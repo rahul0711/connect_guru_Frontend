@@ -17,9 +17,12 @@ import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
+import { FEATURES } from '@/lib/features';
 import { NotificationBell } from '@/components/NotificationBell';
 import { BottomTabBar } from '@/components/BottomTabBar';
 import { ShopRewardsCard } from '@/components/loyalty/ShopRewardsCard';
+import { FadeIn, PressScale } from '@/components/motion';
+import Ionicons from '@/components/Icon';
 
 import {
   acceptDemandResponse,
@@ -40,13 +43,14 @@ import {
   type Demand,
 } from '@/services/user';
 
-const ORANGE = '#E85D04';
-const GREEN = '#16A34A';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const GREEN = '#166534';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 type MainSectionTab = 'leads' | 'my_demands';
 
@@ -104,8 +108,9 @@ export default function BusinessDashboard() {
       }
 
       const [leadsRes, myDemandsRes, myBizRes, subRes, statsRes] = await Promise.allSettled([
-        getBusinessOpenDemands(),
-        getMyDemands(),
+        // Requirements are hidden for now (FEATURES.requirements), so don't fetch them.
+        FEATURES.requirements ? getBusinessOpenDemands() : Promise.reject(new Error('hidden')),
+        FEATURES.requirements ? getMyDemands() : Promise.reject(new Error('hidden')),
         getMyBusiness(),
         getMySubscription(),
         getMyBusinessStats(),
@@ -199,7 +204,7 @@ export default function BusinessDashboard() {
         'Details Locked (Free Plan)',
         'Full description and exact location are locked. You can upgrade to Pro to view full customer details before quoting.',
         [
-          { text: 'Upgrade to Pro 👑', onPress: () => router.push('/plans') },
+          { text:'Upgrade to Pro', onPress: () =>router.push('/plans') },
           {
             text: 'Respond Anyway',
             onPress: () => {
@@ -234,7 +239,7 @@ export default function BusinessDashboard() {
       const res = await respondToDemand(did, responseMessage.trim());
 
       if (res.success || res.data?.responseId) {
-        Alert.alert('Response Submitted 🎉', res.message || 'Response submitted successfully.');
+        Alert.alert('Response Submitted', res.message || 'Response submitted successfully.');
         setRespondModalVisible(false);
       } else {
         Alert.alert('Response Error', res.message || 'Could not submit response.');
@@ -269,7 +274,7 @@ export default function BusinessDashboard() {
       setAcceptingId(responseId);
       const res = await acceptDemandResponse(responseId);
       if (res.success) {
-        Alert.alert('Response Accepted 🎉', 'You have accepted this business response.');
+        Alert.alert('Response Accepted', 'You have accepted this business response.');
         if (responsesDemand) {
           const did = responsesDemand.demandId || responsesDemand.id;
           if (did) {
@@ -359,7 +364,7 @@ export default function BusinessDashboard() {
           <View style={{ flex: 1 }}>
             <Text style={styles.demandTitle}>{item.title}</Text>
             <Text style={styles.demandSub}>
-              {isLocked ? '📍 Location Locked (Pro)' : `📍 ${cityStr}`} • 📅 {dateStr}
+              {isLocked ?'Location Locked (Pro)' :`${cityStr}`} • {dateStr}
             </Text>
           </View>
 
@@ -370,9 +375,9 @@ export default function BusinessDashboard() {
 
         {isLocked ? (
           <View style={styles.lockedStrip}>
-            <Text style={styles.lockedStripIcon}>🔒</Text>
+            <Ionicons name="lock-closed-outline" size={14} color={'#000000'} />
             <Text style={styles.lockedStripText}>
-              Description & exact address locked • <Text style={{ color: ORANGE, fontWeight: '700' }}>Upgrade to Pro</Text>
+              Description & exact address locked • <Text style={{ color: ORANGE_TEXT, fontWeight: '700' }}>Upgrade to Pro</Text>
             </Text>
           </View>
         ) : item.description ? (
@@ -385,7 +390,7 @@ export default function BusinessDashboard() {
           style={({ pressed }) => [styles.btnRespond, pressed && { opacity: 0.88 }]}
           onPress={() => handleOpenRespond(item)}>
           <Text style={styles.btnRespondText}>
-            {isLocked ? '💬 Respond to Lead' : '💬 Respond & Send Quote'}
+            {isLocked ?'Respond to Requirement' :'Respond & Send Quote'}
           </Text>
         </Pressable>
       </Pressable>
@@ -409,7 +414,7 @@ export default function BusinessDashboard() {
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <View style={styles.viewsBadgeSmall}>
-              <Text style={styles.viewsBadgeSmallText}>👁️ {item.viewCount ?? 0} views</Text>
+              <Text style={styles.viewsBadgeSmallText}>{item.viewCount ?? 0} views</Text>
             </View>
             <View style={[styles.statusPill, item.status === 'Open' ? styles.statusApproved : styles.statusPending]}>
               <Text style={styles.statusPillText}>{item.status}</Text>
@@ -428,7 +433,7 @@ export default function BusinessDashboard() {
             style={styles.btnViewResponses}
             onPress={() => handleViewResponses(item)}>
             <Text style={styles.btnViewResponsesText}>
-              💬 View Quotes / Responses ({inquiries})
+               View Quotes / Responses ({inquiries})
             </Text>
           </Pressable>
 
@@ -451,7 +456,7 @@ export default function BusinessDashboard() {
 
       {/* ── Upgrade Card (Free Plan Only) ── */}
       {!isPro && (
-        <View style={[styles.heroCard, styles.heroCardFree]}>
+        <FadeIn style={[styles.heroCard, styles.heroCardFree]}>
           <View style={styles.heroRow}>
             <View style={{ flex: 1 }}>
               <View style={styles.heroBadgeRow}>
@@ -462,44 +467,56 @@ export default function BusinessDashboard() {
                     businessStatus === 'Approved' ? styles.statusApproved : styles.statusPending,
                   ]}>
                   <Text style={styles.statusBadgeSmallText}>
-                    {businessStatus === 'Approved' ? '✓ Verified Business' : '⏱ In Review'}
+                    {businessStatus === 'Approved' ?'Verified Business' :'In Review'}
                   </Text>
                 </View>
               </View>
 
               <Text style={styles.heroTitle}>Upgrade to ConnectGuru Pro</Text>
               <Text style={styles.heroSub}>
-                Unlock full customer details, exact addresses, and verified leads.
+                {FEATURES.requirements
+                  ? 'Unlock full customer details, exact addresses, and verified requirements.'
+                  : 'Get more visibility, a featured badge and business analytics.'}
               </Text>
             </View>
 
-            <Text style={styles.heroIcon}>⚡</Text>
+            <View style={styles.heroIconTile}>
+              <Ionicons name="trophy" size={26} color="#000000" />
+            </View>
           </View>
 
           <View style={styles.heroActionsRow}>
-            <Pressable
+            <PressScale
               style={styles.heroPrimaryBtn}
               onPress={() => router.push('/plans')}>
-              <Text style={styles.heroPrimaryBtnText}>👑 Upgrade to Pro</Text>
-            </Pressable>
+              <Ionicons name="sparkles" size={15} color="#000000" />
+              <Text style={styles.heroPrimaryBtnText}>Upgrade to Pro</Text>
+            </PressScale>
 
-            <Pressable
-              style={styles.heroSecondaryBtn}
-              onPress={() => router.push('/create-demand')}>
-              <Text style={styles.heroSecondaryBtnText}>+ Post Requirement</Text>
-            </Pressable>
+            {FEATURES.requirements && (
+              <Pressable
+                style={styles.heroSecondaryBtn}
+                onPress={() => router.push('/create-demand')}>
+                <Text style={styles.heroSecondaryBtnText}>+ Post Requirement</Text>
+              </Pressable>
+            )}
           </View>
-        </View>
+        </FadeIn>
       )}
 
       {/* ── Business Listing Management Card ── */}
       <View style={styles.bizManagementCard}>
         <View style={styles.bizManagementHeader}>
-          <Text style={styles.bizManagementTitle}>🏢 Business Profile & Details</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <View style={[styles.tile, { backgroundColor: '#F5F6F6' }]}>
+              <Ionicons name="storefront-outline" size={20} color="#000000" />
+            </View>
+            <Text style={styles.bizManagementTitle}>Business profile</Text>
+          </View>
           <Pressable
             style={styles.bizEditLink}
             onPress={() => router.push('/business/my')}>
-            <Text style={styles.bizEditLinkText}>View / Edit Details ›</Text>
+            <Text style={styles.bizEditLinkText}>View ›</Text>
           </Pressable>
         </View>
         <Text style={styles.bizManagementSub}>
@@ -509,13 +526,13 @@ export default function BusinessDashboard() {
           <Pressable
             style={styles.bizPrimaryActionBtn}
             onPress={() => router.push('/business/my')}>
-            <Text style={styles.bizPrimaryActionBtnText}>✏️ Edit Business Details</Text>
+            <Text style={styles.bizPrimaryActionBtnText}>Edit details</Text>
           </Pressable>
 
           <Pressable
             style={styles.bizSecondaryActionBtn}
             onPress={() => router.push('/business/create')}>
-            <Text style={styles.bizSecondaryActionBtnText}>➕ Register Business</Text>
+            <Text style={styles.bizSecondaryActionBtnText}>Register business</Text>
           </Pressable>
         </View>
       </View>
@@ -543,52 +560,60 @@ export default function BusinessDashboard() {
       {/* ── Quick Actions ── */}
       <View style={styles.quickRow}>
         {[
-          { icon: '✏️', label: 'Edit Profile', to: '/business/my' as const },
-          { icon: '📦', label: 'Products / Services', to: '/business/products' as const },
-          { icon: '🖼️', label: 'Add Photos', to: '/business/my' as const },
-          { icon: '💬', label: 'View Inquiries', to: '/business/inquiries' as const },
-        ].map(q => (
-          <Pressable
-            key={q.label}
-            style={({ pressed }) => [styles.quickItem, pressed && { opacity: 0.8 }]}
-            onPress={() => router.push(q.to)}>
-            <View style={styles.quickIconCircle}>
-              <Text style={styles.quickIcon}>{q.icon}</Text>
-            </View>
-            <Text style={styles.quickLabel} numberOfLines={2}>{q.label}</Text>
-          </Pressable>
+          { icon: 'create-outline' as const, tint: '#FF5B00', bg: '#FFEDE3', label: 'Edit Profile', to: '/business/my' as const },
+          { icon: 'cube-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Products', to: '/business/products' as const },
+          { icon: 'images-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Photos', to: '/business/my' as const },
+          { icon: 'chatbubbles-outline' as const, tint: '#166534', bg: '#E5F6EC', label: 'Inquiries', to: '/business/inquiries' as const },
+        ].map((q, i) => (
+          <FadeIn key={q.label} index={i} style={{ flex: 1 }}>
+            <PressScale
+              style={styles.quickItem}
+              accessibilityRole="button"
+              onPress={() => router.push(q.to)}>
+              <View style={[styles.quickIconCircle, { backgroundColor: q.bg }]}>
+                <Ionicons name={q.icon} size={21} color={q.tint} />
+              </View>
+              <Text style={styles.quickLabel} numberOfLines={1}>{q.label}</Text>
+            </PressScale>
+          </FadeIn>
         ))}
       </View>
 
       {/* ── Menu ── */}
       <View style={styles.menuCard}>
         {[
-          { icon: '📊', label: 'Business Analytics', to: '/business/analytics' as const },
-          { icon: '💳', label: 'Payment & Billing', to: '/plans/my-subscription' as const },
-          { icon: '❓', label: 'Help & Support', to: '/help-support' as const },
+          { icon: 'bar-chart-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Business Analytics', to: '/business/analytics' as const },
+          { icon: 'card-outline' as const, tint: '#FF5B00', bg: '#FFEDE3', label: 'Payment & Billing', to: '/plans/my-subscription' as const },
+          { icon: 'help-buoy-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Help & Support', to: '/help-support' as const },
         ].map((m, i) => (
           <Pressable
             key={m.label}
-            style={({ pressed }) => [styles.menuRow, i > 0 && styles.menuRowBorder, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [styles.menuRow, i > 0 && styles.menuRowBorder, pressed && { backgroundColor: '#F5F6F6' }]}
             onPress={() => router.push(m.to)}>
-            <Text style={styles.menuIcon}>{m.icon}</Text>
+            <View style={[styles.tile, { backgroundColor: m.bg }]}>
+              <Ionicons name={m.icon} size={19} color={m.tint} />
+            </View>
             <Text style={styles.menuLabel}>{m.label}</Text>
-            <Text style={styles.menuChevron}>›</Text>
+            <Ionicons name="chevron-forward" size={18} color="#5E6466" />
           </Pressable>
         ))}
       </View>
 
       {/* ── Metrics Stats Grid ── */}
       <View style={styles.metricsGrid}>
-        <View style={styles.metricCard}>
-          <Text style={styles.metricNumber}>{matchingCount}</Text>
-          <Text style={styles.metricLabel}>Category Leads</Text>
-        </View>
+        {FEATURES.requirements && (
+          <>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricNumber}>{matchingCount}</Text>
+              <Text style={styles.metricLabel}>Customer Requirements</Text>
+            </View>
 
-        <View style={styles.metricCard}>
-          <Text style={styles.metricNumber}>{myPostedDemands.length}</Text>
-          <Text style={styles.metricLabel}>Posted Demands</Text>
-        </View>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricNumber}>{myPostedDemands.length}</Text>
+              <Text style={styles.metricLabel}>Posted Demands</Text>
+            </View>
+          </>
+        )}
 
         <Pressable
           style={[styles.metricCard, { borderColor: ORANGE + '40' }]}
@@ -600,27 +625,30 @@ export default function BusinessDashboard() {
         </Pressable>
       </View>
 
-      {/* ── Main Dual Tab Switcher (Customer Leads vs My Posted Demands) ── */}
-      <View style={styles.mainTabSwitcher}>
-        <Pressable
-          style={[styles.mainTabBtn, mainTab === 'leads' && styles.mainTabBtnActive]}
-          onPress={() => setMainTab('leads')}>
-          <Text style={[styles.mainTabText, mainTab === 'leads' && styles.mainTabTextActive]}>
-            🎯 Customer Leads ({filteredDemands.length})
-          </Text>
-        </Pressable>
+      {/* ── Main Dual Tab Switcher (Customer Requirements vs My Posted Demands) — hidden: FEATURES.requirements ── */}
+      {FEATURES.requirements && (
+        <View style={styles.mainTabSwitcher}>
+          <Pressable
+            style={[styles.mainTabBtn, mainTab === 'leads' && styles.mainTabBtnActive]}
+            onPress={() => setMainTab('leads')}>
+            <Text style={[styles.mainTabText, mainTab === 'leads' && styles.mainTabTextActive]}>
+               Customer Requirements ({filteredDemands.length})
+            </Text>
+          </Pressable>
 
-        <Pressable
-          style={[styles.mainTabBtn, mainTab === 'my_demands' && styles.mainTabBtnActive]}
-          onPress={() => setMainTab('my_demands')}>
-          <Text style={[styles.mainTabText, mainTab === 'my_demands' && styles.mainTabTextActive]}>
-            📋 My Posted Demands ({myPostedDemands.length})
-          </Text>
-        </Pressable>
-      </View>
+          <Pressable
+            style={[styles.mainTabBtn, mainTab === 'my_demands' && styles.mainTabBtnActive]}
+            onPress={() => setMainTab('my_demands')}>
+            <Text style={[styles.mainTabText, mainTab === 'my_demands' && styles.mainTabTextActive]}>
+               My Posted Demands ({myPostedDemands.length})
+            </Text>
+          </Pressable>
+        </View>
 
-      {/* ── Sub-filters for Leads ── */}
-      {mainTab === 'leads' && (
+      )}
+
+      {/* ── Sub-filters for customer requirements ── */}
+      {FEATURES.requirements && mainTab === 'leads' && (
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionSub}>
             {businessCategoryNames.length > 0
@@ -637,7 +665,7 @@ export default function BusinessDashboard() {
                   styles.filterPillText,
                   demandFilter === 'my_category' && styles.filterPillTextActive,
                 ]}>
-                🎯 In My Category ({matchingCount})
+                 In My Category ({matchingCount})
               </Text>
             </Pressable>
 
@@ -649,7 +677,7 @@ export default function BusinessDashboard() {
                   styles.filterPillText,
                   demandFilter === 'all' && styles.filterPillTextActive,
                 ]}>
-                🌐 All Leads ({openDemands.length})
+                 All Requirements ({openDemands.length})
               </Text>
             </Pressable>
           </View>
@@ -657,7 +685,7 @@ export default function BusinessDashboard() {
       )}
 
       {/* ── Sub-header for My Posted Demands ── */}
-      {mainTab === 'my_demands' && (
+      {FEATURES.requirements && mainTab === 'my_demands' && (
         <View style={styles.sectionHeader}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={styles.sectionSub}>Requirements you posted as a customer</Text>
@@ -688,7 +716,7 @@ export default function BusinessDashboard() {
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text style={styles.headerTitle}>{businessName}</Text>
-              <Text style={{ fontSize: 12 }}>✏️</Text>
+              <Ionicons name="create-outline" size={14} color={'#000000'} />
             </View>
             <Text style={styles.businessEmailText}>
               {stats?.planName ? `${stats.planName}` : businessEmail || 'Business Account'}
@@ -716,7 +744,7 @@ export default function BusinessDashboard() {
         </View>
       ) : (
         <FlatList
-          data={mainTab === 'leads' ? filteredDemands : myPostedDemands}
+          data={!FEATURES.requirements ? [] : mainTab === 'leads' ? filteredDemands : myPostedDemands}
           keyExtractor={(i) => String(i.demandId || i.id || Math.random())}
           ListHeaderComponent={renderListHeader()}
           renderItem={mainTab === 'leads' ? renderLeadItem : renderMyPostedItem}
@@ -734,35 +762,37 @@ export default function BusinessDashboard() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>📭</Text>
-              <Text style={styles.emptyText}>
-                {mainTab === 'leads'
-                  ? 'No customer leads available in this category right now.'
-                  : 'You have not posted any requirements yet.'}
-              </Text>
-              {mainTab === 'my_demands' && (
-                <Pressable
-                  style={styles.btnCreateEmpty}
-                  onPress={() => router.push('/create-demand')}>
-                  <Text style={styles.btnCreateEmptyText}>+ Post a Requirement</Text>
-                </Pressable>
-              )}
-            </View>
+            !FEATURES.requirements ? null : (
+              <View style={styles.empty}>
+                <Ionicons name="file-tray-outline" size={32} color={'#000000'} />
+                <Text style={styles.emptyText}>
+                  {mainTab === 'leads'
+                    ? 'No customer requirements in this category right now.'
+                    : 'You have not posted any requirements yet.'}
+                </Text>
+                {mainTab === 'my_demands' && (
+                  <Pressable
+                    style={styles.btnCreateEmpty}
+                    onPress={() => router.push('/create-demand')}>
+                    <Text style={styles.btnCreateEmptyText}>+ Post a Requirement</Text>
+                  </Pressable>
+                )}
+              </View>
+            )
           }
         />
       )}
 
-      <BottomTabBar active="leads" variant="business" />
+      <BottomTabBar active="vhome" variant="business" />
 
-      {/* ── Respond to Lead Modal ── */}
+      {/* ── Respond to Requirement Modal ── */}
       <Modal visible={respondModalVisible} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Respond to Customer Demand</Text>
               <Pressable onPress={() => setRespondModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -770,11 +800,11 @@ export default function BusinessDashboard() {
               <View style={styles.demandSummaryBox}>
                 <Text style={styles.summaryTitle}>{selectedDemand.title}</Text>
                 <Text style={styles.summarySub}>
-                  Category: {selectedDemand.category?.categoryName || 'General'} • 📍 {selectedDemand.city || 'India'}
+                  Category: {selectedDemand.category?.categoryName || 'General'} • {selectedDemand.city || 'India'}
                 </Text>
                 {selectedDemand.detailsLocked && (
                   <Text style={styles.lockedNotice}>
-                    ⚠️ Note: Full details are locked on the Free tier.
+                     Note: Full details are locked on the Free tier.
                   </Text>
                 )}
               </View>
@@ -784,7 +814,7 @@ export default function BusinessDashboard() {
             <TextInput
               style={styles.responseInput}
               placeholder="e.g. We can help with this, available this weekend."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={responseMessage}
               onChangeText={setResponseMessage}
               multiline
@@ -796,7 +826,7 @@ export default function BusinessDashboard() {
               onPress={handleSubmitResponse}
               disabled={submitting}>
               {submitting ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color="#000000" />
               ) : (
                 <Text style={styles.btnSubmitResponseText}>Submit Response</Text>
               )}
@@ -812,7 +842,7 @@ export default function BusinessDashboard() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Business Quotes / Responses</Text>
               <Pressable onPress={() => setResponsesModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -878,21 +908,21 @@ const styles = StyleSheet.create({
   avatarCircle: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: 14,
     backgroundColor: ORANGE,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#FFF', fontSize: 18, fontWeight: '800' },
+  avatarText: { color: '#000000', fontSize: 18, fontWeight: '800' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: TEXT, letterSpacing: -0.2 },
   businessEmailText: { fontSize: 12, color: SECONDARY, marginTop: 1 },
   logoutBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  logoutBtnText: { color: '#EF4444', fontSize: 12, fontWeight: '700' },
+  logoutBtnText: { color: '#C81E1E', fontSize: 12, fontWeight: '700' },
 
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 12, fontSize: 14, color: SECONDARY, fontWeight: '600' },
 
-  list: { paddingBottom: 90 },
+  list: { paddingBottom: 128 },
 
   /* ── Hero Card ── */
   heroCard: {
@@ -906,31 +936,36 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 2,
   },
-  heroCardPro: { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' },
-  heroCardFree: { backgroundColor: '#FFFFFF', borderColor: BORDER },
+  heroCardPro: { backgroundColor: '#FFEDE3', borderColor: '#FFEDE3' },
+  heroCardFree: { backgroundColor: '#FFEDE3', borderColor: '#FFEDE3' },
   heroRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   heroBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  heroPlanBadge: { fontSize: 11, fontWeight: '900', color: ORANGE, letterSpacing: 0.5 },
+  heroPlanBadge: { fontSize: 11, fontWeight: '800', color: '#B83E00', letterSpacing: 0.8 },
   statusBadgeSmall: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   statusApproved: { backgroundColor: '#DCFCE7' },
   statusPending: { backgroundColor: '#FEF3C7' },
-  statusBadgeSmallText: { fontSize: 10, fontWeight: '700', color: '#15803D' },
+  statusBadgeSmallText: { fontSize: 10, fontWeight: '700', color: '#166534' },
   heroTitle: { fontSize: 17, fontWeight: '800', color: TEXT, letterSpacing: -0.2 },
   heroSub: { fontSize: 12, color: SECONDARY, marginTop: 4, lineHeight: 17 },
   heroIcon: { fontSize: 32 },
+  heroIconTile: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#FF5B00', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
+  tile: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 
   heroActionsRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   heroPrimaryBtn: {
     flex: 1,
-    backgroundColor: ORANGE,
-    paddingVertical: 11,
-    borderRadius: 12,
+    backgroundColor: '#FF5B00',
+    height: 46,
+    borderRadius: 14,
     alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
   },
-  heroPrimaryBtnText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  heroPrimaryBtnText: { color: '#000000', fontSize: 13, fontWeight: '700' },
   heroSecondaryBtn: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     paddingVertical: 11,
     borderRadius: 12,
     alignItems: 'center',
@@ -940,17 +975,17 @@ const styles = StyleSheet.create({
   /* ── Business Management Card ── */
   bizManagementCard: {
     backgroundColor: CARD,
-    borderRadius: 18,
+    borderRadius: 20,
     marginHorizontal: 16,
     marginTop: 14,
     padding: 16,
     borderWidth: 1,
     borderColor: BORDER,
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
   },
   bizManagementHeader: {
     flexDirection: 'row',
@@ -958,24 +993,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  bizManagementTitle: { fontSize: 15, fontWeight: '800', color: TEXT, letterSpacing: -0.2 },
+  bizManagementTitle: { fontSize: 16, fontWeight: '800', color: TEXT, letterSpacing: -0.2 },
   bizEditLink: { padding: 4 },
-  bizEditLinkText: { fontSize: 12, fontWeight: '700', color: ORANGE },
-  bizManagementSub: { fontSize: 11.5, color: SECONDARY, lineHeight: 16, marginBottom: 14 },
+  bizEditLinkText: { fontSize: 12, fontWeight: '700', color: ORANGE_TEXT },
+  bizManagementSub: { fontSize: 12.5, color: SECONDARY, lineHeight: 18, marginTop: 6, marginBottom: 14 },
   bizManagementBtnsRow: { flexDirection: 'row', gap: 10 },
   bizPrimaryActionBtn: {
     flex: 1,
-    backgroundColor: ORANGE,
-    paddingVertical: 10,
-    borderRadius: 12,
+    backgroundColor: '#FF5B00',
+    paddingVertical: 12,
+    borderRadius: 14,
     alignItems: 'center',
   },
-  bizPrimaryActionBtnText: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
+  bizPrimaryActionBtnText: { color: '#000000', fontSize: 12.5, fontWeight: '800' },
   bizSecondaryActionBtn: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
-    paddingVertical: 10,
-    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    borderRadius: 14,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: BORDER,
@@ -984,43 +1019,44 @@ const styles = StyleSheet.create({
 
   /* ── Metrics Grid ── */
   metricsGrid: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 14 },
-  upgradeLink: { color: ORANGE, fontSize: 11, fontWeight: '800', marginTop: 2 },
+  upgradeLink: { color: ORANGE_TEXT, fontSize: 11, fontWeight: '800', marginTop: 2 },
   quickRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 14 },
   quickItem: {
-    flex: 1, alignItems: 'center', backgroundColor: CARD, borderRadius: 14,
+    alignItems: 'center', backgroundColor: CARD, borderRadius: 18,
     paddingVertical: 12, paddingHorizontal: 4, borderWidth: 1, borderColor: BORDER,
+    shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
   quickIconCircle: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF7ED',
-    justifyContent: 'center', alignItems: 'center', marginBottom: 6,
+    width: 44, height: 44, borderRadius: 15, backgroundColor: '#FFEDE3',
+    justifyContent: 'center', alignItems: 'center', marginBottom: 7,
   },
   quickIcon: { fontSize: 18 },
-  quickLabel: { fontSize: 10, fontWeight: '700', color: TEXT, textAlign: 'center' },
+  quickLabel: { fontSize: 11, fontWeight: '700', color: TEXT, textAlign: 'center' },
   menuCard: {
-    marginHorizontal: 16, marginTop: 14, backgroundColor: CARD, borderRadius: 16,
+    marginHorizontal: 16, marginTop: 14, backgroundColor: CARD, borderRadius: 20,
     borderWidth: 1, borderColor: BORDER, overflow: 'hidden',
   },
-  menuRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
-  menuRowBorder: { borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, gap: 12 },
+  menuRowBorder: { borderTopWidth: 1, borderTopColor: '#E4E6E7' },
   menuIcon: { fontSize: 18 },
   menuLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: TEXT },
   menuChevron: { fontSize: 20, color: SECONDARY },
   metricCard: {
     flex: 1,
     backgroundColor: CARD,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 20,
+    padding: 14,
     borderWidth: 1,
     borderColor: BORDER,
-    alignItems: 'center',
+    shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  metricNumber: { fontSize: 18, fontWeight: '900', color: TEXT },
-  metricLabel: { fontSize: 10, color: SECONDARY, marginTop: 2, fontWeight: '600' },
+  metricNumber: { fontSize: 22, fontWeight: '800', color: TEXT, letterSpacing: -0.4 },
+  metricLabel: { fontSize: 11, color: SECONDARY, marginTop: 3, fontWeight: '600', lineHeight: 15 },
 
   /* ── Dual Tab Switcher ── */
   mainTabSwitcher: {
     flexDirection: 'row',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     borderRadius: 12,
     marginHorizontal: 16,
     marginTop: 18,
@@ -1035,19 +1071,19 @@ const styles = StyleSheet.create({
   },
   mainTabBtnActive: { backgroundColor: CARD, elevation: 1 },
   mainTabText: { fontSize: 12, fontWeight: '700', color: SECONDARY },
-  mainTabTextActive: { color: ORANGE, fontWeight: '800' },
+  mainTabTextActive: { color: ORANGE_TEXT, fontWeight: '800' },
 
   /* ── Sub Sections & Filters ── */
   sectionHeader: { paddingHorizontal: 16, marginTop: 14, marginBottom: 10 },
   sectionSub: { fontSize: 12, color: SECONDARY },
   btnSmallPost: { backgroundColor: ORANGE + '15', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  btnSmallPostText: { color: ORANGE, fontSize: 11, fontWeight: '700' },
+  btnSmallPostText: { color: ORANGE_TEXT, fontSize: 11, fontWeight: '700' },
 
   filterPillsRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  filterPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: '#F3F4F6' },
+  filterPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: '#F5F6F6' },
   filterPillActive: { backgroundColor: ORANGE },
   filterPillText: { fontSize: 12, fontWeight: '600', color: SECONDARY },
-  filterPillTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  filterPillTextActive: { color: '#000000', fontWeight: '700' },
 
   /* ── Demand Cards ── */
   demandCard: {
@@ -1066,21 +1102,21 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   demandTitle: { fontSize: 15, fontWeight: '700', color: TEXT, letterSpacing: -0.2 },
   demandSub: { fontSize: 12, color: SECONDARY, marginTop: 4 },
-  categoryBadge: { backgroundColor: '#F3F4F6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  categoryBadge: { backgroundColor: '#F5F6F6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   categoryBadgeText: { fontSize: 11, fontWeight: '600', color: SECONDARY },
   demandDesc: { fontSize: 13, color: SECONDARY, marginTop: 8, lineHeight: 18 },
 
   lockedStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     padding: 8,
     borderRadius: 8,
     marginTop: 8,
     gap: 6,
   },
   lockedStripIcon: { fontSize: 13 },
-  lockedStripText: { fontSize: 11, color: '#C2410C', fontWeight: '600' },
+  lockedStripText: { fontSize: 11, color: '#B83E00', fontWeight: '600' },
 
   btnRespond: {
     backgroundColor: ORANGE,
@@ -1089,7 +1125,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 12,
   },
-  btnRespondText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  btnRespondText: { color: '#000000', fontSize: 13, fontWeight: '700' },
 
   /* ── My Demands Card ── */
   myDemandCard: {
@@ -1102,16 +1138,16 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
   },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  statusPillText: { fontSize: 10, fontWeight: '700', color: '#15803D' },
+  statusPillText: { fontSize: 10, fontWeight: '700', color: '#166534' },
   viewsBadgeSmall: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E4E6E7',
   },
-  viewsBadgeSmallText: { fontSize: 12, fontWeight: '800', color: '#374151' },
+  viewsBadgeSmallText: { fontSize: 12, fontWeight: '800', color: '#000000' },
   myDemandActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
   btnViewResponses: {
     flex: 1,
@@ -1120,7 +1156,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
-  btnViewResponsesText: { color: ORANGE, fontSize: 12, fontWeight: '700' },
+  btnViewResponsesText: { color: ORANGE_TEXT, fontSize: 12, fontWeight: '700' },
   btnCloseDemand: {
     backgroundColor: '#FEE2E2',
     paddingHorizontal: 14,
@@ -1128,13 +1164,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
-  btnCloseDemandText: { color: '#EF4444', fontSize: 12, fontWeight: '700' },
+  btnCloseDemandText: { color: '#C81E1E', fontSize: 12, fontWeight: '700' },
 
   empty: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 20 },
   emptyIcon: { fontSize: 36, marginBottom: 8 },
   emptyText: { color: SECONDARY, fontSize: 13, fontWeight: '500', textAlign: 'center' },
   btnCreateEmpty: { marginTop: 12, backgroundColor: ORANGE, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
-  btnCreateEmptyText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  btnCreateEmptyText: { color: '#000000', fontSize: 13, fontWeight: '700' },
 
   /* ── Bottom Tab Bar ── */
   centerPostButton: {
@@ -1159,16 +1195,16 @@ const styles = StyleSheet.create({
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   modalTitle: { fontSize: 16, fontWeight: '700', color: TEXT },
   modalClose: { fontSize: 20, color: SECONDARY, padding: 4 },
-  demandSummaryBox: { backgroundColor: '#F9FAFB', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: BORDER },
+  demandSummaryBox: { backgroundColor: '#F5F6F6', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: BORDER },
   summaryTitle: { fontSize: 14, fontWeight: '700', color: TEXT },
   summarySub: { fontSize: 12, color: SECONDARY, marginTop: 2 },
-  lockedNotice: { fontSize: 11, color: '#C2410C', marginTop: 4, fontWeight: '600' },
+  lockedNotice: { fontSize: 11, color: '#B83E00', marginTop: 4, fontWeight: '600' },
   responseLabel: { fontSize: 13, fontWeight: '600', color: TEXT, marginBottom: 8 },
-  responseInput: { borderWidth: 1, borderColor: BORDER, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: TEXT, backgroundColor: '#FAFAFA', height: 100, textAlignVertical: 'top' },
+  responseInput: { borderWidth: 1, borderColor: BORDER, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: TEXT, backgroundColor: '#F5F6F6', height: 100, textAlignVertical: 'top' },
   btnSubmitResponse: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 18 },
-  btnSubmitResponseText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
+  btnSubmitResponseText: { color: '#000000', fontSize: 15, fontWeight: '700' },
 
-  responseItemCard: { backgroundColor: '#F9FAFB', borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: BORDER },
+  responseItemCard: { backgroundColor: '#F5F6F6', borderRadius: 12, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: BORDER },
   respBizName: { fontSize: 14, fontWeight: '700', color: TEXT },
   respMsg: { fontSize: 13, color: SECONDARY, marginVertical: 6 },
   respFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

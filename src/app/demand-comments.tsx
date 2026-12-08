@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -26,12 +27,13 @@ import {
   getDemandComments,
 } from '@/services/user';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 const MAX_LEN = 1000;
 
 export default function DemandCommentsScreen() {
@@ -113,8 +115,8 @@ export default function DemandCommentsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn} hitSlop={8}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={styles.headerTitle}>Comments</Text>
@@ -142,7 +144,7 @@ export default function DemandCommentsScreen() {
             contentContainerStyle={comments.length === 0 ? { flexGrow: 1 } : styles.list}
             ListEmptyComponent={
               <View style={styles.center}>
-                <Text style={styles.emptyIcon}>💬</Text>
+                <Ionicons name="chatbubble-outline" size={32} color={'#000000'} />
                 <Text style={styles.emptyText}>
                   {unavailable ? 'Comments will be available soon' : 'No comments yet. Be the first!'}
                 </Text>
@@ -177,7 +179,7 @@ export default function DemandCommentsScreen() {
             <TextInput
               style={styles.input}
               placeholder="Write a comment..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={text}
               onChangeText={setText}
               multiline
@@ -187,7 +189,7 @@ export default function DemandCommentsScreen() {
               style={[styles.sendBtn, (!text.trim() || sending) && { opacity: 0.5 }]}
               onPress={onSend}
               disabled={!text.trim() || sending}>
-              {sending ? <ActivityIndicator color="#FFF" size="small" /> : <Text style={styles.sendText}>Send</Text>}
+              {sending ? <ActivityIndicator color="#000000" size="small" /> : <Text style={styles.sendText}>Send</Text>}
             </Pressable>
           </View>
         )}
@@ -205,7 +207,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: CARD,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 30 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT },
@@ -231,12 +233,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarText: { fontSize: 14, fontWeight: '800', color: ORANGE },
+  avatarText: { fontSize: 14, fontWeight: '800', color: ORANGE_TEXT },
   nameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   name: { fontSize: 13, fontWeight: '700', color: TEXT },
-  time: { fontSize: 11, color: '#9CA3AF' },
+  time: { fontSize: 11, color: '#5E6466' },
   body: { fontSize: 13, color: TEXT, marginTop: 3, lineHeight: 19 },
-  deleteLink: { fontSize: 11, color: '#DC2626', fontWeight: '700', marginTop: 6 },
+  deleteLink: { fontSize: 11, color: '#C81E1E', fontWeight: '700', marginTop: 6 },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -257,7 +259,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   sendBtn: {
     backgroundColor: ORANGE,
@@ -267,5 +269,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  sendText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+  sendText: { color: '#000000', fontWeight: '800', fontSize: 14 },
 });

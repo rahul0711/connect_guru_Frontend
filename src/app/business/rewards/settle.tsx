@@ -2,8 +2,7 @@
  * Settle dues — pays the full outstanding amount to ConnectGuru through Razorpay,
  * plus the dues statement (ledger) and past settlements.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,8 +27,9 @@ import {
   type RazorpayCheckoutOptions,
   type RazorpaySuccessData,
 } from '@/components/RazorpayCheckoutModal';
+import { CountUp, FadeIn, Progress } from '@/components/motion';
 import { getApiErrorMessage } from '@/lib/api-error';
-import { C, formatDateTime, formatShortDate, GRADIENT_INK, hoursLeft } from '@/lib/brand';
+import { C, formatDateTime, formatShortDate, hoursLeft, SHADOW } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
 import {
   createSettlement,
@@ -119,41 +119,60 @@ export default function SettleDuesScreen() {
           <ScrollView
             contentContainerStyle={st.content}
             refreshControl={<RefreshControl refreshing={account.refreshing} onRefresh={refresh} tintColor={C.primary} />}>
-            <LinearGradient {...GRADIENT_INK} style={st.ink}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={st.inkLabel}>Dues to ConnectGuru</Text>
-                <Pill tone={a.loyaltyStatus === 'Active' ? 'success' : 'danger'} label={a.loyaltyStatus} />
+            <FadeIn style={st.due}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.dueLabel}>Amount due</Text>
+                  <CountUp value={a.outstandingAmount} format={n => formatRupees(n)} style={st.dueAmount} />
+                </View>
+                <View style={[st.statusChip, { backgroundColor: a.loyaltyStatus === 'Active' ? C.successSoft : C.dangerSoft }]}>
+                  <View style={[st.statusDot, { backgroundColor: a.loyaltyStatus === 'Active' ? C.success : C.danger }]} />
+                  <Text style={[st.statusText, { color: a.loyaltyStatus === 'Active' ? C.success : C.danger }]}>{a.loyaltyStatus}</Text>
+                </View>
               </View>
-              <Text style={st.inkAmount}>{formatRupees(a.outstandingAmount)}</Text>
-              <Text style={st.inkNote}>{a.statusMessage}</Text>
-              {!!a.dueBy && a.outstandingAmount > 0 && (
-                <Text style={st.inkDue}>
-                  Due by {formatShortDate(a.dueBy)} · {Math.ceil(hoursLeft(a.dueBy) / 24)} days left
-                </Text>
-              )}
-            </LinearGradient>
+              <View style={{ marginTop: 14 }}>
+                <Progress
+                  value={a.amountLimit > 0 ? a.outstandingAmount / a.amountLimit : 0}
+                  track={C.muted}
+                  colors={a.amountLimit > 0 && a.outstandingAmount / a.amountLimit >= 0.85 ? ['#C81E1E', '#C81E1E'] : ['#FF5B00', '#FF5B00']}
+                />
+              </View>
+              <View style={st.cards}>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.cardLabel}>Amount limit</Text>
+                  <Text style={st.cardValue}>{formatRupees(a.amountLimit)}</Text>
+                  <Text style={st.cardSub}>{formatRupees(a.roomLeft)} room left</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.cardLabel}>Settlement cycle</Text>
+                  <Text style={st.cardValue}>
+                    {a.settlementCycleDays} days
+                    {!!a.dueBy && a.outstandingAmount > 0 ? ` · ${Math.max(0, Math.ceil(hoursLeft(a.dueBy) / 24))} left` : ''}
+                  </Text>
+                  <Text style={st.cardSub}>
+                    {a.dueBy && a.outstandingAmount > 0
+                      ? `Due by ${formatShortDate(a.dueBy)}`
+                      : a.lastSettledAt
+                        ? `Last paid ${formatShortDate(a.lastSettledAt)}`
+                        : 'Not settled yet'}
+                  </Text>
+                </View>
+              </View>
+            </FadeIn>
 
-            <View style={st.cards}>
-              <Card style={{ flex: 1 }}>
-                <Text style={st.cardLabel}>Amount limit</Text>
-                <Text style={st.cardValue}>{formatRupees(a.amountLimit)}</Text>
-                <Text style={st.cardSub}>{formatRupees(a.roomLeft)} room left</Text>
-              </Card>
-              <Card style={{ flex: 1 }}>
-                <Text style={st.cardLabel}>Settlement cycle</Text>
-                <Text style={st.cardValue}>{a.settlementCycleDays} days</Text>
-                <Text style={st.cardSub}>
-                  {a.lastSettledAt ? `Last paid ${formatShortDate(a.lastSettledAt)}` : 'Not settled yet'}
-                </Text>
-              </Card>
+            {!!a.statusMessage && (
+              <Banner
+                tone={a.loyaltyStatus === 'Active' ? 'info' : 'danger'}
+                icon={a.loyaltyStatus === 'Active' ? 'information-circle-outline' : 'alert-circle-outline'}
+                text={a.statusMessage}
+                style={{ marginTop: 14 }}
+              />
+            )}
+
+            <View style={st.secure}>
+              <Ionicons name="shield-checkmark-outline" size={15} color={C.success} />
+              <Text style={st.secureText}>Secure payment via Razorpay · UPI, cards or net banking</Text>
             </View>
-
-            <Banner
-              icon="shield-checkmark-outline"
-              tone="success"
-              text="Secure payment by Razorpay — UPI, cards or net banking. No card details are stored."
-              style={{ marginTop: 14 }}
-            />
 
             <View style={{ marginTop: 22, marginBottom: 12 }}>
               <Segmented
@@ -251,14 +270,17 @@ export default function SettleDuesScreen() {
 
 const st = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 24 },
-  ink: { borderRadius: 22, padding: 20 },
-  inkLabel: { color: '#8A93A8', fontSize: 14 },
-  inkAmount: { color: '#fff', fontSize: 40, fontWeight: '800', letterSpacing: -1, marginTop: 6 },
-  inkNote: { color: '#B8C0D4', fontSize: 13, marginTop: 6, lineHeight: 18 },
-  inkDue: { color: '#FFD9B8', fontSize: 13, marginTop: 8, fontWeight: '700' },
+  due: { backgroundColor: C.card, borderRadius: 22, padding: 20, borderWidth: 1, borderColor: C.border, ...SHADOW },
+  dueLabel: { color: C.mutedFg, fontSize: 13, fontWeight: '700' },
+  dueAmount: { color: C.fg, fontSize: 36, fontWeight: '800', letterSpacing: -1, marginTop: 4 },
+  statusChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontSize: 12, fontWeight: '800' },
+  secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
+  secureText: { fontSize: 12, color: C.mutedFg, fontWeight: '600' },
   cards: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  cardLabel: { fontSize: 13, color: C.mutedFg },
-  cardValue: { fontSize: 20, fontWeight: '800', color: C.fg, marginTop: 4 },
+  cardLabel: { fontSize: 12, color: C.mutedFg, fontWeight: '700' },
+  cardValue: { fontSize: 17, fontWeight: '800', color: C.fg, marginTop: 3 },
   cardSub: { fontSize: 12, color: C.mutedFg, marginTop: 2 },
   empty: { textAlign: 'center', color: C.mutedFg, paddingVertical: 20 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },

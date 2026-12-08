@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -23,12 +24,13 @@ import {
 } from '@/services/admin';
 import { getSavedBusinesses, unsaveBusiness } from '@/services/social';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 export default function SavedBusinessesScreen() {
   const router = useRouter();
@@ -72,8 +74,8 @@ export default function SavedBusinessesScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn} hitSlop={8}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Saved Businesses</Text>
         <View style={{ width: 30 }} />
@@ -100,7 +102,7 @@ export default function SavedBusinessesScreen() {
           }
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyIcon}>🔖</Text>
+              <Ionicons name="bookmark-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>
                 {unavailable ? 'Saved businesses will be available soon' : 'No saved businesses yet'}
               </Text>
@@ -130,9 +132,9 @@ export default function SavedBusinessesScreen() {
                   <Text style={styles.name} numberOfLines={1}>{item.businessName}</Text>
                   <Text style={styles.sub} numberOfLines={1}>
                     {resolveBusinessCategoryName(item)}
-                    {rating ? `  •  ⭐ ${rating.toFixed(1)}` : ''}
+                    {rating ?` • ${rating.toFixed(1)}` :''}
                   </Text>
-                  {location ? <Text style={styles.loc} numberOfLines={1}>📍 {location}</Text> : null}
+                  {location ?<Text style={styles.loc} numberOfLines={1}>{location}</Text> : null}
                 </View>
                 <Pressable onPress={() => onUnsave(item)} hitSlop={10} style={styles.unsave}>
                   <Text style={styles.unsaveText}>Remove</Text>
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: CARD,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 30 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
@@ -175,12 +177,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
   },
-  image: { width: 56, height: 56, borderRadius: 12, backgroundColor: '#F3F4F6' },
+  image: { width: 56, height: 56, borderRadius: 12, backgroundColor: '#F5F6F6' },
   avatar: { justifyContent: 'center', alignItems: 'center', backgroundColor: ORANGE + '15' },
-  avatarText: { fontSize: 22, fontWeight: '800', color: ORANGE },
+  avatarText: { fontSize: 22, fontWeight: '800', color: ORANGE_TEXT },
   name: { fontSize: 15, fontWeight: '800', color: TEXT },
   sub: { fontSize: 12, color: SECONDARY, marginTop: 2 },
   loc: { fontSize: 12, color: SECONDARY, marginTop: 2 },
   unsave: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#FEF2F2' },
-  unsaveText: { color: '#DC2626', fontSize: 11, fontWeight: '800' },
+  unsaveText: { color: '#C81E1E', fontSize: 11, fontWeight: '800' },
 });

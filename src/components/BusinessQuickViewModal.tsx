@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import {
@@ -19,9 +20,10 @@ import {
   type Business,
 } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 
 export function BusinessQuickViewModal({
   visible,
@@ -123,7 +125,7 @@ export function BusinessQuickViewModal({
 
             {/* Close Icon Button */}
             <Pressable style={styles.closeBtn} onPress={onClose}>
-              <Text style={styles.closeBtnText}>✕</Text>
+              <Ionicons name="close" size={15} color={'#FFFFFF'} />
             </Pressable>
 
             {/* Status Pill Badge */}
@@ -135,7 +137,7 @@ export function BusinessQuickViewModal({
                 isSuspended && styles.statusBadgeSuspended,
               ]}>
               <Text style={styles.statusBadgeIcon}>
-                {isApproved ? '✅' : isRejected ? '🚫' : isSuspended ? '⏸' : '⏱️'}
+                {isApproved ?'' : isRejected ?'' : isSuspended ?'' :''}
               </Text>
               <Text
                 style={[
@@ -154,7 +156,7 @@ export function BusinessQuickViewModal({
             <View style={styles.titleSection}>
               <Text style={styles.bizTitle}>{activeBiz.businessName}</Text>
               <View style={styles.categoryPill}>
-                <Text style={styles.categoryPillText}>📂 {categoryName}</Text>
+                <Text style={styles.categoryPillText}>{categoryName}</Text>
               </View>
             </View>
 
@@ -168,7 +170,7 @@ export function BusinessQuickViewModal({
             {/* Rejection Reason Alert if Rejected */}
             {isRejected && activeBiz.rejectionReason && (
               <View style={styles.rejectionBox}>
-                <Text style={styles.rejectionTitle}>⚠️ Rejection Reason</Text>
+                <Text style={styles.rejectionTitle}>Rejection Reason</Text>
                 <Text style={styles.rejectionText}>{activeBiz.rejectionReason}</Text>
               </View>
             )}
@@ -176,7 +178,7 @@ export function BusinessQuickViewModal({
             {/* Info Items List */}
             <View style={styles.infoSection}>
               <View style={styles.infoItem}>
-                <Text style={styles.infoIcon}>📍</Text>
+                <Ionicons name="location-outline" size={17} color={'#000000'} />
                 <View style={styles.infoTextWrapper}>
                   <Text style={styles.infoLabel}>Address</Text>
                   <Text style={styles.infoValue}>{fullAddress}</Text>
@@ -185,7 +187,7 @@ export function BusinessQuickViewModal({
 
               {activeBiz.phoneNumber && (
                 <Pressable style={styles.infoItem} onPress={handleCall}>
-                  <Text style={styles.infoIcon}>📞</Text>
+                  <Ionicons name="call-outline" size={17} color={'#000000'} />
                   <View style={styles.infoTextWrapper}>
                     <Text style={styles.infoLabel}>Phone Number</Text>
                     <Text style={[styles.infoValue, styles.linkText]}>{activeBiz.phoneNumber}</Text>
@@ -195,7 +197,7 @@ export function BusinessQuickViewModal({
 
               {activeBiz.email && (
                 <Pressable style={styles.infoItem} onPress={handleEmail}>
-                  <Text style={styles.infoIcon}>✉️</Text>
+                  <Ionicons name="mail-outline" size={17} color={'#000000'} />
                   <View style={styles.infoTextWrapper}>
                     <Text style={styles.infoLabel}>Email Address</Text>
                     <Text style={[styles.infoValue, styles.linkText]}>{activeBiz.email}</Text>
@@ -205,7 +207,7 @@ export function BusinessQuickViewModal({
 
               {activeBiz.ownerName && (
                 <View style={styles.infoItem}>
-                  <Text style={styles.infoIcon}>👤</Text>
+                  <Ionicons name="person-outline" size={17} color={'#000000'} />
                   <View style={styles.infoTextWrapper}>
                     <Text style={styles.infoLabel}>Business Owner</Text>
                     <Text style={styles.infoValue}>{activeBiz.ownerName}</Text>
@@ -214,7 +216,7 @@ export function BusinessQuickViewModal({
               )}
 
               <View style={styles.infoItem}>
-                <Text style={styles.infoIcon}>📅</Text>
+                <Ionicons name="calendar-outline" size={17} color={'#000000'} />
                 <View style={styles.infoTextWrapper}>
                   <Text style={styles.infoLabel}>Submitted Date</Text>
                   <Text style={styles.infoValue}>{dateText}</Text>
@@ -223,7 +225,7 @@ export function BusinessQuickViewModal({
 
               {activeBiz.description && (
                 <View style={styles.infoItem}>
-                  <Text style={styles.infoIcon}>📝</Text>
+                  <Ionicons name="reader-outline" size={17} color={'#000000'} />
                   <View style={styles.infoTextWrapper}>
                     <Text style={styles.infoLabel}>About Business</Text>
                     <Text style={styles.infoValue}>{activeBiz.description}</Text>
@@ -233,7 +235,7 @@ export function BusinessQuickViewModal({
 
               {activeBiz.services && activeBiz.services.length > 0 && (
                 <View style={styles.infoItem}>
-                  <Text style={styles.infoIcon}>🏷️</Text>
+                  <Ionicons name="tag-outline" size={17} color={'#000000'} />
                   <View style={styles.infoTextWrapper}>
                     <Text style={styles.infoLabel}>Services Offered</Text>
                     <View style={styles.servicesGrid}>
@@ -296,7 +298,7 @@ const styles = StyleSheet.create({
   },
   headerBanner: {
     height: 140,
-    backgroundColor: '#FFF3EB',
+    backgroundColor: '#FFEDE3',
     position: 'relative',
     justifyContent: 'center',
     alignItems: 'center',
@@ -313,19 +315,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#FFE4D6',
+    borderColor: '#FFEDE3',
   },
   bannerAvatarText: {
     fontSize: 32,
     fontWeight: '700',
-    color: ORANGE,
+    color: ORANGE_TEXT,
   },
   closeBtn: {
     position: 'absolute',
     top: 12,
     right: 12,
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     borderRadius: 16,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
     justifyContent: 'center',
@@ -343,9 +345,9 @@ const styles = StyleSheet.create({
     left: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -353,12 +355,12 @@ const styles = StyleSheet.create({
   },
   statusBadgeApproved: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   statusBadgeRejected: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  statusBadgeSuspended: { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB' },
+  statusBadgeSuspended: { backgroundColor: '#F5F6F6', borderColor: '#E4E6E7' },
   statusBadgeIcon: { fontSize: 11 },
-  statusBadgeText: { fontSize: 12, fontWeight: '700', color: '#EA580C' },
-  statusBadgeTextApproved: { color: '#16A34A' },
-  statusBadgeTextRejected: { color: '#DC2626' },
-  statusBadgeTextSuspended: { color: '#6B7280' },
+  statusBadgeText: { fontSize: 12, fontWeight: '700', color: '#B83E00' },
+  statusBadgeTextApproved: { color: '#166534' },
+  statusBadgeTextRejected: { color: '#C81E1E' },
+  statusBadgeTextSuspended: { color: '#5E6466' },
 
   contentScroll: {
     paddingHorizontal: 18,
@@ -375,7 +377,7 @@ const styles = StyleSheet.create({
   },
   categoryPill: {
     alignSelf: 'flex-start',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -393,12 +395,12 @@ const styles = StyleSheet.create({
     gap: 8,
     marginVertical: 8,
     padding: 8,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderRadius: 10,
   },
   loaderText: {
     fontSize: 12,
-    color: ORANGE,
+    color: ORANGE_TEXT,
     fontWeight: '600',
   },
 
@@ -413,7 +415,7 @@ const styles = StyleSheet.create({
   rejectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#DC2626',
+    color: '#C81E1E',
     marginBottom: 2,
   },
   rejectionText: {
@@ -452,7 +454,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   linkText: {
-    color: ORANGE,
+    color: ORANGE_TEXT,
     fontWeight: '600',
   },
   servicesGrid: {
@@ -462,9 +464,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   serviceTag: {
-    backgroundColor: '#FFF3EB',
+    backgroundColor: '#FFEDE3',
     borderWidth: 1,
-    borderColor: '#FFE4D6',
+    borderColor: '#FFEDE3',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -472,7 +474,7 @@ const styles = StyleSheet.create({
   serviceTagText: {
     fontSize: 11,
     fontWeight: '600',
-    color: ORANGE,
+    color: ORANGE_TEXT,
   },
 
   modalFooter: {
@@ -480,7 +482,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: '#F5F6F6',
     backgroundColor: '#FFFFFF',
     gap: 10,
   },
@@ -488,7 +490,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 42,
     borderRadius: 14,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -508,6 +510,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#000000',
   },
 });

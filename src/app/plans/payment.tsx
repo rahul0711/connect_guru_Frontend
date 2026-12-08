@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -26,13 +27,14 @@ import {
   type PaymentVerifyData,
 } from '@/services/subscriptions';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
-const GREEN = '#16A34A';
+const BORDER = '#F5F6F6';
+const GREEN = '#166534';
 
 export default function PaymentScreen() {
   const router = useRouter();
@@ -101,7 +103,7 @@ export default function PaymentScreen() {
       if (!razorpayOrder) {
         setProcessing(false);
         const isFree = priceNum === 0;
-        const alertTitle = isFree ? 'Plan Activated 🎉' : 'Subscription Already Active';
+        const alertTitle = isFree ?'Plan Activated' :'Subscription Already Active';
         Alert.alert(
           alertTitle,
           response.message || (isFree ? `${subscription.planName || planName} has been activated.` : 'You already have an active subscription for this plan.'),
@@ -195,8 +197,8 @@ export default function PaymentScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Top Header Navigation ── */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Review & Pay</Text>
         <View style={{ width: 32 }} />
@@ -214,7 +216,7 @@ export default function PaymentScreen() {
         <View style={styles.summaryCard}>
           <View style={styles.summaryRow}>
             <View style={styles.iconBox}>
-              <Text style={styles.crownIcon}>{priceNum > 0 ? '👑' : '✨'}</Text>
+              <Text style={styles.crownIcon}>{priceNum >0 ?'' :''}</Text>
             </View>
             <View style={styles.summaryDetails}>
               <Text style={styles.summaryPlanName}>{planName} Plan</Text>
@@ -237,9 +239,9 @@ export default function PaymentScreen() {
             <Text style={styles.breakdownLabel}>GST / Taxes</Text>
             <Text style={styles.breakdownValue}>Included</Text>
           </View>
-          <View style={[styles.breakdownRow, { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#FED7AA' }]}>
+          <View style={[styles.breakdownRow, { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#FFEDE3' }]}>
             <Text style={[styles.breakdownLabel, { fontWeight: '800', color: TEXT }]}>Total Payable</Text>
-            <Text style={[styles.breakdownValue, { fontWeight: '900', color: ORANGE, fontSize: 16 }]}>
+            <Text style={[styles.breakdownValue, { fontWeight: '900', color: ORANGE_TEXT, fontSize: 16 }]}>
               ₹{priceNum.toLocaleString('en-IN')}
             </Text>
           </View>
@@ -253,7 +255,7 @@ export default function PaymentScreen() {
 
             <View style={styles.razorpayCard}>
               <View style={styles.razorpayHeader}>
-                <Text style={styles.razorpayLogo}>⚡ Razorpay Secure Checkout</Text>
+                <Text style={styles.razorpayLogo}>Razorpay Secure Checkout</Text>
               </View>
               <Text style={styles.razorpayDesc}>
                 Encrypted and processed through Razorpay payment gateway.
@@ -262,19 +264,19 @@ export default function PaymentScreen() {
               {/* Payment Method Badges */}
               <View style={styles.badgesRow}>
                 <View style={styles.payBadge}>
-                  <Text style={[styles.badgeText, { color: '#00833E', fontWeight: '800' }]}>UPI / GPay</Text>
+                  <Text style={[styles.badgeText, { color: '#000000', fontWeight: '800' }]}>UPI / GPay</Text>
                 </View>
                 <View style={styles.payBadge}>
-                  <Text style={[styles.badgeText, { color: '#1A1F71', fontWeight: '800' }]}>VISA</Text>
+                  <Text style={[styles.badgeText, { color: '#000000', fontWeight: '800' }]}>VISA</Text>
                 </View>
                 <View style={styles.payBadge}>
-                  <Text style={[styles.badgeText, { color: '#EB001B', fontWeight: '800' }]}>Mastercard</Text>
+                  <Text style={[styles.badgeText, { color: '#000000', fontWeight: '800' }]}>Mastercard</Text>
                 </View>
                 <View style={styles.payBadge}>
-                  <Text style={[styles.badgeText, { color: '#00BAF2', fontWeight: '800' }]}>Paytm</Text>
+                  <Text style={[styles.badgeText, { color: '#000000', fontWeight: '800' }]}>Paytm</Text>
                 </View>
                 <View style={styles.payBadge}>
-                  <Text style={[styles.badgeText, { color: '#4B5563', fontWeight: '800' }]}>NetBanking</Text>
+                  <Text style={[styles.badgeText, { color: '#5E6466', fontWeight: '800' }]}>NetBanking</Text>
                 </View>
               </View>
             </View>
@@ -308,7 +310,7 @@ export default function PaymentScreen() {
 
         {/* 100% Secure Guarantee */}
         <View style={styles.secureFooter}>
-          <Text style={styles.secureIcon}>🔒</Text>
+          <Ionicons name="lock-closed-outline" size={15} color={'#000000'} />
           <Text style={styles.secureText}>256-Bit SSL Encrypted & Verified</Text>
         </View>
       </ScrollView>
@@ -327,10 +329,10 @@ export default function PaymentScreen() {
         <View style={styles.successOverlay}>
           <View style={styles.successModalCard}>
             <View style={styles.successIconCircle}>
-              <Text style={styles.successCheckIcon}>✓</Text>
+              <Ionicons name="checkmark" size={32} color={GREEN} />
             </View>
 
-            <Text style={styles.successTitle}>Payment Verified 🎉</Text>
+            <Text style={styles.successTitle}>Payment Verified</Text>
             <Text style={styles.successSub}>
               Your subscription to <Text style={{ fontWeight: '700', color: TEXT }}>{planName}</Text> has been activated successfully!
             </Text>
@@ -396,22 +398,22 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 },
 
   statusBanner: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
+    backgroundColor: '#F5F6F6',
+    borderColor: '#E4E6E7',
     borderWidth: 1,
     borderRadius: 12,
     padding: 12,
     marginBottom: 16,
   },
-  statusBannerText: { fontSize: 13, color: '#1E40AF', textAlign: 'center', fontWeight: '500' },
+  statusBannerText: { fontSize: 13, color: '#000000', textAlign: 'center', fontWeight: '500' },
 
   /* Summary Card */
   summaryCard: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     marginBottom: 24,
   },
   summaryRow: { flexDirection: 'row', alignItems: 'center' },
@@ -419,7 +421,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#FFEDD5',
+    backgroundColor: '#FFEDE3',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -428,11 +430,11 @@ const styles = StyleSheet.create({
   summaryDetails: { flex: 1 },
   summaryPlanName: { fontSize: 18, fontWeight: '800', color: TEXT },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 4 },
-  summaryPrice: { fontSize: 22, fontWeight: '800', color: ORANGE },
+  summaryPrice: { fontSize: 22, fontWeight: '800', color: ORANGE_TEXT },
   summaryPeriod: { fontSize: 13, color: SECONDARY, marginLeft: 4, fontWeight: '600' },
   validityText: { fontSize: 12, color: SECONDARY, marginTop: 4 },
 
-  divider: { height: 1, backgroundColor: '#FED7AA', marginVertical: 14 },
+  divider: { height: 1, backgroundColor: '#FFEDE3', marginVertical: 14 },
 
   breakdownRow: {
     flexDirection: 'row',
@@ -461,14 +463,14 @@ const styles = StyleSheet.create({
     elevation: 1.5,
   },
   razorpayHeader: { marginBottom: 8 },
-  razorpayLogo: { fontSize: 16, fontWeight: '800', color: '#0284C7' },
+  razorpayLogo: { fontSize: 16, fontWeight: '800', color: '#000000' },
   razorpayDesc: { fontSize: 13, color: SECONDARY, textAlign: 'center', lineHeight: 18, marginBottom: 16 },
 
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   payBadge: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F5F6F6',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E4E6E7',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -527,7 +529,7 @@ const styles = StyleSheet.create({
   successTitle: { fontSize: 20, fontWeight: '800', color: TEXT, marginBottom: 8 },
   successSub: { fontSize: 14, color: SECONDARY, textAlign: 'center', lineHeight: 20, marginBottom: 18 },
   receiptBox: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F6F6',
     borderRadius: 14,
     padding: 14,
     width: '100%',
@@ -550,7 +552,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  btnSuccessDoneText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  btnSuccessDoneText: { color: '#000000', fontSize: 15, fontWeight: '800' },
   btnSuccessHome: {
     paddingVertical: 8,
     width: '100%',

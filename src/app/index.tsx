@@ -1,7 +1,9 @@
 /**
- * Welcome screen — first screen for signed-out users. Get started → Sign up, Log in → Login.
+ * Welcome screen — first screen of both apps. "Log in" → OTP sign-in; "Create an account and
+ * get started" → sign-up (customer: /register-otp, vendor: /register).
+ * Everything sits above the system navigation bar (useBottomSafeHeight).
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -10,29 +12,27 @@ import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, GRADIENT_PRIMARY } from '@/lib/brand';
+import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
+import { IS_VENDOR_APP } from '@/lib/app-variant';
+
+import { C } from '@/lib/brand';
 import { F } from '@/lib/fonts';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const STEPS: { icon: IconName; dark?: boolean; title: string; text: string }[] = [
-  {
-    icon: 'pencil-outline',
-    title: 'Post what you need',
-    text: 'A plumber, a caterer, 50 kg of rice…',
-  },
-  {
-    icon: 'storefront-outline',
-    dark: true,
-    title: 'Local shops send quotes',
-    text: 'Compare and pick the best one',
-  },
-  {
-    icon: 'gift-outline',
-    title: 'Earn points on every bill',
-    text: "Scan the shop's QR, redeem rewards",
-  },
-];
+const SIGN_UP = IS_VENDOR_APP ? ('/register' as const) : ('/register-otp' as const);
+
+const STEPS: { icon: IconName; dark?: boolean; title: string; text: string }[] = IS_VENDOR_APP
+  ? [
+      { icon: 'qr-code-outline', title: 'Put your QR on the counter', text: 'Customers scan it after paying' },
+      { icon: 'receipt-outline', dark: true, title: 'Check customer bills', text: 'Approve, correct or roll back' },
+      { icon: 'wallet-outline', title: 'Settle dues, stay active', text: 'Pay in the app, keep rewards on' },
+    ]
+  : [
+      { icon: 'storefront-outline', title: 'Find trusted local shops', text: 'Bakeries, cafés, electricians…' },
+      { icon: 'scan-outline', dark: true, title: "Pay, then scan the shop's QR", text: 'Points land in your wallet' },
+      { icon: 'gift-outline', title: 'Redeem rewards', text: 'Vouchers, treats and more' },
+    ];
 
 /** Floating category chips; x/y are fractions of the hero box, `right` anchors from the right edge. */
 const CHIPS: {
@@ -57,6 +57,7 @@ const CHIPS: {
 export default function WelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const bottomSafe = useBottomSafeHeight();
   const { width, height } = useWindowDimensions();
 
   // Light status-bar icons over the dark hero; back to dark for the next (light) screens.
@@ -76,14 +77,15 @@ export default function WelcomeScreen() {
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          paddingBottom: Math.max(insets.bottom, 16) + 8,
+          // Keeps both buttons above the phone's back/home/recent buttons.
+          paddingBottom: bottomSafe + 16,
         }}
         showsVerticalScrollIndicator={false}
         bounces={false}>
         {/* ── Hero ── */}
         <View style={[st.hero, { height: heroH }]}>
           <LinearGradient
-            colors={['#222A49', '#151A2E', '#0E1222']}
+            colors={['#000000', '#000000', '#5A2200']}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 0.6, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -127,7 +129,7 @@ export default function WelcomeScreen() {
               key={c.label}
               style={[st.chip, { top: heroH * c.y - 18 }, c.right ? { right: width * c.x } : { left: width * c.x }]}>
               <View style={st.chipIcon}>
-                <Ionicons name={c.icon} size={14} color="#FFFFFF" />
+                <Ionicons name={c.icon} size={14} color="#000000" />
               </View>
               <Text style={st.chipText}>{c.label}</Text>
             </View>
@@ -184,10 +186,11 @@ export default function WelcomeScreen() {
         <View style={st.body}>
           <Text style={st.welcome}>WELCOME TO</Text>
           <Text style={st.title} accessibilityRole="header">
-            Connect <Text style={{ color: C.primary }}>Guru</Text>
+            Connect <Text style={{ color: C.primaryDark }}>Guru</Text>
+            {IS_VENDOR_APP ? <Text style={{ color: C.fg }}> Vendor</Text> : null}
           </Text>
           <Text style={st.tagline} numberOfLines={1} adjustsFontSizeToFit>
-            Local shops. Trusted services. Rewarding connections.
+            {IS_VENDOR_APP ? 'Reward your customers. Win repeat visits.' : 'Local shops. Trusted services. Rewarding connections.'}
           </Text>
 
           <View style={st.card}>
@@ -212,22 +215,18 @@ export default function WelcomeScreen() {
           <View style={{ flex: 1, minHeight: 16 }} />
 
           <Pressable
-            onPress={() => router.push('/register')}
+            onPress={() => router.push('/login')}
             accessibilityRole="button"
             style={({ pressed }) => [st.ctaShadow, pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] }]}>
-            <LinearGradient
-              colors={GRADIENT_PRIMARY.colors}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={st.cta}>
-              <Text style={st.ctaText}>Get started</Text>
+            <View style={st.cta}>
+              <Text style={st.ctaText}>Log in</Text>
               <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-            </LinearGradient>
+            </View>
           </Pressable>
 
-          <Pressable onPress={() => router.push('/login')} hitSlop={10} accessibilityRole="button" style={st.loginRow}>
+          <Pressable onPress={() => router.push(SIGN_UP)} hitSlop={10} accessibilityRole="button" style={st.loginRow}>
             <Text style={st.loginText}>
-              Already have an account? <Text style={st.loginLink}>Log in</Text>
+              New here? <Text style={st.loginLink}>Create an account and get started</Text>
             </Text>
           </Pressable>
         </View>
@@ -380,6 +379,7 @@ const st = StyleSheet.create({
   },
   cta: {
     height: 58,
+    backgroundColor: C.primary,
     borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
@@ -389,5 +389,5 @@ const st = StyleSheet.create({
   ctaText: { fontFamily: F.extraBold, fontSize: 17, color: '#FFFFFF' },
   loginRow: { alignItems: 'center', paddingTop: 14, paddingBottom: 4 },
   loginText: { fontFamily: F.bold, fontSize: 14, color: C.fg },
-  loginLink: { fontFamily: F.extraBold, color: C.primary },
+  loginLink: { fontFamily: F.extraBold, color: C.primaryDark },
 });

@@ -44,7 +44,7 @@ export default function CompaniesScreen() {
             leading={<Avatar name={b.businessName} image={resolveImageUrl(b.coverImage)} />}
             title={b.businessName}
             subtitle={[b.ownerName, b.city, b.categories].filter(Boolean).join(' · ')}
-            meta={`★ ${b.rating ? b.rating.toFixed(1) : '—'} · ${num(b.responseCount)} responses · ${num(b.inquiryCount)} inquiries · ${day(b.createdAt)}`}
+            meta={`${b.rating ? b.rating.toFixed(1) :'—'} · ${num(b.responseCount)} responses · ${num(b.inquiryCount)} inquiries · ${day(b.createdAt)}`}
             right={
               <>
                 <StatusPill status={b.status} />

@@ -1,7 +1,7 @@
 /**
  * Redeem reward — reward details, "You have − Cost = Left", delivery details for physical rewards.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -175,7 +175,7 @@ export default function RewardDetailScreen() {
 function Maths({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
     <View style={{ alignItems: 'center', flex: 1 }}>
-      <Text style={[st.mathsValue, highlight && { color: C.primary }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[st.mathsValue, highlight && { color: C.primaryDark }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
       <Text style={st.mathsLabel}>{label}</Text>

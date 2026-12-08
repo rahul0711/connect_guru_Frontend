@@ -1,35 +1,61 @@
 /**
- * Design tokens for the rewards screens (from the ConnectGuru rewards design).
- * Older screens keep their own palette; new and updated screens use these.
+ * Theme tokens (Connect Guru brand spec). Contrast rules (WCAG AA):
+ * - Orange fills (#FF5B00) carry BLACK text and icons (6.8:1); white on orange fails (3.1:1).
+ * - Orange text on white or light surfaces uses primaryDark #B83E00 (5.6:1), never #FF5B00.
+ * - Middle grey #9FA4A6 is for text on black only (8.3:1); on white use mutedFg #5E6466 (6.0:1).
+ * Status colours (success / warning / danger) stay for meaning: approve, pending, roll back.
  */
 export const C = {
-  primary: '#E84E10',
-  primarySoft: '#FFE7D7',
-  accentFg: '#64230D',
-  bg: '#FAF6F1',
+  primary: '#FF5B00',
+  /** Text and icons placed on a primary (orange) fill. */
+  onPrimary: '#000000',
+  /** Orange text on white / light surfaces. */
+  primaryDark: '#B83E00',
+  /** Selected states, tinted tiles. */
+  primarySoft: '#FFEDE3',
+  /** Orange on black cards. */
+  primaryLight: '#FF5B00',
+  accentFg: '#B83E00',
+  bg: '#F5F6F6',
   card: '#FFFFFF',
-  fg: '#0F1624',
-  muted: '#F2EEE9',
-  mutedFg: '#636975',
-  border: '#E5E0DA',
-  navy: '#161E35',
-  success: '#1C985A',
-  successSoft: '#DAF7E3',
-  warning: '#DA950B',
-  warningSoft: '#FFF0CC',
-  warningFg: '#7A4E00',
-  danger: '#DB2B33',
-  dangerSoft: '#FFE7E4',
+  fg: '#000000',
+  muted: '#F5F6F6',
+  mutedFg: '#5E6466',
+  grey: '#9FA4A6',
+  border: '#E4E6E7',
+  /** Dark cards (were navy in the first design). */
+  navy: '#000000',
+  navySoft: '#F5F6F6',
+  /** Secondary text on dark cards. */
+  navyMuted: '#9FA4A6',
+  success: '#166534',
+  successSoft: '#E5F6EC',
+  warning: '#B45309',
+  warningSoft: '#FEF3DC',
+  warningFg: '#8A4B05',
+  danger: '#C81E1E',
+  dangerSoft: '#FDECEC',
+  info: '#000000',
+  infoSoft: '#F5F6F6',
 } as const;
 
-/** expo-linear-gradient props for the two brand gradients. */
+/** Card shadow (soft, low). */
+export const SHADOW = {
+  shadowColor: '#000000',
+  shadowOpacity: 0.06,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 2,
+} as const;
+
+/** expo-linear-gradient props (kept for older screens; both are flat brand colours now). */
 export const GRADIENT_PRIMARY = {
-  colors: ['#F06B00', '#DB2E1E'] as const,
+  colors: ['#FF5B00', '#FF5B00'] as const,
   start: { x: 0, y: 0 },
   end: { x: 1, y: 1 },
 };
 export const GRADIENT_INK = {
-  colors: ['#212C4C', '#0B1023'] as const,
+  colors: ['#000000', '#000000'] as const,
   start: { x: 0.2, y: 0 },
   end: { x: 0.8, y: 1 },
 };

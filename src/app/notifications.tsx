@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons, { emojiIcon } from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -23,52 +24,53 @@ import {
   markNotificationRead,
 } from '@/services/notifications';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const MUTED = '#9CA3AF';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const MUTED = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 const PAGE_SIZE = 20;
 
-type Category = 'Rewards' | 'Leads' | 'Activity' | 'Account';
+type Category = 'Rewards' | 'Inquiries' | 'Activity' | 'Account';
 type Filter = 'All' | 'Unread' | Category;
-const FILTERS: Filter[] = ['All', 'Unread', 'Rewards', 'Leads', 'Activity', 'Account'];
+const FILTERS: Filter[] = ['All', 'Unread', 'Rewards', 'Inquiries', 'Activity', 'Account'];
 
 type TypeStyle = { icon: string; color: string; label: string; action?: string; category: Category };
 
 /** Look of each notification type. Unknown types fall back to DEFAULT_STYLE. */
 const TYPE_STYLES: Record<string, TypeStyle> = {
-  DemandResponse: { icon: '📩', color: '#2563EB', label: 'New quote', action: 'View quotes', category: 'Leads' },
-  ResponseAccepted: { icon: '✅', color: '#16A34A', label: 'Quote accepted', action: 'Open demand', category: 'Leads' },
-  ResponseRejected: { icon: '✖️', color: '#DC2626', label: 'Quote declined', action: 'Open demand', category: 'Leads' },
-  Inquiry: { icon: '💬', color: '#7C3AED', label: 'New inquiry', action: 'Reply', category: 'Leads' },
-  Like: { icon: '❤️', color: '#E11D48', label: 'Like', action: 'View demand', category: 'Activity' },
-  Comment: { icon: '🗨️', color: '#0891B2', label: 'Comment', action: 'View comments', category: 'Activity' },
-  Review: { icon: '⭐', color: '#D97706', label: 'Review', action: 'See review', category: 'Activity' },
-  Follow: { icon: '👥', color: '#0D9488', label: 'New follower', action: 'Dashboard', category: 'Activity' },
-  BusinessApproved: { icon: '🎉', color: '#16A34A', label: 'Approved', action: 'My business', category: 'Account' },
-  BusinessRejected: { icon: '⚠️', color: '#D97706', label: 'Rejected', action: 'Fix details', category: 'Account' },
-  BusinessSuspended: { icon: '⛔', color: '#DC2626', label: 'Suspended', action: 'My business', category: 'Account' },
-  Payment: { icon: '💳', color: '#4F46E5', label: 'Payment', action: 'Subscription', category: 'Account' },
+  DemandResponse: { icon: '📩', color: '#000000', label: 'New quote', action: 'View quotes', category: 'Inquiries' },
+  ResponseAccepted: { icon: '✅', color: '#166534', label: 'Quote accepted', action: 'Open demand', category: 'Inquiries' },
+  ResponseRejected: { icon: '✖️', color: '#C81E1E', label: 'Quote declined', action: 'Open demand', category: 'Inquiries' },
+  Inquiry: { icon: '💬', color: '#000000', label: 'New inquiry', action: 'Reply', category: 'Inquiries' },
+  Like: { icon: '❤️', color: '#C81E1E', label: 'Like', action: 'View demand', category: 'Activity' },
+  Comment: { icon: '🗨️', color: '#000000', label: 'Comment', action: 'View comments', category: 'Activity' },
+  Review: { icon: '⭐', color: '#B45309', label: 'Review', action: 'See review', category: 'Activity' },
+  Follow: { icon: '👥', color: '#000000', label: 'New follower', action: 'Dashboard', category: 'Activity' },
+  BusinessApproved: { icon: '🎉', color: '#166534', label: 'Approved', action: 'My business', category: 'Account' },
+  BusinessRejected: { icon: '⚠️', color: '#B45309', label: 'Rejected', action: 'Fix details', category: 'Account' },
+  BusinessSuspended: { icon: '⛔', color: '#C81E1E', label: 'Suspended', action: 'My business', category: 'Account' },
+  Payment: { icon: '💳', color: '#000000', label: 'Payment', action: 'Subscription', category: 'Account' },
   // Rewards (LOYALTY-API.md §9)
-  PointsEarned: { icon: '✨', color: '#E84E10', label: 'Points earned', action: 'View bill', category: 'Rewards' },
-  PointsCorrected: { icon: '✏️', color: '#DA950B', label: 'Points corrected', action: 'View bill', category: 'Rewards' },
-  PointsReversed: { icon: '↩️', color: '#DB2B33', label: 'Points reversed', action: 'View bill', category: 'Rewards' },
-  PointsAvailable: { icon: '🔓', color: '#1C985A', label: 'Points ready', action: 'Open wallet', category: 'Rewards' },
-  PointsExpiring: { icon: '⏳', color: '#DA950B', label: 'Expiring soon', action: 'Use points', category: 'Rewards' },
-  PointsExpired: { icon: '⌛', color: '#636975', label: 'Points expired', action: 'Open wallet', category: 'Rewards' },
-  PointsBonus: { icon: '🎁', color: '#E84E10', label: 'Bonus', action: 'Open wallet', category: 'Rewards' },
-  Redemption: { icon: '🎟️', color: '#161E35', label: 'Reward', action: 'My rewards', category: 'Rewards' },
-  SupportReply: { icon: '💬', color: '#2563EB', label: 'Support', action: 'Open tickets', category: 'Account' },
-  RewardClaim: { icon: '🧾', color: '#E84E10', label: 'Bill to review', action: 'Review', category: 'Rewards' },
-  MerchantInactive: { icon: '⏸️', color: '#DB2B33', label: 'Rewards paused', action: 'Settle dues', category: 'Rewards' },
-  MerchantReactivated: { icon: '▶️', color: '#1C985A', label: 'Rewards active', action: 'Dashboard', category: 'Rewards' },
-  MerchantEnrolled: { icon: '🏪', color: '#1C985A', label: 'Rewards enabled', action: 'Dashboard', category: 'Rewards' },
-  Settlement: { icon: '✅', color: '#1C985A', label: 'Dues settled', action: 'Payments', category: 'Rewards' },
+  PointsEarned: { icon: '✨', color: '#B83E00', label: 'Points earned', action: 'View bill', category: 'Rewards' },
+  PointsCorrected: { icon: '✏️', color: '#B45309', label: 'Points corrected', action: 'View bill', category: 'Rewards' },
+  PointsReversed: { icon: '↩️', color: '#C81E1E', label: 'Points reversed', action: 'View bill', category: 'Rewards' },
+  PointsAvailable: { icon: '🔓', color: '#166534', label: 'Points ready', action: 'Open wallet', category: 'Rewards' },
+  PointsExpiring: { icon: '⏳', color: '#B45309', label: 'Expiring soon', action: 'Use points', category: 'Rewards' },
+  PointsExpired: { icon: '⌛', color: '#5E6466', label: 'Points expired', action: 'Open wallet', category: 'Rewards' },
+  PointsBonus: { icon: '🎁', color: '#B83E00', label: 'Bonus', action: 'Open wallet', category: 'Rewards' },
+  Redemption: { icon: '🎟️', color: '#000000', label: 'Reward', action: 'My rewards', category: 'Rewards' },
+  SupportReply: { icon: '💬', color: '#000000', label: 'Support', action: 'Open tickets', category: 'Account' },
+  RewardClaim: { icon: '🧾', color: '#B83E00', label: 'Bill to review', action: 'Review', category: 'Rewards' },
+  MerchantInactive: { icon: '⏸️', color: '#C81E1E', label: 'Rewards paused', action: 'Settle dues', category: 'Rewards' },
+  MerchantReactivated: { icon: '▶️', color: '#166534', label: 'Rewards active', action: 'Dashboard', category: 'Rewards' },
+  MerchantEnrolled: { icon: '🏪', color: '#166534', label: 'Rewards enabled', action: 'Dashboard', category: 'Rewards' },
+  Settlement: { icon: '✅', color: '#166534', label: 'Dues settled', action: 'Payments', category: 'Rewards' },
 };
-const DEFAULT_STYLE: TypeStyle = { icon: '🔔', color: ORANGE, label: 'Update', category: 'Account' };
+const DEFAULT_STYLE: TypeStyle = { icon: '🔔', color: ORANGE_TEXT, label: 'Update', category: 'Account' };
 const styleFor = (type: string) => TYPE_STYLES[type] ?? DEFAULT_STYLE;
 
 function sectionTitle(iso: string): string {
@@ -216,7 +218,7 @@ export default function NotificationsScreen() {
   const unreadCount = items.filter(i => !i.isRead).length;
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { All: 0, Unread: 0, Rewards: 0, Leads: 0, Activity: 0, Account: 0 };
+    const c: Record<Filter, number> = { All: 0, Unread: 0, Rewards: 0, Inquiries: 0, Activity: 0, Account: 0 };
     for (const n of items) {
       if (n.isRead) continue;
       c.All += 1;
@@ -248,7 +250,7 @@ export default function NotificationsScreen() {
       : filter === 'All'
         ? 'No notifications yet'
         : filter === 'Unread'
-          ? "You're all caught up 🎉"
+          ?"You're all caught up"
           : `No ${filter.toLowerCase()} notifications`;
 
   const emptySub =
@@ -260,10 +262,10 @@ export default function NotificationsScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
           style={styles.backBtn}
           hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Notifications</Text>
@@ -274,7 +276,7 @@ export default function NotificationsScreen() {
           disabled={unreadCount === 0}
           hitSlop={8}
           style={[styles.markAllBtn, unreadCount === 0 && { opacity: 0.4 }]}>
-          <Text style={styles.markAll}>✓ Read all</Text>
+          <Text style={styles.markAll}>Read all</Text>
         </Pressable>
       </View>
 
@@ -288,7 +290,7 @@ export default function NotificationsScreen() {
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{f}</Text>
                 {count > 0 && f !== 'All' && (
                   <View style={[styles.chipBadge, on && styles.chipBadgeOn]}>
-                    <Text style={[styles.chipBadgeText, on && { color: ORANGE }]}>{count > 99 ? '99+' : count}</Text>
+                    <Text style={[styles.chipBadgeText, on && { color: ORANGE_TEXT }]}>{count > 99 ? '99+' : count}</Text>
                   </View>
                 )}
               </Pressable>
@@ -324,7 +326,7 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <View style={styles.center}>
               <View style={styles.emptyCircle}>
-                <Text style={styles.emptyIcon}>🔔</Text>
+                <Ionicons name="notifications-outline" size={32} color={'#000000'} />
               </View>
               <Text style={styles.emptyText}>{emptyText}</Text>
               {!!emptySub && <Text style={styles.emptySub}>{emptySub}</Text>}
@@ -340,7 +342,7 @@ export default function NotificationsScreen() {
                 onPress={() => onPressItem(item)}>
                 {unread && <View style={[styles.accent, { backgroundColor: s.color }]} />}
                 <View style={[styles.iconCircle, { backgroundColor: s.color + '1A' }]}>
-                  <Text style={styles.icon}>{s.icon}</Text>
+                  <Ionicons name={emojiIcon(s.icon)} size={21} color={s.color} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.metaRow}>
@@ -380,16 +382,16 @@ const styles = StyleSheet.create({
   backBtn: { width: 88, padding: 4 },
   headerCenter: { alignItems: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: TEXT, letterSpacing: -0.3 },
-  headerSub: { fontSize: 11, color: ORANGE, fontWeight: '700', marginTop: 1 },
+  headerSub: { fontSize: 11, color: ORANGE_TEXT, fontWeight: '700', marginTop: 1 },
   markAllBtn: {
     width: 88,
     alignItems: 'center',
     paddingVertical: 6,
     borderRadius: 14,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
   },
-  markAll: { color: ORANGE, fontWeight: '700', fontSize: 12 },
-  filterBar: { backgroundColor: CARD, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  markAll: { color: ORANGE_TEXT, fontWeight: '700', fontSize: 12 },
+  filterBar: { backgroundColor: CARD, borderBottomWidth: 1, borderBottomColor: '#F5F6F6' },
   filterRow: { paddingHorizontal: 16, paddingBottom: 12, gap: 8 },
   chip: {
     flexDirection: 'row',
@@ -398,11 +400,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   chipOn: { backgroundColor: ORANGE },
   chipText: { fontSize: 13, fontWeight: '700', color: SECONDARY },
-  chipTextOn: { color: '#FFF' },
+  chipTextOn: { color: '#000000' },
   chipBadge: {
     minWidth: 18,
     height: 18,
@@ -421,7 +423,7 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
@@ -449,7 +451,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     overflow: 'hidden',
   },
-  cardUnread: { backgroundColor: '#FFFBF7', borderColor: '#FED7AA' },
+  cardUnread: { backgroundColor: '#FFEDE3', borderColor: '#FFEDE3' },
   accent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
   iconCircle: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
   icon: { fontSize: 20 },

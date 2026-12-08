@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -11,19 +11,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { enterApp } from '@/lib/app-variant';
 import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
+import { OtpInput } from '@/components/OtpInput';
 import { registerOtp, sendOtp } from '@/services/auth';
 
-const ORANGE = '#E85D04';
-const BORDER = '#E5E7EB';
-const PLACEHOLDER = '#9CA3AF';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const BORDER = '#E4E6E7';
+const PLACEHOLDER = '#5E6466';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
 const BG = '#FFFFFF';
-const GREEN = '#10B981';
+const GREEN = '#166534';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -48,12 +51,14 @@ export default function RegisterOtpScreen() {
   const [genderPickerVisible, setGenderPickerVisible] = useState(false);
 
   // ── OTP state ──────────────────────────────────────────────
-  const [otpDigits, setOtpDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const [otpValue, setOtpValue] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [shakeKey, setShakeKey] = useState(0);
+  const [listenKey, setListenKey] = useState(0);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
 
-  const inputRefs = useRef<(TextInput | null)[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Countdown ──────────────────────────────────────────────
@@ -83,10 +88,10 @@ export default function RegisterOtpScreen() {
       setSendingOtp(true);
       const res = await sendOtp(mobile);
       if (res.success) {
-        setOtpDigits(Array(OTP_LENGTH).fill(''));
+        setOtpValue(''); setOtpError('');
         setStep('otp');
         setResendCountdown(RESEND_SECONDS);
-        setTimeout(() => inputRefs.current[0]?.focus(), 200);
+        setListenKey(k => k + 1);
       } else {
         Alert.alert('Failed to Send OTP', res.message || 'Please try again.');
       }
@@ -112,10 +117,10 @@ export default function RegisterOtpScreen() {
       setSendingOtp(true);
       const res = await sendOtp(mobile);
       if (res.success) {
-        setOtpDigits(Array(OTP_LENGTH).fill(''));
+        setOtpValue(''); setOtpError('');
         setResendCountdown(RESEND_SECONDS);
         Alert.alert('OTP Resent', 'A fresh OTP was sent to +91 ' + mobile + '.\nThe previous OTP is now invalid.');
-        setTimeout(() => inputRefs.current[0]?.focus(), 200);
+        setListenKey(k => k + 1);
       }
     } catch (err: any) {
       Alert.alert('Error', err?.response?.data?.message || 'Failed to resend OTP.');
@@ -124,22 +129,6 @@ export default function RegisterOtpScreen() {
     }
   };
 
-  // ── OTP digit handlers ─────────────────────────────────────
-  const handleOtpChange = (text: string, index: number) => {
-    const digit = text.replace(/\D/g, '').slice(-1);
-    const newDigits = [...otpDigits];
-    newDigits[index] = digit;
-    setOtpDigits(newDigits);
-    if (digit && index < OTP_LENGTH - 1) { inputRefs.current[index + 1]?.focus(); }
-  };
-
-  const handleOtpKeyPress = (key: string, index: number) => {
-    if (key === 'Backspace' && !otpDigits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const otpValue = otpDigits.join('');
   const isOtpComplete = otpValue.length === OTP_LENGTH;
 
   // ── Register ───────────────────────────────────────────────
@@ -162,16 +151,13 @@ export default function RegisterOtpScreen() {
 
       if (res.success && res.data?.token) {
         Alert.alert(
-          'Welcome to ConnectGuru! 🎉',
+          'Welcome to ConnectGuru!',
           'Account created successfully. Let\'s complete your profile.',
           [
             {
               text: 'Complete Profile',
               onPress: () => {
-                const role = res.data!.role;
-                // Route to home for profile completion; profile screen links to edit
-                if (role === 'Business') router.replace('/business');
-                else router.replace('/home');
+                enterApp(router, res.data!.role);
               },
             },
           ],
@@ -188,11 +174,13 @@ export default function RegisterOtpScreen() {
           msg || 'An account with this mobile number or email already exists.',
           [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Login Instead', onPress: () => router.replace('/login-otp') },
+            { text: 'Login Instead', onPress: () => router.replace('/login') },
           ],
         );
       } else if (status === 400) {
-        Alert.alert('Invalid OTP', msg || 'The OTP is incorrect or has expired. Please resend and try again.');
+        setOtpError(msg || 'Wrong or expired code. Check the SMS and try again.');
+        setShakeKey(k => k + 1);
+        setTimeout(() => setOtpValue(''), 450);
       } else {
         Alert.alert('Error', msg || 'Something went wrong. Please try again.');
       }
@@ -213,16 +201,16 @@ export default function RegisterOtpScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Go back"
             style={styles.backBtn}
             onPress={() => {
-              if (step === 'otp') { setStep('details'); setOtpDigits(Array(OTP_LENGTH).fill('')); }
+              if (step === 'otp') { setStep('details'); setOtpValue(''); setOtpError(''); }
               else router.back();
             }}>
-            <Ionicons name="arrow-back" size={22} color="#111827" />
+            <Ionicons name="arrow-back" size={22} color="#000000" />
           </Pressable>
 
           {/* ── Header ── */}
           <View style={styles.headerSection}>
             <View style={styles.iconCircle}>
-              <Text style={styles.iconEmoji}>{step === 'details' ? '✍️' : '🔐'}</Text>
+              <Text style={styles.iconEmoji}>{step === 'details' ?'' :''}</Text>
             </View>
             <Text style={styles.title}>
               {step === 'details' ? 'Create Account' : 'Verify Your Number'}
@@ -265,7 +253,7 @@ export default function RegisterOtpScreen() {
                     autoCapitalize="words"
                     returnKeyType="next"
                   />
-                  <Text style={styles.inputIcon}>👤</Text>
+                  <Ionicons name="person-outline" size={17} color={'#000000'} />
                 </View>
               </View>
 
@@ -286,7 +274,7 @@ export default function RegisterOtpScreen() {
                     keyboardType="phone-pad"
                     maxLength={10}
                   />
-                  {isValidMobile && <Text style={styles.checkIcon}>✓</Text>}
+                  {isValidMobile && <Ionicons name="checkmark" size={19} color={GREEN} />}
                 </View>
               </View>
 
@@ -303,7 +291,7 @@ export default function RegisterOtpScreen() {
                     keyboardType="email-address"
                     autoCapitalize="none"
                   />
-                  <Text style={styles.inputIcon}>✉️</Text>
+                  <Ionicons name="mail-outline" size={17} color={'#000000'} />
                 </View>
               </View>
 
@@ -333,7 +321,7 @@ export default function RegisterOtpScreen() {
                     keyboardType="numbers-and-punctuation"
                     maxLength={10}
                   />
-                  <Text style={styles.inputIcon}>🎂</Text>
+                  <Ionicons name="cake-outline" size={17} color={'#000000'} />
                 </View>
               </View>
 
@@ -343,14 +331,14 @@ export default function RegisterOtpScreen() {
                 onPress={handleSendOtp}
                 disabled={!isValidName || !isValidMobile || sendingOtp}>
                 {sendingOtp
-                  ? <ActivityIndicator color="#FFF" />
+                  ? <ActivityIndicator color="#000000" />
                   : <Text style={styles.btnText}>Send OTP →</Text>}
               </Pressable>
 
               {/* Footer */}
               <View style={styles.footerRow}>
                 <Text style={styles.footerText}>Already have an account? </Text>
-                <Pressable onPress={() => router.replace('/login-otp')}>
+                <Pressable onPress={() => router.replace('/login')}>
                   <Text style={styles.footerLink}>Login with OTP</Text>
                 </Pressable>
               </View>
@@ -367,37 +355,36 @@ export default function RegisterOtpScreen() {
           {step === 'otp' && (
             <>
               <View style={styles.otpBoxRow}>
-                {otpDigits.map((digit, i) => (
-                  <TextInput
-                    key={i}
-                    ref={ref => { inputRefs.current[i] = ref; }}
-                    style={[styles.otpBox, digit ? styles.otpBoxFilled : null]}
-                    value={digit}
-                    onChangeText={text => handleOtpChange(text, i)}
-                    onKeyPress={({ nativeEvent }) => handleOtpKeyPress(nativeEvent.key, i)}
-                    keyboardType="number-pad"
-                    maxLength={1}
-                    textContentType="oneTimeCode"
-                    selectTextOnFocus
-                  />
-                ))}
+                <OtpInput
+                  value={otpValue}
+                  onChange={c => { setOtpValue(c); if (otpError && c) setOtpError(''); }}
+                  error={!!otpError}
+                  shakeKey={shakeKey}
+                  listenKey={listenKey}
+                />
+                {otpError ? (
+                  <View style={styles.otpErrorRow} accessibilityLiveRegion="polite">
+                    <Ionicons name="alert-circle" size={16} color="#C81E1E" />
+                    <Text style={styles.otpErrorText}>{otpError}</Text>
+                  </View>
+                ) : null}
               </View>
 
               {/* Resend */}
               <View style={styles.resendRow}>
                 {resendCountdown > 0 ? (
                   <Text style={styles.resendCountdown}>
-                    Resend in <Text style={{ color: ORANGE, fontWeight: '700' }}>{resendCountdown}s</Text>
+                    Resend in <Text style={{ color: ORANGE_TEXT, fontWeight: '700' }}>{resendCountdown}s</Text>
                   </Text>
                 ) : (
                   <Pressable onPress={handleResend} disabled={sendingOtp}>
-                    <Text style={styles.resendLink}>{sendingOtp ? 'Sending...' : '↻ Resend OTP'}</Text>
+                    <Text style={styles.resendLink}>{sendingOtp ?'Sending...' :'Resend OTP'}</Text>
                   </Pressable>
                 )}
               </View>
 
               <Text style={styles.otpNote}>
-                ⚠️ Each OTP is single-use and expires in 5 minutes. Resending invalidates the previous OTP.
+                 Each OTP is single-use and expires in 5 minutes. Resending invalidates the previous OTP.
               </Text>
 
               {/* Register button */}
@@ -406,13 +393,13 @@ export default function RegisterOtpScreen() {
                 onPress={handleRegister}
                 disabled={!isOtpComplete || registering}>
                 {registering
-                  ? <ActivityIndicator color="#FFF" />
-                  : <Text style={styles.btnText}>Create Account 🎉</Text>}
+                  ? <ActivityIndicator color="#000000" />
+                  :<Text style={styles.btnText}>Create Account</Text>}
               </Pressable>
 
               <Pressable
                 style={styles.changeNumberBtn}
-                onPress={() => { setStep('details'); setOtpDigits(Array(OTP_LENGTH).fill('')); }}>
+                onPress={() => { setStep('details'); setOtpValue(''); setOtpError(''); }}>
                 <Text style={styles.changeNumberText}>← Edit details / Change number</Text>
               </Pressable>
             </>
@@ -432,7 +419,7 @@ export default function RegisterOtpScreen() {
                 style={[styles.pickerOption, gender === g && styles.pickerOptionActive]}
                 onPress={() => { setGender(g); setGenderPickerVisible(false); }}>
                 <Text style={[styles.pickerOptionText, gender === g && styles.pickerOptionTextActive]}>
-                  {g === 'Male' ? '👨 Male' : g === 'Female' ? '👩 Female' : '🧑 Other'}
+                  {g === 'Male' ?'Male' : g === 'Female' ?'Female' :'Other'}
                 </Text>
               </Pressable>
             ))}
@@ -453,7 +440,7 @@ const styles = StyleSheet.create({
   headerSection: { alignItems: 'center', marginTop: 8, marginBottom: 4 },
   iconCircle: {
     width: 64, height: 64, borderRadius: 32,
-    backgroundColor: '#FFF7ED', borderWidth: 1.5, borderColor: '#FED7AA',
+    backgroundColor: '#FFEDE3', borderWidth: 1.5, borderColor: '#FFEDE3',
     justifyContent: 'center', alignItems: 'center', marginBottom: 12,
   },
   iconEmoji: { fontSize: 28 },
@@ -469,21 +456,21 @@ const styles = StyleSheet.create({
   },
   stepDotActive: { backgroundColor: ORANGE },
   stepDotText: { fontSize: 12, fontWeight: '700', color: SECONDARY },
-  stepDotTextActive: { color: '#FFF' },
+  stepDotTextActive: { color: '#000000' },
   stepLine: { width: 50, height: 3, backgroundColor: BORDER, marginHorizontal: 6, marginBottom: 14 },
   stepLineActive: { backgroundColor: ORANGE },
   stepLabel: { fontSize: 10, fontWeight: '600', color: SECONDARY },
-  stepLabelActive: { color: ORANGE },
+  stepLabelActive: { color: ORANGE_TEXT },
 
   /* Fields */
   fieldGroup: { marginBottom: 14 },
   label: { fontSize: 13, fontWeight: '600', color: TEXT, marginBottom: 6 },
-  required: { color: '#EF4444' },
+  required: { color: '#C81E1E' },
   optional: { color: SECONDARY, fontWeight: '400', fontSize: 11 },
   inputRow: {
     flexDirection: 'row', alignItems: 'center',
     borderWidth: 1.5, borderColor: BORDER, borderRadius: 14,
-    paddingHorizontal: 14, backgroundColor: '#FAFAFA', height: 52,
+    paddingHorizontal: 14, backgroundColor: '#F5F6F6', height: 52,
   },
   pickerRow: { height: 52 },
   countryCodeBox: { paddingRight: 10 },
@@ -494,18 +481,20 @@ const styles = StyleSheet.create({
   checkIcon: { fontSize: 18, color: GREEN, fontWeight: '700' },
 
   /* OTP Boxes */
-  otpBoxRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
+  otpBoxRow: { marginBottom: 20 },
+  otpErrorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
+  otpErrorText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#C81E1E', lineHeight: 18 },
   otpBox: {
     width: 46, height: 56, borderRadius: 12,
-    borderWidth: 1.5, borderColor: BORDER, backgroundColor: '#FAFAFA',
+    borderWidth: 1.5, borderColor: BORDER, backgroundColor: '#F5F6F6',
     textAlign: 'center', fontSize: 22, fontWeight: '800', color: TEXT,
   },
-  otpBoxFilled: { borderColor: ORANGE, backgroundColor: '#FFF7ED' },
+  otpBoxFilled: { borderColor: ORANGE, backgroundColor: '#FFEDE3' },
 
   /* Resend */
   resendRow: { alignItems: 'center', marginBottom: 10 },
   resendCountdown: { fontSize: 13, color: SECONDARY },
-  resendLink: { fontSize: 13, color: ORANGE, fontWeight: '700' },
+  resendLink: { fontSize: 13, color: ORANGE_TEXT, fontWeight: '700' },
   otpNote: { fontSize: 11, color: SECONDARY, textAlign: 'center', marginBottom: 20, lineHeight: 17 },
 
   changeNumberBtn: { alignItems: 'center', marginTop: 16 },
@@ -516,21 +505,21 @@ const styles = StyleSheet.create({
     backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 16, alignItems: 'center',
     shadowColor: ORANGE, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  btnDisabled: { backgroundColor: '#D1D5DB', shadowOpacity: 0 },
+  btnDisabled: { backgroundColor: '#E4E6E7', shadowOpacity: 0 },
   btnPressed: { opacity: 0.85 },
-  btnText: { color: '#FFF', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  btnText: { color: '#000000', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
 
   /* Footer */
   footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 20 },
   footerText: { fontSize: 13, color: SECONDARY },
-  footerLink: { fontSize: 13, color: ORANGE, fontWeight: '700' },
+  footerLink: { fontSize: 13, color: ORANGE_TEXT, fontWeight: '700' },
 
   /* Gender Modal */
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 30 },
   pickerModal: { backgroundColor: '#FFF', borderRadius: 20, overflow: 'hidden' },
   pickerTitle: { fontSize: 15, fontWeight: '700', color: TEXT, padding: 16, borderBottomWidth: 1, borderBottomColor: BORDER },
   pickerOption: { padding: 16, borderBottomWidth: 1, borderBottomColor: BORDER },
-  pickerOptionActive: { backgroundColor: '#FFF7ED' },
+  pickerOptionActive: { backgroundColor: '#FFEDE3' },
   pickerOptionText: { fontSize: 15, color: TEXT },
-  pickerOptionTextActive: { color: ORANGE, fontWeight: '700' },
+  pickerOptionTextActive: { color: ORANGE_TEXT, fontWeight: '700' },
 });

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { usePathname, useRouter, type Href } from 'expo-router';
@@ -18,11 +18,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getLoyaltyBadges, type LoyaltyBadges } from '@/services/adminPortal';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BORDER = '#F3F4F6';
-const ACTIVE_BG = '#FFF7ED';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BORDER = '#F5F6F6';
+const ACTIVE_BG = '#FFEDE3';
 
 type MenuItem = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -169,7 +170,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
         <View style={styles.brandRow}>
           <Image source={require('@/assets/logo/logo-small.webp')} style={styles.logo} contentFit="contain" />
           <Text style={styles.brandText}>
-            Connect<Text style={{ color: ORANGE }}>Guru</Text>
+            Connect<Text style={{ color: ORANGE_TEXT }}>Guru</Text>
           </Text>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
             <Ionicons name="close" size={18} color={SECONDARY} />
@@ -210,11 +211,11 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
                     style={({ pressed }) => [
                       styles.item,
                       active && styles.itemActive,
-                      pressed && !active && { backgroundColor: '#F9FAFB' },
+                      pressed && !active && { backgroundColor: '#F5F6F6' },
                     ]}>
                     {active && <View style={styles.activeBar} />}
                     <View style={[styles.itemIconBox, active && styles.itemIconBoxActive]}>
-                      <Ionicons name={item.icon} size={18} color={active ? ORANGE : '#4B5563'} />
+                      <Ionicons name={item.icon} size={18} color={active ? ORANGE : '#5E6466'} />
                     </View>
                     <Text style={[styles.itemLabel, active && styles.itemLabelActive]}>{item.label}</Text>
                     {!!item.badge && item.badge > 0 && (
@@ -237,7 +238,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
               onClose();
               onLogout();
             }}>
-            <Ionicons name="log-out-outline" size={18} color="#DC2626" />
+            <Ionicons name="log-out-outline" size={18} color="#C81E1E" />
             <Text style={styles.logoutText}>Logout</Text>
           </Pressable>
           <Text style={styles.version}>ConnectGuru Admin</Text>
@@ -248,7 +249,7 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
 }
 
 const styles = StyleSheet.create({
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(17,24,39,0.45)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
   panel: {
     position: 'absolute',
     top: 0,
@@ -276,8 +277,8 @@ const styles = StyleSheet.create({
   logo: { width: 34, height: 34 },
   brandText: { flex: 1, fontSize: 19, fontWeight: '900', color: TEXT, letterSpacing: -0.5 },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     borderRadius: 16,
     backgroundColor: BORDER,
     alignItems: 'center',
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: ACTIVE_BG,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
   },
   avatar: {
     width: 46,
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#FFF', fontSize: 20, fontWeight: '800' },
+  avatarText: { color: '#000000', fontSize: 20, fontWeight: '800' },
   profileName: { fontSize: 15, fontWeight: '800', color: TEXT },
   profileEmail: { fontSize: 12, color: SECONDARY, marginTop: 1 },
   roleChip: {
@@ -315,14 +316,14 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: ORANGE,
   },
-  roleChipText: { color: '#FFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  roleChipText: { color: '#000000', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
 
   navContent: { paddingHorizontal: 12, paddingBottom: 12 },
   section: { marginTop: 14 },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#9CA3AF',
+    color: '#5E6466',
     letterSpacing: 1,
     textTransform: 'uppercase',
     marginLeft: 12,
@@ -351,13 +352,13 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  itemIconBoxActive: { backgroundColor: '#FFEDD5' },
+  itemIconBoxActive: { backgroundColor: '#FFEDE3' },
   itemLabel: { flex: 1, fontSize: 14.5, fontWeight: '600', color: TEXT },
-  itemLabelActive: { color: ORANGE, fontWeight: '800' },
+  itemLabelActive: { color: ORANGE_TEXT, fontWeight: '800' },
   badge: {
     minWidth: 22,
     height: 22,
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#FFF', fontSize: 11, fontWeight: '800' },
+  badgeText: { color: '#000000', fontSize: 11, fontWeight: '800' },
 
   footer: {
     paddingHorizontal: 16,
@@ -387,6 +388,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FECACA',
   },
-  logoutText: { fontSize: 14.5, fontWeight: '800', color: '#DC2626' },
-  version: { textAlign: 'center', fontSize: 11, color: '#9CA3AF', marginTop: 10 },
+  logoutText: { fontSize: 14.5, fontWeight: '800', color: '#C81E1E' },
+  version: { textAlign: 'center', fontSize: 11, color: '#5E6466', marginTop: 10 },
 });

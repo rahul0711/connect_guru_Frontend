@@ -1,10 +1,10 @@
 /**
  * Bills — customer reward claims for the shop: "To review" (still inside the window) and "Reviewed".
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '@/components/AppAlert';
@@ -22,6 +22,7 @@ import {
   s as ui,
   useLoad,
 } from '@/components/loyalty/ui';
+import { FadeIn, PressScale } from '@/components/motion';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { C, formatDateTime, formatPoints, hoursLeft, initials } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
@@ -75,9 +76,9 @@ export default function ShopBillsScreen() {
   return (
     <SafeAreaView style={ui.safe} edges={['top']}>
       <ScreenHeader
-        title="Bills"
+        title="Customer bills"
         back={false}
-        right={account.data ? <Pill label={account.data.businessName} /> : undefined}
+        right={account.data ? <View style={st.shopPill}><Text style={st.shopPillText} numberOfLines={1}>{account.data.businessName}</Text></View> : undefined}
       />
       <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
         <Segmented
@@ -100,6 +101,8 @@ export default function ShopBillsScreen() {
           ListHeaderComponent={
             tab === 'review' ? (
               <Banner
+                tone="info"
+                icon="time-outline"
                 text={`Check each bill within ${windowHours} hours. If you do nothing, it's approved automatically.`}
                 style={{ marginBottom: 2 }}
               />
@@ -112,7 +115,8 @@ export default function ShopBillsScreen() {
               text={tab === 'review' ? 'New customer bills will show up here.' : undefined}
             />
           }
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
+            <FadeIn index={index}>
             <BillCard
               claim={item}
               approving={approving === item.txnRef}
@@ -121,6 +125,7 @@ export default function ShopBillsScreen() {
               onRollback={() => open(item, 'rollback')}
               onOpen={() => open(item)}
             />
+            </FadeIn>
           )}
         />
       )}
@@ -148,7 +153,7 @@ function BillCard({
   const canAct = claim.canMerchantAct && left > 0;
   const status = claimStatus(claim.status);
   return (
-    <Pressable onPress={onOpen} style={({ pressed }) => pressed && { opacity: 0.9 }}>
+    <PressScale onPress={onOpen}>
       <Card>
         <View style={st.top}>
           <View style={st.avatar}>
@@ -174,7 +179,7 @@ function BillCard({
         {canAct ? (
           <>
             <View style={st.timer}>
-              <Ionicons name="time-outline" size={16} color={C.accentFg} />
+              <Ionicons name="time-outline" size={16} color={C.warningFg} />
               <Text style={st.timerText}>
                 {left}h left · {claim.status === 'Pending' ? 'then approved automatically' : 'you can still correct it'}
               </Text>
@@ -185,7 +190,7 @@ function BillCard({
               )}
               {claim.isLocked && (
                 <>
-                  <Button label="Correct" compact onPress={onCorrect} style={{ flex: 1 }} />
+                  <Button label="Correct" variant="outline" compact onPress={onCorrect} style={{ flex: 1 }} />
                   <Button label="Roll back" variant="dangerSoft" compact onPress={onRollback} style={{ flex: 1 }} />
                 </>
               )}
@@ -200,20 +205,22 @@ function BillCard({
           </View>
         )}
       </Card>
-    </Pressable>
+    </PressScale>
   );
 }
 
 const st = StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingBottom: 120, gap: 12 },
+  list: { paddingHorizontal: 20, paddingBottom: 128, gap: 12 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: C.primary, fontWeight: '800', fontSize: 16 },
-  name: { fontSize: 17, fontWeight: '700', color: C.fg },
+  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.primaryDark, fontWeight: '800', fontSize: 16 },
+  name: { fontSize: 16, fontWeight: '800', color: C.fg },
   meta: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
-  amount: { fontSize: 18, fontWeight: '800', color: C.fg },
-  points: { fontSize: 13, color: C.primary, marginTop: 2, fontWeight: '600' },
+  amount: { fontSize: 19, fontWeight: '800', color: C.fg, letterSpacing: -0.3 },
+  points: { fontSize: 12.5, color: C.primaryDark, marginTop: 2, fontWeight: '800' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
-  timerText: { fontSize: 14, fontWeight: '700', color: C.accentFg },
+  timerText: { fontSize: 13, fontWeight: '700', color: C.warningFg },
+  shopPill: { backgroundColor: C.navySoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, maxWidth: 160 },
+  shopPillText: { color: C.navy, fontSize: 12, fontWeight: '800' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
 });

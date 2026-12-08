@@ -2,7 +2,7 @@
  * Requirement detail — the post, photos, responses and comments. Admin can open / close / cancel it
  * and remove comments.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -143,5 +143,5 @@ const st = StyleSheet.create({
   body: { fontSize: 14.5, color: C.fg, lineHeight: 21 },
   meta: { fontSize: 12.5, color: C.mutedFg },
   photo: { width: 140, height: 100, borderRadius: 14, backgroundColor: C.muted },
-  link: { fontSize: 13.5, fontWeight: '700', color: C.primary },
+  link: { fontSize: 13.5, fontWeight: '700', color: C.primaryDark },
 });

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -28,12 +28,13 @@ import {
   type Category,
 } from '@/services/admin';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F9FAFB';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 export default function CategoriesScreen() {
   const router = useRouter();
@@ -218,12 +219,12 @@ export default function CategoriesScreen() {
             <>
               {/* Edit Icon */}
               <Pressable style={styles.iconBtn} onPress={() => openEditModal(item)}>
-                <Text style={styles.actionEmoji}>✏️</Text>
+                <Ionicons name="create-outline" size={17} color={'#000000'} />
               </Pressable>
 
               {/* Delete Icon */}
               <Pressable style={styles.iconBtn} onPress={() => handleDeleteCategory(item)}>
-                <Text style={styles.actionEmoji}>🗑️</Text>
+                <Ionicons name="trash-outline" size={17} color={'#000000'} />
               </Pressable>
 
               {/* Status Toggle Switch */}
@@ -245,7 +246,7 @@ export default function CategoriesScreen() {
                 <Text
                   style={[
                     styles.toggleLabel,
-                    { color: item.isActive ? '#10B981' : SECONDARY },
+                    { color: item.isActive ? '#166534' : SECONDARY },
                   ]}>
                   {item.isActive ? 'Active' : 'Inactive'}
                 </Text>
@@ -310,7 +311,7 @@ export default function CategoriesScreen() {
                 {editingCategory ? 'Edit Category' : 'Create Category'}
               </Text>
               <Pressable onPress={() => setModalVisible(false)}>
-                <Text style={styles.closeBtn}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -322,7 +323,7 @@ export default function CategoriesScreen() {
                 placeholder="e.g. Construction & Real Estate"
                 value={categoryName}
                 onChangeText={setCategoryName}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
 
               {/* Description */}
@@ -333,7 +334,7 @@ export default function CategoriesScreen() {
                 value={description}
                 onChangeText={setDescription}
                 multiline
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
 
               {/* Image Picker */}
@@ -342,7 +343,7 @@ export default function CategoriesScreen() {
                 {imageUri ? (
                   <Image source={{ uri: imageUri }} style={styles.previewImage} />
                 ) : (
-                  <Text style={styles.imagePickerText}>📷 Select Image from Gallery</Text>
+                  <Text style={styles.imagePickerText}>Select Image from Gallery</Text>
                 )}
               </Pressable>
             </ScrollView>
@@ -359,7 +360,7 @@ export default function CategoriesScreen() {
                 onPress={handleSaveCategory}
                 disabled={submitting}>
                 {submitting ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color="#000000" />
                 ) : (
                   <Text style={styles.saveBtnText}>
                     {editingCategory ? 'Update' : 'Create'}
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
   },
-  addBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  addBtnText: { color: '#000000', fontWeight: '700', fontSize: 13 },
 
   list: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 40 },
 
@@ -418,7 +419,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     marginRight: 12,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   catIcon: {
     width: 48,
@@ -429,7 +430,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  catIconText: { fontSize: 20, fontWeight: '700', color: ORANGE },
+  catIconText: { fontSize: 20, fontWeight: '700', color: ORANGE_TEXT },
   info: { flex: 1, marginRight: 8 },
   catName: { fontSize: 15, fontWeight: '700', color: TEXT },
   catDesc: { fontSize: 12, color: SECONDARY, marginTop: 2, lineHeight: 16 },
@@ -447,8 +448,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
-  toggleTrackOn: { backgroundColor: '#10B981' },
-  toggleTrackOff: { backgroundColor: '#D1D5DB' },
+  toggleTrackOn: { backgroundColor: '#166534' },
+  toggleTrackOff: { backgroundColor: '#E4E6E7' },
   toggleThumb: {
     width: 20,
     height: 20,
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   imagePickerBtn: {
     borderWidth: 1.5,
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
     height: 100,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
     marginTop: 4,
     overflow: 'hidden',
   },
@@ -528,8 +529,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
   },
-  cancelBtn: { backgroundColor: '#F3F4F6' },
+  cancelBtn: { backgroundColor: '#F5F6F6' },
   cancelBtnText: { color: TEXT, fontWeight: '600', fontSize: 14 },
   saveBtn: { backgroundColor: ORANGE },
-  saveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  saveBtnText: { color: '#000000', fontWeight: '700', fontSize: 14 },
 });

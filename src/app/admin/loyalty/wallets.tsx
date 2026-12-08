@@ -83,7 +83,7 @@ function Mini({ label, value }: { label: string; value: string }) {
 }
 
 const st = StyleSheet.create({
-  pts: { fontSize: 18, fontWeight: '800', color: C.primary },
+  pts: { fontSize: 18, fontWeight: '800', color: C.primaryDark },
   small: { fontSize: 11.5, color: C.mutedFg, fontWeight: '600' },
   stats: { flexDirection: 'row', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.muted },
   miniValue: { fontSize: 14.5, fontWeight: '800', color: C.fg },

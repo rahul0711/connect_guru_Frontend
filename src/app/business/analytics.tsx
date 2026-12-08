@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,12 +9,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
 import { type BusinessAnalytics, getMyBusinessAnalytics } from '@/services/business';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 const RANGES = [7, 30, 90] as const;
 
 /** "2026-12-03" → "3 Dec" */
@@ -55,8 +56,8 @@ export default function BusinessAnalyticsScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn} hitSlop={8}>
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Business Analytics</Text>
         <View style={{ width: 30 }} />
@@ -76,7 +77,7 @@ export default function BusinessAnalyticsScreen() {
         </View>
       ) : unavailable || !data ? (
         <View style={styles.center}>
-          <Text style={styles.emptyIcon}>📊</Text>
+          <Ionicons name="bar-chart-outline" size={32} color={'#000000'} />
           <Text style={styles.emptyText}>
             {unavailable ? 'Analytics will be available soon' : 'No analytics yet'}
           </Text>
@@ -122,7 +123,7 @@ export default function BusinessAnalyticsScreen() {
                     <View style={[styles.barFill, { width: `${(d.views / maxViews) * 100}%` }]} />
                   </View>
                   <Text style={styles.barValue}>{d.views}</Text>
-                  <Text style={styles.barInq}>{d.inquiries ? `💬${d.inquiries}` : ''}</Text>
+                  <Text style={styles.barInq}>{d.inquiries ?`${d.inquiries}` :''}</Text>
                 </View>
               ))
             )}
@@ -143,15 +144,15 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: CARD,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 30 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
   rangeRow: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 4 },
-  rangeBtn: { flex: 1, paddingVertical: 9, borderRadius: 20, alignItems: 'center', backgroundColor: '#F3F4F6' },
+  rangeBtn: { flex: 1, paddingVertical: 9, borderRadius: 20, alignItems: 'center', backgroundColor: '#F5F6F6' },
   rangeBtnOn: { backgroundColor: ORANGE },
   rangeText: { fontSize: 13, fontWeight: '700', color: SECONDARY },
-  rangeTextOn: { color: '#FFF' },
+  rangeTextOn: { color: '#000000' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   emptyIcon: { fontSize: 40, marginBottom: 10 },
   emptyText: { color: SECONDARY, fontSize: 14, fontWeight: '600' },
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   chartCard: { backgroundColor: CARD, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: BORDER },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   barDate: { width: 48, fontSize: 11, color: SECONDARY, fontWeight: '600' },
-  barTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#F3F4F6', overflow: 'hidden' },
+  barTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#F5F6F6', overflow: 'hidden' },
   barFill: { height: '100%', backgroundColor: ORANGE, borderRadius: 5 },
   barValue: { width: 30, fontSize: 11, fontWeight: '800', color: TEXT, textAlign: 'right' },
   barInq: { width: 34, fontSize: 10, color: SECONDARY },

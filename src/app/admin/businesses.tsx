@@ -1,3 +1,4 @@
+import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -29,12 +30,13 @@ import {
 
 import { BusinessQuickViewModal } from '@/components/BusinessQuickViewModal';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#F3F4F6';
+const BORDER = '#F5F6F6';
 
 type TabOption = BusinessStatus | 'All';
 
@@ -221,14 +223,14 @@ export default function AdminBusinesses() {
             </Text>
             <View style={styles.bizMetaRow}>
               <View style={styles.metaItem}>
-                <Text style={styles.metaIcon}>📍</Text>
+                <Ionicons name="location-outline" size={14} color={'#000000'} />
                 <Text style={styles.bizMetaText} numberOfLines={1}>
                   {locationText}
                 </Text>
               </View>
               <Text style={styles.bizMetaDot}>•</Text>
               <View style={styles.metaItemDate}>
-                <Text style={styles.metaIcon}>📅</Text>
+                <Ionicons name="calendar-outline" size={14} color={'#000000'} />
                 <Text style={styles.bizMetaText} numberOfLines={1}>
                   {dateText}
                 </Text>
@@ -244,7 +246,7 @@ export default function AdminBusinesses() {
               isSuspended && styles.statusBadgeSuspended,
             ]}>
             <Text style={styles.statusBadgeIcon}>
-              {isApproved ? '✅' : isRejected ? '🚫' : isSuspended ? '⏸' : '⏱️'}
+              {isApproved ?'' : isRejected ?'' : isSuspended ?'' :''}
             </Text>
             <Text
               style={[
@@ -265,7 +267,7 @@ export default function AdminBusinesses() {
             onPress={() =>
               router.push({ pathname: '/admin/business-detail', params: { id: bizId } })
             }>
-            <Text style={styles.actionBtnViewText}>👁️ View</Text>
+            <Text style={styles.actionBtnViewText}>View</Text>
           </Pressable>
 
           {isPending && (
@@ -275,9 +277,9 @@ export default function AdminBusinesses() {
                 onPress={() => handleApprove(bizId, item.status)}
                 disabled={actionId === bizId}>
                 {actionId === bizId ? (
-                  <ActivityIndicator size="small" color="#16A34A" />
+                  <ActivityIndicator size="small" color="#166534" />
                 ) : (
-                  <Text style={styles.actionBtnApproveText}>✓ Approve</Text>
+                  <Text style={styles.actionBtnApproveText}>Approve</Text>
                 )}
               </Pressable>
 
@@ -285,7 +287,7 @@ export default function AdminBusinesses() {
                 style={styles.actionBtnReject}
                 onPress={() => handleReject(bizId)}
                 disabled={actionId === bizId}>
-                <Text style={styles.actionBtnRejectText}>✕ Reject</Text>
+                <Text style={styles.actionBtnRejectText}>Reject</Text>
               </Pressable>
             </>
           )}
@@ -297,9 +299,9 @@ export default function AdminBusinesses() {
                 onPress={() => handleSuspend(bizId)}
                 disabled={actionId === bizId}>
                 {actionId === bizId ? (
-                  <ActivityIndicator size="small" color="#6B7280" />
+                  <ActivityIndicator size="small" color="#5E6466" />
                 ) : (
-                  <Text style={styles.actionBtnSuspendText}>⏸ Suspend</Text>
+                  <Text style={styles.actionBtnSuspendText}>Suspend</Text>
                 )}
               </Pressable>
 
@@ -307,7 +309,7 @@ export default function AdminBusinesses() {
                 style={styles.actionBtnReject}
                 onPress={() => handleReject(bizId)}
                 disabled={actionId === bizId}>
-                <Text style={styles.actionBtnRejectText}>✕ Reject</Text>
+                <Text style={styles.actionBtnRejectText}>Reject</Text>
               </Pressable>
             </>
           )}
@@ -319,9 +321,9 @@ export default function AdminBusinesses() {
                 onPress={() => handleApprove(bizId, item.status)}
                 disabled={actionId === bizId}>
                 {actionId === bizId ? (
-                  <ActivityIndicator size="small" color="#16A34A" />
+                  <ActivityIndicator size="small" color="#166534" />
                 ) : (
-                  <Text style={styles.actionBtnApproveText}>✓ Re-Approve</Text>
+                  <Text style={styles.actionBtnApproveText}>Re-Approve</Text>
                 )}
               </Pressable>
 
@@ -330,7 +332,7 @@ export default function AdminBusinesses() {
                   style={styles.actionBtnReject}
                   onPress={() => handleReject(bizId)}
                   disabled={actionId === bizId}>
-                  <Text style={styles.actionBtnRejectText}>✕ Reject</Text>
+                  <Text style={styles.actionBtnRejectText}>Reject</Text>
                 </Pressable>
               )}
             </>
@@ -349,7 +351,7 @@ export default function AdminBusinesses() {
         </Pressable>
         <Text style={styles.headerTitle}>Business Listings (Admin)</Text>
         <Pressable onPress={() => router.push('/admin')} style={styles.headerNavBtn}>
-          <Text style={styles.headerNavIconRight}>⚙️</Text>
+          <Ionicons name="settings-outline" size={17} color={'#000000'} />
         </Pressable>
       </View>
 
@@ -395,17 +397,17 @@ export default function AdminBusinesses() {
       {/* Search Input Bar */}
       <View style={styles.searchSection}>
         <View style={styles.searchBar}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <Ionicons name="search-outline" size={17} color={'#000000'} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search business..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#5E6466"
             value={search}
             onChangeText={setSearch}
           />
         </View>
         <Pressable style={styles.filterButton}>
-          <Text style={styles.filterIcon}>🎛️</Text>
+          <Ionicons name="options-outline" size={17} color={'#000000'} />
         </Pressable>
       </View>
 
@@ -430,7 +432,7 @@ export default function AdminBusinesses() {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>📭</Text>
+              <Ionicons name="file-tray-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>No {activeTab} business listings found.</Text>
             </View>
           }
@@ -467,10 +469,10 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
   },
   headerNavBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -520,11 +522,11 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   tabTextActive: {
-    color: ORANGE,
+    color: ORANGE_TEXT,
     fontWeight: '700',
   },
   tabBadge: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
     borderRadius: 12,
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -542,7 +544,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   tabBadgeTextActive: {
-    color: '#FFFFFF',
+    color: '#000000',
   },
   activeIndicator: {
     position: 'absolute',
@@ -570,7 +572,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     height: 46,
     shadowColor: '#000',
     shadowOpacity: 0.02,
@@ -586,7 +588,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: CARD,
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -607,7 +609,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#EEF0F4',
+    borderColor: '#F5F6F6',
     shadowColor: '#000',
     shadowOpacity: 0.04,
     shadowRadius: 10,
@@ -623,20 +625,20 @@ const styles = StyleSheet.create({
     height: 62,
     borderRadius: 16,
     marginRight: 14,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F6F6',
   },
   avatar: {
     width: 62,
     height: 62,
     borderRadius: 16,
-    backgroundColor: '#FFF3EB',
+    backgroundColor: '#FFEDE3',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
     borderWidth: 1,
-    borderColor: '#FFE4D6',
+    borderColor: '#FFEDE3',
   },
-  avatarText: { fontSize: 24, fontWeight: '700', color: ORANGE },
+  avatarText: { fontSize: 24, fontWeight: '700', color: ORANGE_TEXT },
   info: { flex: 1, marginRight: 10, justifyContent: 'center' },
   bizName: { fontSize: 15, fontWeight: '700', color: TEXT, letterSpacing: -0.2, lineHeight: 20 },
   bizSub: { fontSize: 13, fontWeight: '500', color: SECONDARY, marginTop: 2, marginBottom: 4 },
@@ -667,7 +669,7 @@ const styles = StyleSheet.create({
   },
   bizMetaDot: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#5E6466',
     marginHorizontal: 5,
   },
 
@@ -675,9 +677,9 @@ const styles = StyleSheet.create({
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -686,12 +688,12 @@ const styles = StyleSheet.create({
   },
   statusBadgeApproved: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   statusBadgeRejected: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  statusBadgeSuspended: { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB' },
+  statusBadgeSuspended: { backgroundColor: '#F5F6F6', borderColor: '#E4E6E7' },
   statusBadgeIcon: { fontSize: 11 },
-  statusBadgeText: { fontSize: 12, fontWeight: '700', color: '#EA580C' },
-  statusBadgeTextApproved: { color: '#16A34A' },
-  statusBadgeTextRejected: { color: '#DC2626' },
-  statusBadgeTextSuspended: { color: '#6B7280' },
+  statusBadgeText: { fontSize: 12, fontWeight: '700', color: '#B83E00' },
+  statusBadgeTextApproved: { color: '#166534' },
+  statusBadgeTextRejected: { color: '#C81E1E' },
+  statusBadgeTextSuspended: { color: '#5E6466' },
 
   /* Actions Bar */
   actions: {
@@ -699,7 +701,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: '#F5F6F6',
     gap: 8,
   },
   actionBtnView: {
@@ -707,10 +709,10 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#E4E6E7',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   actionBtnViewText: { fontSize: 13, fontWeight: '600', color: TEXT },
 
@@ -724,7 +726,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionBtnApproveText: { fontSize: 13, fontWeight: '700', color: '#16A34A' },
+  actionBtnApproveText: { fontSize: 13, fontWeight: '700', color: '#166534' },
 
   actionBtnReject: {
     flex: 1,
@@ -736,19 +738,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionBtnRejectText: { fontSize: 13, fontWeight: '700', color: '#DC2626' },
+  actionBtnRejectText: { fontSize: 13, fontWeight: '700', color: '#C81E1E' },
 
   actionBtnSuspend: {
     flex: 1,
     height: 38,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F3F4F6',
+    borderColor: '#E4E6E7',
+    backgroundColor: '#F5F6F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionBtnSuspendText: { fontSize: 13, fontWeight: '700', color: '#6B7280' },
+  actionBtnSuspendText: { fontSize: 13, fontWeight: '700', color: '#5E6466' },
 
   empty: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: { fontSize: 32, marginBottom: 6 },

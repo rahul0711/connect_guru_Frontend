@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -9,11 +9,12 @@ import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view
 import { getApiErrorMessage } from '@/lib/api-error';
 import { forgotPassword, resetPassword } from '@/services/auth';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BORDER = '#E5E7EB';
-const PLACEHOLDER = '#9CA3AF';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BORDER = '#E4E6E7';
+const PLACEHOLDER = '#5E6466';
 const BG = '#FFFFFF';
 const RESEND_SECONDS = 60;
 const MIN_PASSWORD = 8;
@@ -73,7 +74,7 @@ export default function ForgotPasswordScreen() {
     try {
       setResetting(true);
       const res = await resetPassword({ mobileNumber: mobile, otp: otp.trim(), newPassword });
-      Alert.alert('Password Reset 🎉', res.message || 'Your password has been changed. Please log in.', [
+      Alert.alert('Password Reset', res.message || 'Your password has been changed. Please log in.', [
         { text: 'Login', onPress: () => router.replace('/login') },
       ]);
     } catch (err) {
@@ -90,7 +91,7 @@ export default function ForgotPasswordScreen() {
           onPress={() => (step === 'reset' ? setStep('mobile') : router.back())}
           style={styles.backBtn}
           hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Forgot Password</Text>
         <View style={{ width: 30 }} />
@@ -122,7 +123,7 @@ export default function ForgotPasswordScreen() {
               style={({ pressed }) => [styles.btnPrimary, (sending || !isValidMobile) && styles.btnDisabled, pressed && { opacity: 0.88 }]}
               onPress={handleSendOtp}
               disabled={sending}>
-              {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.btnPrimaryText}>Send OTP</Text>}
+              {sending ? <ActivityIndicator color="#000000" /> : <Text style={styles.btnPrimaryText}>Send OTP</Text>}
             </Pressable>
           </>
         ) : (
@@ -166,7 +167,7 @@ export default function ForgotPasswordScreen() {
                   autoCapitalize="none"
                 />
                 <Pressable onPress={() => setShowPassword(v => !v)}>
-                  <Text style={styles.inputIcon}>{showPassword ? '🙈' : '👁️'}</Text>
+                  <Text style={styles.inputIcon}>{showPassword ?'' :''}</Text>
                 </Pressable>
               </View>
             </View>
@@ -190,7 +191,7 @@ export default function ForgotPasswordScreen() {
               style={({ pressed }) => [styles.btnPrimary, resetting && styles.btnDisabled, pressed && { opacity: 0.88 }]}
               onPress={handleReset}
               disabled={resetting}>
-              {resetting ? <ActivityIndicator color="#FFF" /> : <Text style={styles.btnPrimaryText}>Reset Password</Text>}
+              {resetting ? <ActivityIndicator color="#000000" /> : <Text style={styles.btnPrimaryText}>Reset Password</Text>}
             </Pressable>
           </>
         )}
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   backBtn: { padding: 4, width: 30 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
@@ -224,14 +225,14 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     borderRadius: 14,
     paddingHorizontal: 14,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   prefix: { fontSize: 15, fontWeight: '700', color: TEXT, marginRight: 8 },
   input: { flex: 1, paddingVertical: 13, fontSize: 15, color: TEXT },
   otpInput: { letterSpacing: 6, fontWeight: '700' },
   inputIcon: { fontSize: 18, paddingLeft: 8 },
   resendRow: { alignSelf: 'flex-end', marginTop: 8 },
-  resendText: { color: ORANGE, fontSize: 13, fontWeight: '700' },
+  resendText: { color: ORANGE_TEXT, fontSize: 13, fontWeight: '700' },
   hint: { fontSize: 11, color: SECONDARY, marginTop: 6 },
   btnPrimary: {
     backgroundColor: ORANGE,
@@ -240,6 +241,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
-  btnPrimaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  btnPrimaryText: { color: '#000000', fontSize: 15, fontWeight: '800' },
   btnDisabled: { opacity: 0.5 },
 });

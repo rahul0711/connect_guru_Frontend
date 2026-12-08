@@ -1,7 +1,7 @@
 /**
  * Reviews — star rating breakdown and every review, with delete.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
@@ -33,7 +33,7 @@ export default function ReviewsScreen() {
               <Card>
                 <ShareBars
                   data={['5', '4', '3', '2', '1'].map(s => ({
-                    label: `${s} ★`,
+                    label:`${s} `,
                     value: breakdown[s] ?? 0,
                     color: Number(s) >= 4 ? C.success : Number(s) === 3 ? C.warning : C.danger,
                   }))}
@@ -41,7 +41,7 @@ export default function ReviewsScreen() {
               </Card>
             )}
             <Tabs
-              tabs={[{ key: '', label: 'All ratings' }, ...['5', '4', '3', '2', '1'].map(s => ({ key: s, label: `${s} ★` }))]}
+              tabs={[{ key:'', label:'All ratings' }, ...['5', '4', '3', '2', '1'].map(s =>({ key: s, label:`${s} ` }))]}
               value={rating}
               onChange={setRating}
             />
@@ -58,8 +58,8 @@ export default function ReviewsScreen() {
             right={
               <>
                 <Text style={{ color: C.warning, fontWeight: '800', fontSize: 13 }}>
-                  {'★'.repeat(Math.round(r.rating))}
-                  <Text style={{ color: C.border }}>{'★'.repeat(5 - Math.round(r.rating))}</Text>
+                  {''.repeat(Math.round(r.rating))}
+                  <Text style={{ color: C.border }}>{''.repeat(5 - Math.round(r.rating))}</Text>
                 </Text>
                 <Pressable
                   hitSlop={8}

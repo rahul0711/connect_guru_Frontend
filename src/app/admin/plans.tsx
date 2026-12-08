@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -30,12 +30,13 @@ import {
   type PlanFeature,
 } from '@/services/plans';
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F9FAFB';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
+const BORDER = '#E4E6E7';
 
 export default function AdminPlansScreen() {
   const router = useRouter();
@@ -277,7 +278,7 @@ export default function AdminPlansScreen() {
               <>
                 {/* Edit Button */}
                 <Pressable style={styles.iconBtn} onPress={() => openEditPlanModal(item)}>
-                  <Text style={styles.actionIconText}>✏️</Text>
+                  <Ionicons name="create-outline" size={17} color={'#000000'} />
                 </Pressable>
 
                 {/* Status Toggle Switch */}
@@ -307,7 +308,7 @@ export default function AdminPlansScreen() {
           style={styles.featuresAccordionHeader}
           onPress={() => setExpandedPlanId(isExpanded ? null : item.planId)}>
           <Text style={styles.featuresAccordionTitle}>
-            ✨ Features ({item.features?.length || 0})
+             Features ({item.features?.length || 0})
           </Text>
           <Text style={styles.featuresAccordionChevron}>{isExpanded ? '▲' : '▼'}</Text>
         </Pressable>
@@ -329,12 +330,12 @@ export default function AdminPlansScreen() {
                     <Pressable
                       style={styles.featIconBtn}
                       onPress={() => openEditFeatureModal(feat)}>
-                      <Text style={styles.featIconText}>✏️</Text>
+                      <Ionicons name="create-outline" size={15} color={'#000000'} />
                     </Pressable>
                     <Pressable
                       style={styles.featIconBtn}
                       onPress={() => handleDeleteFeature(feat)}>
-                      <Text style={styles.featIconText}>🗑️</Text>
+                      <Ionicons name="trash-outline" size={15} color={'#000000'} />
                     </Pressable>
                   </View>
                 </View>
@@ -360,7 +361,7 @@ export default function AdminPlansScreen() {
       {/* ── Top Header Navigation ── */}
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin'))} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#111827" />
+          <Ionicons name="arrow-back" size={22} color="#000000" />
         </Pressable>
         <Text style={styles.headerTitle}>Subscription Plans ({plans.length})</Text>
         <Pressable onPress={openCreatePlanModal} style={styles.addBtn}>
@@ -389,7 +390,7 @@ export default function AdminPlansScreen() {
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyIcon}>💳</Text>
+              <Ionicons name="card-outline" size={32} color={'#000000'} />
               <Text style={styles.emptyText}>No subscription plans found.</Text>
             </View>
           }
@@ -405,7 +406,7 @@ export default function AdminPlansScreen() {
                 {editingPlan ? 'Edit Plan' : 'Create Plan'}
               </Text>
               <Pressable onPress={() => setPlanModalVisible(false)}>
-                <Text style={styles.closeBtn}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -416,7 +417,7 @@ export default function AdminPlansScreen() {
                 placeholder="e.g. Free, Pro, Enterprise"
                 value={planName}
                 onChangeText={setPlanName}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
 
               <Text style={styles.inputLabel}>Price (₹) *</Text>
@@ -426,7 +427,7 @@ export default function AdminPlansScreen() {
                 keyboardType="numeric"
                 value={price}
                 onChangeText={setPrice}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
 
               <Text style={styles.inputLabel}>Duration (In Days) *</Text>
@@ -436,7 +437,7 @@ export default function AdminPlansScreen() {
                 keyboardType="numeric"
                 value={durationInDays}
                 onChangeText={setDurationInDays}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
 
               <Text style={styles.inputLabel}>Description</Text>
@@ -446,7 +447,7 @@ export default function AdminPlansScreen() {
                 value={description}
                 onChangeText={setDescription}
                 multiline
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
             </ScrollView>
 
@@ -462,7 +463,7 @@ export default function AdminPlansScreen() {
                 onPress={handleSavePlan}
                 disabled={savingPlan}>
                 {savingPlan ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color="#000000" />
                 ) : (
                   <Text style={styles.saveBtnText}>
                     {editingPlan ? 'Update Plan' : 'Create Plan'}
@@ -483,7 +484,7 @@ export default function AdminPlansScreen() {
                 {editingFeature ? 'Edit Feature' : 'Add Feature'}
               </Text>
               <Pressable onPress={() => setFeatureModalVisible(false)}>
-                <Text style={styles.closeBtn}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
 
@@ -494,7 +495,7 @@ export default function AdminPlansScreen() {
                 placeholder="e.g. Business Inquiries, Priority Listing"
                 value={featureName}
                 onChangeText={setFeatureName}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
 
               <Text style={styles.inputLabel}>Feature Value (Optional)</Text>
@@ -503,7 +504,7 @@ export default function AdminPlansScreen() {
                 placeholder="e.g. 50/month, Yes, Unlimited"
                 value={featureValue}
                 onChangeText={setFeatureValue}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor="#5E6466"
               />
             </View>
 
@@ -519,7 +520,7 @@ export default function AdminPlansScreen() {
                 onPress={handleSaveFeature}
                 disabled={savingFeature}>
                 {savingFeature ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color="#000000" />
                 ) : (
                   <Text style={styles.saveBtnText}>
                     {editingFeature ? 'Update Feature' : 'Add Feature'}
@@ -555,7 +556,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
   },
-  addBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+  addBtnText: { color: '#000000', fontWeight: '700', fontSize: 12 },
 
   listContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 },
 
@@ -581,10 +582,10 @@ const styles = StyleSheet.create({
   badgeActive: { backgroundColor: '#ECFDF5' },
   badgeInactive: { backgroundColor: '#FEF2F2' },
   statusBadgeText: { fontSize: 11, fontWeight: '700' },
-  textActive: { color: '#16A34A' },
-  textInactive: { color: '#DC2626' },
+  textActive: { color: '#166534' },
+  textInactive: { color: '#C81E1E' },
 
-  planMetaText: { fontSize: 13, fontWeight: '600', color: ORANGE, marginTop: 4 },
+  planMetaText: { fontSize: 13, fontWeight: '600', color: ORANGE_TEXT, marginTop: 4 },
   planDescText: { fontSize: 12, color: SECONDARY, marginTop: 4, lineHeight: 16 },
 
   planActionsGroup: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -600,8 +601,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
-  toggleTrackOn: { backgroundColor: '#10B981' },
-  toggleTrackOff: { backgroundColor: '#D1D5DB' },
+  toggleTrackOn: { backgroundColor: '#166534' },
+  toggleTrackOff: { backgroundColor: '#E4E6E7' },
   toggleThumb: {
     width: 20,
     height: 20,
@@ -616,7 +617,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F6F6',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -632,7 +633,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F5F6F6',
   },
   featNameText: { fontSize: 13, fontWeight: '600', color: TEXT },
   featValText: { fontSize: 11, color: SECONDARY, marginTop: 1 },
@@ -648,7 +649,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
   },
-  btnAddFeatureText: { color: ORANGE, fontWeight: '700', fontSize: 12 },
+  btnAddFeatureText: { color: ORANGE_TEXT, fontWeight: '700', fontSize: 12 },
 
   emptyBox: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: { fontSize: 36, marginBottom: 8 },
@@ -683,7 +684,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     color: TEXT,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F5F6F6',
   },
   modalFooter: {
     flexDirection: 'row',
@@ -697,8 +698,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
   },
-  cancelBtn: { backgroundColor: '#F3F4F6' },
+  cancelBtn: { backgroundColor: '#F5F6F6' },
   cancelBtnText: { color: TEXT, fontWeight: '600', fontSize: 14 },
   saveBtn: { backgroundColor: ORANGE },
-  saveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  saveBtnText: { color: '#000000', fontWeight: '700', fontSize: 14 },
 });

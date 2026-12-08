@@ -178,7 +178,7 @@ const st = StyleSheet.create({
   img: { width: '100%', height: 190, backgroundColor: C.muted },
   noImg: { alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 20, fontWeight: '800', color: C.fg, letterSpacing: -0.3 },
-  cost: { fontSize: 15, fontWeight: '700', color: C.primary },
+  cost: { fontSize: 15, fontWeight: '700', color: C.primaryDark },
   desc: { fontSize: 14, color: C.fg, lineHeight: 21 },
   muted: { fontSize: 13, color: C.mutedFg },
 });

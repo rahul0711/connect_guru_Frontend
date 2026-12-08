@@ -1,7 +1,7 @@
 /**
  * Live activity — everything happening on the platform, newest first, filterable by kind.
  */
-import type Ionicons from '@expo/vector-icons/Ionicons';
+import type Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';

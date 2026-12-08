@@ -1,4 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons, { emojiIcon } from '@/components/Icon';
+import { HOME } from '@/lib/app-variant';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -28,8 +29,10 @@ import {
   resolveBusinessId,
   resolveBusinessImageUrl,
 } from '@/services/user';
+import { BusinessPointsCard } from '@/components/loyalty/BusinessPointsCard';
 import { type Business } from '@/services/admin';
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
+import { FEATURES } from '@/lib/features';
 import { formatBusinessHours, formatRupees, starString, timeAgo, whatsAppUrl } from '@/lib/format';
 import { resolveImageUrl } from '@/lib/image-url';
 import { getStoredUser, type StoredUser } from '@/lib/session';
@@ -40,13 +43,14 @@ import { followBusiness, saveBusiness, unfollowBusiness, unsaveBusiness } from '
 const NOT_AVAILABLE_YET = 'This feature is not available yet. Please try again later.';
 const DEFAULT_INQUIRY = "Hi, I'm interested in your services. Please share more details.";
 
-const ORANGE = '#E85D04';
-const TEXT = '#111827';
-const SECONDARY = '#6B7280';
-const BG = '#F8F9FA';
+const ORANGE = '#FF5B00';
+const ORANGE_TEXT = '#B83E00'; // orange text on light backgrounds (WCAG AA)
+const TEXT = '#000000';
+const SECONDARY = '#5E6466';
+const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
-const BORDER = '#E5E7EB';
-const GREEN = '#10B981';
+const BORDER = '#E4E6E7';
+const GREEN = '#166534';
 
 // ── Collapsible Section Component ────────────────────────────────
 function CollapsibleSection({
@@ -84,7 +88,7 @@ function CollapsibleSection({
     <View style={sectionStyles.wrapper}>
       <Pressable style={sectionStyles.header} onPress={toggle}>
         <View style={sectionStyles.headerLeft}>
-          <Text style={sectionStyles.headerIcon}>{icon}</Text>
+          <Ionicons name={emojiIcon(icon)} size={19} color={'#000000'} />
           <Text style={sectionStyles.headerTitle}>{title}</Text>
           {badge ? (
             <View style={sectionStyles.badge}>
@@ -133,7 +137,7 @@ const sectionStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ORANGE + '30',
   },
-  badgeText: { fontSize: 10, fontWeight: '700', color: ORANGE },
+  badgeText: { fontSize: 10, fontWeight: '700', color: ORANGE_TEXT },
   chevron: { fontSize: 22, color: SECONDARY, fontWeight: '700' },
   body: {
     borderTopWidth: 1,
@@ -335,7 +339,7 @@ export default function UserBusinessDetailScreen() {
       const res = await sendInquiry(bizId, message);
       setInquiryModal(false);
       Alert.alert(
-        'Inquiry Sent 🎉',
+        'Inquiry Sent',
         res.message || `Your inquiry has been sent to ${biz.businessName}.`,
       );
     } catch (err) {
@@ -389,18 +393,18 @@ export default function UserBusinessDetailScreen() {
             <Image source={{ uri: imageUrl }} style={styles.bannerImage} contentFit="cover" />
           ) : (
             <View style={styles.bannerPlaceholder}>
-              <Text style={styles.bannerPlaceholderIcon}>🏢</Text>
+              <Ionicons name="business-outline" size={32} color={'#000000'} />
             </View>
           )}
           <View style={styles.bannerHeaderRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.circleBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}>
-              <Ionicons name="arrow-back" size={22} color="#111827" />
+            <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.circleBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}>
+              <Ionicons name="arrow-back" size={22} color="#000000" />
             </Pressable>
             <Pressable
               style={[styles.circleBtn, isSaved && styles.circleBtnActive]}
               onPress={handleToggleSave}
               accessibilityLabel={isSaved ? 'Remove from saved' : 'Save business'}>
-              <Text style={[styles.circleBtnIcon, !isSaved && { opacity: 0.45 }]}>🔖</Text>
+              <Ionicons name="bookmark-outline" size={19} color={'#000000'} />
             </Pressable>
           </View>
         </View>
@@ -426,7 +430,7 @@ export default function UserBusinessDetailScreen() {
                     style={[styles.followBtn, isFollowing && styles.followBtnActive]}
                     onPress={handleToggleFollow}>
                     <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextActive]}>
-                      {isFollowing ? '✓ Following' : '+ Follow'}
+                      {isFollowing ?'Following' :'+ Follow'}
                     </Text>
                   </Pressable>
                 )}
@@ -438,7 +442,7 @@ export default function UserBusinessDetailScreen() {
               <View style={styles.ratingRow}>
                 {reviewCount > 0 ? (
                   <>
-                    <Text style={styles.starText}>⭐ {avgRating.toFixed(1)}</Text>
+                    <Text style={styles.starText}>{avgRating.toFixed(1)}</Text>
                     <Text style={styles.reviewsText}>({reviewCount} Review{reviewCount === 1 ? '' : 's'})</Text>
                   </>
                 ) : (
@@ -459,42 +463,47 @@ export default function UserBusinessDetailScreen() {
             </View>
           </View>
 
-          {/* ── Post a Demand for this category ── */}
-          <Pressable
-            style={({ pressed }) => [styles.demandBanner, pressed && { opacity: 0.88 }]}
-            onPress={handlePostDemand}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.demandBannerTitle}>
-                Need a <Text style={{ color: ORANGE }}>{categoryName}</Text>?
-              </Text>
-              <Text style={styles.demandBannerSub}>
-                Post a demand — businesses in this category will quote you.
-              </Text>
-            </View>
-            <View style={styles.demandBannerBtn}>
-              <Text style={styles.demandBannerBtnText}>+ Post</Text>
-            </View>
-          </Pressable>
+          {/* ── Reward points with this company ── */}
+          <BusinessPointsCard businessId={Number(bizId)} businessName={biz.businessName} isOwner={isOwner} />
+
+          {/* ── Post a Demand for this category (hidden: FEATURES.requirements) ── */}
+          {FEATURES.requirements && (
+            <Pressable
+              style={({ pressed }) => [styles.demandBanner, pressed && { opacity: 0.88 }]}
+              onPress={handlePostDemand}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.demandBannerTitle}>
+                  Need a <Text style={{ color: ORANGE_TEXT }}>{categoryName}</Text>?
+                </Text>
+                <Text style={styles.demandBannerSub}>
+                  Post a demand — businesses in this category will quote you.
+                </Text>
+              </View>
+              <View style={styles.demandBannerBtn}>
+                <Text style={styles.demandBannerBtnText}>+ Post</Text>
+              </View>
+            </Pressable>
+          )}
 
           {/* ── Quick Action Buttons ── */}
           <View style={styles.actionButtonsRow}>
             <Pressable style={styles.actionBtnItem} onPress={handleCall}>
-              <View style={[styles.actionIconCircle, { backgroundColor: '#FFF2E8' }]}>
-                <Text style={styles.actionIconText}>📞</Text>
+              <View style={[styles.actionIconCircle, { backgroundColor: '#FFEDE3' }]}>
+                <Ionicons name="call-outline" size={21} color={'#000000'} />
               </View>
               <Text style={styles.actionLabel}>Call</Text>
             </Pressable>
 
             <Pressable style={styles.actionBtnItem} onPress={handleEmail}>
-              <View style={[styles.actionIconCircle, { backgroundColor: '#EEF4FF' }]}>
-                <Text style={styles.actionIconText}>✉️</Text>
+              <View style={[styles.actionIconCircle, { backgroundColor: '#F5F6F6' }]}>
+                <Ionicons name="mail-outline" size={21} color={'#000000'} />
               </View>
               <Text style={styles.actionLabel}>Email</Text>
             </Pressable>
 
             <Pressable style={styles.actionBtnItem} onPress={handleWhatsApp}>
               <View style={[styles.actionIconCircle, { backgroundColor: '#ECFDF5' }]}>
-                <Text style={styles.actionIconText}>💬</Text>
+                <Ionicons name="chatbubble-outline" size={21} color={'#000000'} />
               </View>
               <Text style={styles.actionLabel}>WhatsApp</Text>
             </Pressable>
@@ -502,8 +511,8 @@ export default function UserBusinessDetailScreen() {
             <Pressable
               style={[styles.actionBtnItem, !website && { opacity: 0.4 }]}
               onPress={handleWebsite}>
-              <View style={[styles.actionIconCircle, { backgroundColor: '#FFF7ED' }]}>
-                <Text style={styles.actionIconText}>🌐</Text>
+              <View style={[styles.actionIconCircle, { backgroundColor: '#FFEDE3' }]}>
+                <Ionicons name="globe-outline" size={21} color={'#000000'} />
               </View>
               <Text style={styles.actionLabel}>Website</Text>
             </Pressable>
@@ -518,26 +527,26 @@ export default function UserBusinessDetailScreen() {
         <CollapsibleSection title="Overview" icon="📋" defaultOpen>
           {fullAddress ? (
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📍</Text>
+              <Ionicons name="location-outline" size={17} color={'#000000'} />
               <Text style={styles.detailText}>{fullAddress}</Text>
             </View>
           ) : null}
           {hoursText ? (
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>🕒</Text>
+              <Ionicons name="time-outline" size={17} color={'#000000'} />
               <Text style={styles.detailText}>{hoursText}</Text>
             </View>
           ) : null}
           {biz.phoneNumber && (
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📞</Text>
+              <Ionicons name="call-outline" size={17} color={'#000000'} />
               <Text style={styles.detailText}>{biz.phoneNumber}</Text>
             </View>
           )}
           {website ? (
             <Pressable style={styles.detailRow} onPress={handleWebsite}>
-              <Text style={styles.detailIcon}>🌐</Text>
-              <Text style={[styles.detailText, { color: ORANGE }]}>{website}</Text>
+              <Ionicons name="globe-outline" size={17} color={'#000000'} />
+              <Text style={[styles.detailText, { color: ORANGE_TEXT }]}>{website}</Text>
             </Pressable>
           ) : null}
           {biz.description ? (
@@ -563,7 +572,7 @@ export default function UserBusinessDetailScreen() {
                       <Image source={{ uri: img }} style={styles.productImage} contentFit="cover" />
                     ) : (
                       <View style={[styles.productImage, styles.productImagePlaceholder]}>
-                        <Text style={{ fontSize: 26 }}>📦</Text>
+                        <Ionicons name="cube-outline" size={27} color={'#000000'} />
                       </View>
                     )}
                     <Text style={styles.productName} numberOfLines={2}>{p.productName}</Text>
@@ -576,7 +585,7 @@ export default function UserBusinessDetailScreen() {
             </View>
           ) : (
             <View style={styles.emptyTabBox}>
-              <Text style={styles.emptyTabIcon}>📦</Text>
+              <Ionicons name="cube-outline" size={29} color={'#000000'} />
               <Text style={styles.emptyTabText}>No product catalog added yet.</Text>
               <Text style={styles.emptyTabSub}>Check back soon or contact the business directly.</Text>
             </View>
@@ -592,7 +601,7 @@ export default function UserBusinessDetailScreen() {
             biz.services.map(s => (
               <View key={s.serviceId} style={styles.serviceItem}>
                 <View style={styles.serviceItemHeader}>
-                  <Text style={[styles.serviceTitle, { flex: 1 }]}>⚡ {s.serviceName}</Text>
+                  <Text style={[styles.serviceTitle, { flex: 1 }]}>{s.serviceName}</Text>
                   {s.price !== null && s.price !== undefined ? (
                     <Text style={styles.servicePrice}>{formatRupees(s.price)}</Text>
                   ) : null}
@@ -604,7 +613,7 @@ export default function UserBusinessDetailScreen() {
             ))
           ) : (
             <View style={styles.emptyTabBox}>
-              <Text style={styles.emptyTabIcon}>🛠️</Text>
+              <Ionicons name="construct-outline" size={29} color={'#000000'} />
               <Text style={styles.emptyTabText}>General {categoryName} Services</Text>
               <Text style={styles.emptyTabSub}>Contact the business for a detailed list.</Text>
             </View>
@@ -637,7 +646,7 @@ export default function UserBusinessDetailScreen() {
                 const pct = reviewCount > 0 ? n / reviewCount : 0;
                 return (
                   <View key={star} style={styles.breakdownRow}>
-                    <Text style={styles.breakdownLabel}>{star}★</Text>
+                    <Text style={styles.breakdownLabel}>{star}</Text>
                     <View style={styles.breakdownTrack}>
                       <View style={[styles.breakdownFill, { width: `${Math.round(pct * 100)}%` }]} />
                     </View>
@@ -653,7 +662,7 @@ export default function UserBusinessDetailScreen() {
               style={({ pressed }) => [styles.writeReviewBtn, pressed && { opacity: 0.85 }]}
               onPress={openReviewModal}>
               <Text style={styles.writeReviewBtnText}>
-                {myReview ? '✏️ Edit your review' : '✍️ Write a review'}
+                {myReview ?'Edit your review' :'Write a review'}
               </Text>
             </Pressable>
           )}
@@ -677,31 +686,35 @@ export default function UserBusinessDetailScreen() {
           ))}
         </CollapsibleSection>
 
-        {/* ── Create a Demand CTA Card ── */}
-        <View style={styles.postDemandFullCard}>
-          <View style={styles.postDemandFullCardLeft}>
-            <Text style={styles.postDemandFullCardTitle}>🎯 Need {categoryName}?</Text>
-            <Text style={styles.postDemandFullCardSub}>
-              Post your requirement. Multiple businesses will send you quotes.
-            </Text>
+        {/* ── Create a Demand CTA Card (hidden: FEATURES.requirements) ── */}
+        {FEATURES.requirements && (
+          <View style={styles.postDemandFullCard}>
+            <View style={styles.postDemandFullCardLeft}>
+              <Text style={styles.postDemandFullCardTitle}>Need {categoryName}?</Text>
+              <Text style={styles.postDemandFullCardSub}>
+                Post your requirement. Multiple businesses will send you quotes.
+              </Text>
+            </View>
+            <Pressable
+              style={({ pressed }) => [styles.postDemandFullCardBtn, pressed && { opacity: 0.85 }]}
+              onPress={handlePostDemand}>
+              <Text style={styles.postDemandFullCardBtnText}>Post Demand</Text>
+            </Pressable>
           </View>
-          <Pressable
-            style={({ pressed }) => [styles.postDemandFullCardBtn, pressed && { opacity: 0.85 }]}
-            onPress={handlePostDemand}>
-            <Text style={styles.postDemandFullCardBtnText}>Post Demand</Text>
-          </Pressable>
-        </View>
+        )}
 
         <View style={{ height: bottomSafe + 90 }} />
       </ScrollView>
 
       {/* ── Bottom Sticky Bar ── */}
       <View style={[styles.bottomBar, { paddingBottom: bottomSafe + 10 }]}>
-        <Pressable
-          style={({ pressed }) => [styles.btnDemand, pressed && { opacity: 0.85 }]}
-          onPress={handlePostDemand}>
-          <Text style={styles.btnDemandText}>📋 Post Demand</Text>
-        </Pressable>
+        {FEATURES.requirements && (
+          <Pressable
+            style={({ pressed }) => [styles.btnDemand, pressed && { opacity: 0.85 }]}
+            onPress={handlePostDemand}>
+            <Text style={styles.btnDemandText}>Post Demand</Text>
+          </Pressable>
+        )}
 
         <Pressable
           style={({ pressed }) => [styles.btnInquiry, pressed && { opacity: 0.88 }]}
@@ -719,21 +732,21 @@ export default function UserBusinessDetailScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>{myReview ? 'Edit your review' : 'Write a review'}</Text>
               <Pressable onPress={() => setReviewModal(false)} hitSlop={10}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
             <Text style={styles.modalSub}>{biz.businessName}</Text>
             <View style={styles.starPickRow}>
               {[1, 2, 3, 4, 5].map(n => (
                 <Pressable key={n} onPress={() => setDraftRating(n)} hitSlop={6}>
-                  <Text style={[styles.starPick, n <= draftRating && styles.starPickOn]}>★</Text>
+                  <Ionicons name="star" size={32} color={'#B45309'} />
                 </Pressable>
               ))}
             </View>
             <TextInput
               style={styles.modalInput}
               placeholder="Share your experience (optional)"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={draftComment}
               onChangeText={setDraftComment}
               multiline
@@ -744,7 +757,7 @@ export default function UserBusinessDetailScreen() {
               onPress={submitReview}
               disabled={savingReview}>
               {savingReview ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color="#000000" />
               ) : (
                 <Text style={styles.modalPrimaryBtnText}>{myReview ? 'Update Review' : 'Submit Review'}</Text>
               )}
@@ -762,14 +775,14 @@ export default function UserBusinessDetailScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Send Inquiry</Text>
               <Pressable onPress={() => setInquiryModal(false)} hitSlop={10}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={21} color={SECONDARY} />
               </Pressable>
             </View>
             <Text style={styles.modalSub}>To {biz.businessName}</Text>
             <TextInput
               style={styles.modalInput}
               placeholder="Write your message"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#5E6466"
               value={inquiryText}
               onChangeText={setInquiryText}
               multiline
@@ -780,7 +793,7 @@ export default function UserBusinessDetailScreen() {
               onPress={submitInquiry}
               disabled={sendingInquiry}>
               {sendingInquiry ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color="#000000" />
               ) : (
                 <Text style={styles.modalPrimaryBtnText}>Send Inquiry</Text>
               )}
@@ -798,22 +811,22 @@ const styles = StyleSheet.create({
   loadingText: { color: SECONDARY, fontSize: 14, fontWeight: '600' },
   notFoundText: { color: SECONDARY, fontSize: 14, fontWeight: '500' },
   backLink: { marginTop: 12, padding: 8 },
-  backLinkText: { color: ORANGE, fontWeight: '700', fontSize: 14 },
+  backLinkText: { color: ORANGE_TEXT, fontWeight: '700', fontSize: 14 },
 
   scroll: { paddingBottom: 12 },
 
   /* Banner */
-  bannerContainer: { height: 220, width: '100%', position: 'relative', backgroundColor: '#1E293B' },
+  bannerContainer: { height: 220, width: '100%', position: 'relative', backgroundColor: '#000000' },
   bannerImage: { width: '100%', height: '100%' },
-  bannerPlaceholder: { width: '100%', height: '100%', backgroundColor: '#334155', justifyContent: 'center', alignItems: 'center' },
+  bannerPlaceholder: { width: '100%', height: '100%', backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center' },
   bannerPlaceholderIcon: { fontSize: 60 },
   bannerHeaderRow: {
     position: 'absolute', top: 14, left: 16, right: 16,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
   circleBtn: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
@@ -828,7 +841,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     textAlign: 'center',
   },
-  circleBtnActive: { backgroundColor: '#FFF7ED', borderWidth: 1.5, borderColor: ORANGE },
+  circleBtnActive: { backgroundColor: '#FFEDE3', borderWidth: 1.5, borderColor: ORANGE },
 
   /* Info Card */
   infoCard: {
@@ -844,12 +857,12 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
   },
   bizHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  bizAvatarImage: { width: 68, height: 68, borderRadius: 16, marginRight: 14, borderWidth: 1, borderColor: BORDER, backgroundColor: '#F3F4F6' },
+  bizAvatarImage: { width: 68, height: 68, borderRadius: 16, marginRight: 14, borderWidth: 1, borderColor: BORDER, backgroundColor: '#F5F6F6' },
   bizAvatar: {
     width: 68, height: 68, borderRadius: 16, backgroundColor: ORANGE + '15',
     justifyContent: 'center', alignItems: 'center', marginRight: 14, borderWidth: 1, borderColor: BORDER,
   },
-  bizAvatarText: { fontSize: 26, fontWeight: '800', color: ORANGE },
+  bizAvatarText: { fontSize: 26, fontWeight: '800', color: ORANGE_TEXT },
   bizHeaderInfo: { flex: 1 },
   bizName: { fontSize: 18, fontWeight: '800', color: TEXT, letterSpacing: -0.3 },
   bizCategory: { fontSize: 13, color: SECONDARY, marginTop: 2 },
@@ -859,29 +872,29 @@ const styles = StyleSheet.create({
   openBadge: { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' },
   openBadgeText: { fontSize: 11, fontWeight: '700', color: GREEN },
   closedBadge: { backgroundColor: '#FEF2F2', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: '#FECACA' },
-  closedBadgeText: { fontSize: 11, fontWeight: '700', color: '#DC2626' },
+  closedBadgeText: { fontSize: 11, fontWeight: '700', color: '#C81E1E' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   followBtn: { borderWidth: 1.5, borderColor: ORANGE, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
   followBtnActive: { backgroundColor: ORANGE },
-  followBtnText: { color: ORANGE, fontSize: 11, fontWeight: '800' },
+  followBtnText: { color: ORANGE_TEXT, fontSize: 11, fontWeight: '800' },
   followBtnTextActive: { color: '#FFF' },
 
   /* Demand Banner inside info card */
   demandBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderRadius: 14,
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
     gap: 10,
   },
   demandBannerTitle: { fontSize: 13, fontWeight: '700', color: TEXT },
   demandBannerSub: { fontSize: 11, color: SECONDARY, marginTop: 2 },
   demandBannerBtn: { backgroundColor: ORANGE, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, flexShrink: 0 },
-  demandBannerBtnText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  demandBannerBtnText: { color: '#000000', fontSize: 12, fontWeight: '800' },
 
   /* Quick actions */
   actionButtonsRow: {
@@ -904,18 +917,18 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: BORDER, marginVertical: 10 },
   descriptionText: { fontSize: 13, color: SECONDARY, lineHeight: 20 },
 
-  serviceItem: { backgroundColor: '#FAFAFA', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: BORDER, marginBottom: 8 },
+  serviceItem: { backgroundColor: '#F5F6F6', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: BORDER, marginBottom: 8 },
   serviceItemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   serviceTitle: { fontSize: 14, fontWeight: '700', color: TEXT },
   serviceDesc: { fontSize: 12, color: SECONDARY, marginTop: 4 },
-  servicePrice: { fontSize: 13, fontWeight: '800', color: ORANGE },
+  servicePrice: { fontSize: 13, fontWeight: '800', color: ORANGE_TEXT },
 
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  productCard: { width: '48%', backgroundColor: '#FAFAFA', borderRadius: 12, borderWidth: 1, borderColor: BORDER, padding: 8 },
-  productImage: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#F3F4F6' },
+  productCard: { width: '48%', backgroundColor: '#F5F6F6', borderRadius: 12, borderWidth: 1, borderColor: BORDER, padding: 8 },
+  productImage: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#F5F6F6' },
   productImagePlaceholder: { justifyContent: 'center', alignItems: 'center' },
   productName: { fontSize: 13, fontWeight: '700', color: TEXT, marginTop: 6 },
-  productPrice: { fontSize: 13, fontWeight: '800', color: ORANGE, marginTop: 2 },
+  productPrice: { fontSize: 13, fontWeight: '800', color: ORANGE_TEXT, marginTop: 2 },
 
   emptyTabBox: { alignItems: 'center', paddingVertical: 18 },
   emptyTabIcon: { fontSize: 28, marginBottom: 6 },
@@ -927,24 +940,24 @@ const styles = StyleSheet.create({
   ratingBigNum: { fontSize: 40, fontWeight: '900', color: TEXT },
   ratingStarRow: { fontSize: 16 },
   ratingTotal: { fontSize: 11, color: SECONDARY, marginTop: 2 },
-  reviewItem: { backgroundColor: '#FAFAFA', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: BORDER },
+  reviewItem: { backgroundColor: '#F5F6F6', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: BORDER },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   reviewAvatarCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: ORANGE + '20', justifyContent: 'center', alignItems: 'center' },
-  reviewAvatarText: { fontSize: 14, fontWeight: '800', color: ORANGE },
+  reviewAvatarText: { fontSize: 14, fontWeight: '800', color: ORANGE_TEXT },
   reviewerName: { fontSize: 13, fontWeight: '700', color: TEXT },
   reviewTime: { fontSize: 11, color: SECONDARY, marginTop: 1 },
   reviewStars: { fontSize: 13 },
   reviewBody: { fontSize: 12, color: SECONDARY, lineHeight: 17 },
   breakdownRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 5 },
   breakdownLabel: { width: 26, fontSize: 12, fontWeight: '700', color: TEXT },
-  breakdownTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#F3F4F6', overflow: 'hidden' },
-  breakdownFill: { height: '100%', backgroundColor: '#F59E0B', borderRadius: 4 },
+  breakdownTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#F5F6F6', overflow: 'hidden' },
+  breakdownFill: { height: '100%', backgroundColor: '#B45309', borderRadius: 4 },
   breakdownCount: { width: 26, fontSize: 11, color: SECONDARY, textAlign: 'right' },
   writeReviewBtn: {
     marginTop: 8, borderWidth: 1.5, borderColor: ORANGE, borderRadius: 12,
-    paddingVertical: 10, alignItems: 'center', backgroundColor: '#FFF7ED',
+    paddingVertical: 10, alignItems: 'center', backgroundColor: '#FFEDE3',
   },
-  writeReviewBtnText: { color: ORANGE, fontWeight: '800', fontSize: 13 },
+  writeReviewBtnText: { color: ORANGE_TEXT, fontWeight: '800', fontSize: 13 },
 
   /* Modals */
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
@@ -954,14 +967,14 @@ const styles = StyleSheet.create({
   modalClose: { fontSize: 20, color: SECONDARY, padding: 4 },
   modalSub: { fontSize: 13, color: SECONDARY, marginTop: 2, marginBottom: 14 },
   starPickRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginBottom: 14 },
-  starPick: { fontSize: 38, color: '#D1D5DB' },
-  starPickOn: { color: '#F59E0B' },
+  starPick: { fontSize: 38, color: '#E4E6E7' },
+  starPickOn: { color: '#B45309' },
   modalInput: {
     borderWidth: 1, borderColor: BORDER, borderRadius: 14, padding: 12, minHeight: 100,
-    textAlignVertical: 'top', fontSize: 14, color: TEXT, backgroundColor: '#FAFAFA',
+    textAlignVertical: 'top', fontSize: 14, color: TEXT, backgroundColor: '#F5F6F6',
   },
   modalPrimaryBtn: { backgroundColor: ORANGE, borderRadius: 50, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  modalPrimaryBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  modalPrimaryBtnText: { color: '#000000', fontSize: 15, fontWeight: '800' },
 
   /* Bottom CTA card */
   postDemandFullCard: {
@@ -982,7 +995,7 @@ const styles = StyleSheet.create({
   postDemandFullCardBtn: {
     backgroundColor: ORANGE, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10,
   },
-  postDemandFullCardBtnText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  postDemandFullCardBtnText: { color: '#000000', fontSize: 12, fontWeight: '800' },
 
   /* Bottom Bar */
   bottomBar: {
@@ -997,14 +1010,14 @@ const styles = StyleSheet.create({
   },
   btnDemand: {
     flex: 1,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FFEDE3',
     borderRadius: 50,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#FED7AA',
+    borderColor: '#FFEDE3',
   },
-  btnDemandText: { color: ORANGE, fontSize: 14, fontWeight: '800' },
+  btnDemandText: { color: ORANGE_TEXT, fontSize: 14, fontWeight: '800' },
   btnInquiry: {
     flex: 2,
     backgroundColor: ORANGE,
