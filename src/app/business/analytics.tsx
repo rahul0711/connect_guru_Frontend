@@ -1,41 +1,38 @@
 import Ionicons from '@/components/Icon';
-import { HOME } from '@/lib/app-variant';
 import { SkeletonDetail } from '@/components/Skeleton';
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Alert } from '@/components/AppAlert';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { HOME } from '@/lib/app-variant';
+import { C } from '@/lib/brand';
 import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
 import { type BusinessAnalytics, getMyBusinessAnalytics } from '@/services/business';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-const ORANGE = '#FF5B00';
-const TEXT = '#000000';
-const SECONDARY = '#5E6466';
-const BG = '#F5F6F6';
-const CARD = '#FFFFFF';
-const BORDER = '#E4E6E7';
 const RANGES = [7, 30, 90] as const;
 
-/** "2026-12-03" → "3 Dec" */
+/** "2026-12-03" -> "3 Dec" */
 function shortDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
-  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+  });
 }
 
 export default function BusinessAnalyticsScreen() {
   const router = useRouter();
-  const [days, setDays] = useState<(typeof RANGES)[number]>(30);
+  const [days, setDays] = useState<(typeof RANGES)[number]>(7);
   const [data, setData] = useState<BusinessAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
-  const load = useCallback(async (d: number) => {
+  const load = useCallback(async (range: number) => {
     try {
-      setData(await getMyBusinessAnalytics(d));
+      setData(await getMyBusinessAnalytics(range));
       setUnavailable(false);
     } catch (err) {
       if (isNotFound(err)) setUnavailable(true);
@@ -51,25 +48,42 @@ export default function BusinessAnalyticsScreen() {
     load(days);
   }, [days, load]);
 
-  const daily = data?.daily ?? [];
-  const maxViews = Math.max(1, ...daily.map(d => d.views));
+  const daily = data?.daily ? [...data.daily].reverse() : [];
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="arrow-back" size={22} color="#000000" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
+          style={styles.backBtn}
+          hitSlop={8}>
+          <Ionicons name="arrow-back" size={23} color={C.fg} />
         </Pressable>
-        <Text style={styles.headerTitle}>Business Analytics</Text>
-        <View style={{ width: 30 }} />
+        <View style={styles.headerText}>
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            Business Analytics
+          </Text>
+          <Text style={styles.headerSubtitle}>Track how customers discover your business</Text>
+        </View>
       </View>
 
-      <View style={styles.rangeRow}>
-        {RANGES.map(r => (
-          <Pressable key={r} style={[styles.rangeBtn, days === r && styles.rangeBtnOn]} onPress={() => setDays(r)}>
-            <Text style={[styles.rangeText, days === r && styles.rangeTextOn]}>{r} days</Text>
-          </Pressable>
-        ))}
+      <View style={styles.rangeWrap}>
+        <View style={styles.rangeRow}>
+          {RANGES.map(range => (
+            <Pressable
+              key={range}
+              accessibilityRole="button"
+              accessibilityState={{ selected: days === range }}
+              style={[styles.rangeBtn, days === range && styles.rangeBtnOn]}
+              onPress={() => setDays(range)}>
+              <Text style={[styles.rangeText, days === range && styles.rangeTextOn]}>
+                {range} days
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       {loading ? (
@@ -78,7 +92,7 @@ export default function BusinessAnalyticsScreen() {
         </View>
       ) : unavailable || !data ? (
         <View style={styles.center}>
-          <Ionicons name="bar-chart-outline" size={32} color={'#000000'} />
+          <Ionicons name="bar-chart-outline" size={32} color={C.fg} />
           <Text style={styles.emptyText}>
             {unavailable ? 'Analytics will be available soon' : 'No analytics yet'}
           </Text>
@@ -93,41 +107,74 @@ export default function BusinessAnalyticsScreen() {
                 setRefreshing(true);
                 load(days);
               }}
-              tintColor={ORANGE}
+              tintColor={C.primary}
             />
           }>
+          <View style={styles.visibilityCard}>
+            <View>
+              <Text style={styles.visibilityLabel}>Business visibility</Text>
+              <Text style={styles.visibilityValue}>{data.totalViews}</Text>
+              <Text style={styles.visibilityUnit}>
+                Profile {data.totalViews === 1 ? 'View' : 'Views'}
+              </Text>
+            </View>
+            <View style={styles.visibilityMark} />
+          </View>
+
           <View style={styles.totalsRow}>
             <View style={styles.totalCard}>
+              <View style={styles.metricIcon}>
+                <Ionicons name="eye-outline" size={19} color={C.primaryDark} />
+              </View>
               <Text style={styles.totalNum}>{data.totalViews}</Text>
               <Text style={styles.totalLabel}>Profile Views</Text>
             </View>
             <View style={styles.totalCard}>
+              <View style={styles.metricIcon}>
+                <Ionicons name="chatbubble-outline" size={18} color={C.primaryDark} />
+              </View>
               <Text style={styles.totalNum}>{data.totalInquiries}</Text>
               <Text style={styles.totalLabel}>Inquiries</Text>
             </View>
             <View style={styles.totalCard}>
+              <View style={styles.metricIcon}>
+                <Ionicons name="document-text-outline" size={18} color={C.primaryDark} />
+              </View>
               <Text style={styles.totalNum}>{data.totalDemandResponses}</Text>
               <Text style={styles.totalLabel}>Quotes Sent</Text>
             </View>
           </View>
-          <Text style={styles.note}>Views count customers opening your business page. Your own visits are not counted.</Text>
 
-          <Text style={styles.sectionTitle}>Views per day</Text>
-          <View style={styles.chartCard}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Views per day</Text>
+            <Text style={styles.sectionPeriod}>Last {days} days</Text>
+          </View>
+          <View style={styles.dailyCard}>
             {daily.length === 0 ? (
               <Text style={styles.emptyText}>No data for this period.</Text>
             ) : (
-              [...daily].reverse().map(d => (
-                <View key={d.date} style={styles.barRow}>
-                  <Text style={styles.barDate}>{shortDate(d.date)}</Text>
-                  <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: `${(d.views / maxViews) * 100}%` }]} />
-                  </View>
-                  <Text style={styles.barValue}>{d.views}</Text>
-                  <Text style={styles.barInq}>{d.inquiries ?`${d.inquiries}` :''}</Text>
+              daily.map(day => (
+                <View key={day.date} style={styles.dailyRow}>
+                  <Text style={styles.dailyDate}>{shortDate(day.date)}</Text>
+                  <Text
+                    style={[
+                      styles.dailyValue,
+                      day.views > 0 ? styles.dailyValueActive : styles.dailyValueZero,
+                    ]}>
+                    {day.views}
+                  </Text>
                 </View>
               ))
             )}
+          </View>
+
+          <View style={styles.note}>
+            <View style={styles.noteIcon}>
+              <Ionicons name="information-outline" size={18} color={C.primaryDark} />
+            </View>
+            <Text style={styles.noteText}>
+              Views count customers opening your business page. Your own visits are not counted.
+            </Text>
           </View>
         </ScrollView>
       )}
@@ -136,47 +183,143 @@ export default function BusinessAnalyticsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: BG },
+  safe: { flex: 1, backgroundColor: C.bg },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: CARD,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5F6F6',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: C.card,
   },
-  backBtn: { padding: 4, width: 30 },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: TEXT, letterSpacing: -0.3 },
-  rangeRow: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 4 },
-  rangeBtn: { flex: 1, paddingVertical: 9, borderRadius: 20, alignItems: 'center', backgroundColor: '#F5F6F6' },
-  rangeBtnOn: { backgroundColor: ORANGE },
-  rangeText: { fontSize: 13, fontWeight: '700', color: SECONDARY },
-  rangeTextOn: { color: '#000000' },
+  backBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  headerText: { flex: 1 },
+  headerTitle: { fontSize: 20, lineHeight: 24, fontWeight: '800', color: C.fg, letterSpacing: -0.4 },
+  headerSubtitle: { fontSize: 13, lineHeight: 18, color: C.mutedFg, marginTop: 2 },
+  rangeWrap: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: C.card },
+  rangeRow: {
+    flexDirection: 'row',
+    minHeight: 44,
+    padding: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  rangeBtn: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rangeBtnOn: { backgroundColor: C.primary },
+  rangeText: { fontSize: 14, fontWeight: '700', color: C.mutedFg },
+  rangeTextOn: { color: C.onPrimary },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  emptyIcon: { fontSize: 40, marginBottom: 10 },
-  emptyText: { color: SECONDARY, fontSize: 14, fontWeight: '600' },
-  scroll: { padding: 16, paddingBottom: 40 },
-  totalsRow: { flexDirection: 'row', gap: 10 },
+  emptyText: {
+    color: C.mutedFg,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: 16,
+  },
+  scroll: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 },
+  visibilityCard: {
+    minHeight: 132,
+    borderRadius: 18,
+    backgroundColor: C.fg,
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  visibilityLabel: { color: C.navyMuted, fontSize: 13, fontWeight: '700' },
+  visibilityValue: {
+    color: C.card,
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    marginTop: 4,
+  },
+  visibilityUnit: { color: C.card, fontSize: 15, fontWeight: '700' },
+  visibilityMark: { width: 10, height: 52, borderRadius: 5, backgroundColor: C.primary },
+  totalsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   totalCard: {
     flex: 1,
-    backgroundColor: CARD,
-    borderRadius: 14,
+    minWidth: 0,
+    backgroundColor: C.card,
+    borderRadius: 12,
+    paddingHorizontal: 10,
     paddingVertical: 14,
-    alignItems: 'center',
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: C.border,
   },
-  totalNum: { fontSize: 22, fontWeight: '900', color: TEXT },
-  totalLabel: { fontSize: 11, color: SECONDARY, fontWeight: '600', marginTop: 2 },
-  note: { fontSize: 11, color: SECONDARY, marginTop: 8 },
-  sectionTitle: { fontSize: 13, fontWeight: '800', color: SECONDARY, textTransform: 'uppercase', marginTop: 20, marginBottom: 10 },
-  chartCard: { backgroundColor: CARD, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: BORDER },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  barDate: { width: 48, fontSize: 11, color: SECONDARY, fontWeight: '600' },
-  barTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#F5F6F6', overflow: 'hidden' },
-  barFill: { height: '100%', backgroundColor: ORANGE, borderRadius: 5 },
-  barValue: { width: 30, fontSize: 11, fontWeight: '800', color: TEXT, textAlign: 'right' },
-  barInq: { width: 34, fontSize: 10, color: SECONDARY },
+  metricIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: C.primarySoft,
+  },
+  totalNum: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: C.fg, marginTop: 10 },
+  totalLabel: {
+    minHeight: 32,
+    fontSize: 12,
+    lineHeight: 16,
+    color: C.mutedFg,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: 24,
+    marginBottom: 8,
+  },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: C.fg },
+  sectionPeriod: { fontSize: 12, color: C.mutedFg, fontWeight: '600' },
+  dailyCard: {
+    backgroundColor: C.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 16,
+  },
+  dailyRow: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: C.border,
+  },
+  dailyDate: { fontSize: 15, color: C.fg, fontWeight: '700' },
+  dailyValue: { width: 44, fontSize: 16, fontWeight: '800', textAlign: 'right' },
+  dailyValueActive: { color: C.primaryDark },
+  dailyValueZero: { color: C.mutedFg },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: C.primarySoft,
+  },
+  noteIcon: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noteText: { flex: 1, color: C.fg, fontSize: 13, lineHeight: 18, fontWeight: '600' },
 });
