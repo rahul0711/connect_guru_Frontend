@@ -1,5 +1,8 @@
 import Ionicons, { emojiIcon } from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearApiCache } from '@/lib/axios';
+import { SkeletonList } from '@/components/Skeleton';
+import { tabScrollProps } from '@/lib/tab-bar';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -310,6 +313,15 @@ export default function UserHomeScreen() {
   const [bellRefreshKey, setBellRefreshKey] = useState(0);
 
   const loadData = async () => {
+    // Start the network first; local storage reads below run while it's in flight.
+    const network = Promise.allSettled([
+      getPublicCategories(),
+      getPublicBusinesses(),
+      // Requirements are hidden for now (FEATURES.requirements), so don't fetch them.
+      FEATURES.requirements ? getOpenDemands() : Promise.resolve({ data: [] as Demand[] } as Awaited<ReturnType<typeof getOpenDemands>>),
+      getFollowingBusinesses(),
+      getLiveAds('Home'),
+    ]);
     try {
       const storedUserData = await AsyncStorage.getItem('user_data');
       if (storedUserData) {
@@ -333,14 +345,7 @@ export default function UserHomeScreen() {
           .catch(() => {});
       }
 
-      const [catRes, bizRes, openRes, followRes, adsRes] = await Promise.allSettled([
-        getPublicCategories(),
-        getPublicBusinesses(),
-        // Requirements are hidden for now (FEATURES.requirements), so don't fetch them.
-        FEATURES.requirements ? getOpenDemands() : Promise.resolve({ data: [] as Demand[] } as Awaited<ReturnType<typeof getOpenDemands>>),
-        getFollowingBusinesses(),
-        getLiveAds('Home'),
-      ]);
+      const [catRes, bizRes, openRes, followRes, adsRes] = await network;
 
       const catList = catRes.status === 'fulfilled' ? (catRes.value.data ?? []) : [];
       const bizList = bizRes.status === 'fulfilled' ? (bizRes.value.data ?? []) : [];
@@ -434,7 +439,7 @@ export default function UserHomeScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={ORANGE} />
+        <SkeletonList />
       </SafeAreaView>
     );
   }
@@ -483,7 +488,7 @@ export default function UserHomeScreen() {
         }
       />
 
-      <ScrollView
+      <ScrollView {...tabScrollProps}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -491,6 +496,7 @@ export default function UserHomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => {
+              clearApiCache();
               setRefreshing(true);
               setBellRefreshKey(k => k + 1);
               loadData();
@@ -514,7 +520,8 @@ export default function UserHomeScreen() {
           <Pressable style={styles.adBanner} onPress={() => openAd(ad)} disabled={!ad.targetUrl}>
             <Image source={{ uri: adImage }} style={styles.adImage} contentFit="cover" />
           </Pressable>
-        ) : userRole === 'Business' ? (
+        ) : FEATURES.subscriptions && userRole === 'Business' ? (
+          // Connect Guru Pro promo — hidden: FEATURES.subscriptions
           <FadeIn index={4} style={styles.promo}>
             <View style={{ flex: 1 }}>
               <Text style={styles.promoKicker}>CONNECT GURU PRO</Text>

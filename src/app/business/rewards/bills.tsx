@@ -2,6 +2,8 @@
  * Bills — customer reward claims for the shop: "To review" (still inside the window) and "Reviewed".
  */
 import Ionicons from '@/components/Icon';
+import { tabScrollProps } from '@/lib/tab-bar';
+import { SkeletonCard } from '@/components/Skeleton';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +23,7 @@ import {
   Segmented,
   s as ui,
   useLoad,
+  usePaged,
 } from '@/components/loyalty/ui';
 import { FadeIn, PressScale } from '@/components/motion';
 import { getApiErrorMessage } from '@/lib/api-error';
@@ -34,15 +37,20 @@ export default function ShopBillsScreen() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('review');
   const account = useLoad(getMerchantAccount);
-  const toReview = useLoad(() => getMerchantClaims('ToReview', 1, 50));
-  const all = useLoad(() => getMerchantClaims('', 1, 50));
+  // Paged: 20 bills at a time, more load as you scroll.
+  const reviewPaged = usePaged((p, n) => getMerchantClaims('ToReview', p, n), 20);
+  const allPaged = usePaged((p, n) => getMerchantClaims('', p, n), 20);
+  const toReview = reviewPaged.state;
+  const all = allPaged.state;
   const [approving, setApproving] = useState<string | null>(null);
 
   // "Reviewed" = everything that is no longer in the review queue.
-  const inQueue = new Set((toReview.data?.items ?? []).map(c => c.txnRef));
-  const reviewedOnly = (all.data?.items ?? []).filter(c => !inQueue.has(c.txnRef));
+  const inQueue = new Set(reviewPaged.items.map(c => c.txnRef));
+  const reviewedOnly = allPaged.items.filter(c => !inQueue.has(c.txnRef));
+  const reviewedTotal = Math.max(0, allPaged.total - reviewPaged.total);
   const list = tab === 'review' ? toReview : all;
-  const items = tab === 'review' ? (toReview.data?.items ?? []) : reviewedOnly;
+  const paged = tab === 'review' ? reviewPaged : allPaged;
+  const items = tab === 'review' ? reviewPaged.items : reviewedOnly;
   const windowHours = account.data?.actionWindowHours ?? 48;
 
   const refresh = () => {
@@ -86,18 +94,24 @@ export default function ShopBillsScreen() {
           onChange={setTab}
           options={[
             { key: 'review', label: `To review${toReview.data ? ` (${toReview.data.total})` : ''}` },
-            { key: 'reviewed', label: `Reviewed${all.data ? ` (${reviewedOnly.length})` : ''}` },
+            { key: 'reviewed', label: `Reviewed${all.data ? ` (${reviewedTotal})` : ''}` },
           ]}
         />
       </View>
       {!list.data ? (
         <LoadGate state={list} what="Shop rewards" />
       ) : (
-        <FlatList
+        <FlatList {...tabScrollProps}
           data={items}
           keyExtractor={c => c.txnRef}
           contentContainerStyle={st.list}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={refresh} tintColor={C.primary} />}
+          onEndReached={paged.loadMore}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={paged.loadingMore ? <SkeletonCard /> : null}
+          initialNumToRender={8}
+          windowSize={7}
+          removeClippedSubviews
           ListHeaderComponent={
             tab === 'review' ? (
               <Banner

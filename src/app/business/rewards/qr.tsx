@@ -2,6 +2,7 @@
  * My shop QR — the counter QR customers scan to earn points. Print a standee, share, add or switch off QRs.
  */
 import Ionicons from '@/components/Icon';
+import { tabScrollProps } from '@/lib/tab-bar';
 import * as Print from 'expo-print';
 import { useState } from 'react';
 import { Image, RefreshControl, ScrollView, Share, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
@@ -72,7 +73,7 @@ export default function ShopQrScreen() {
     } catch (err) {
       // Closing the print dialog isn't an error worth showing.
       if (!String((err as Error)?.message ?? '').toLowerCase().includes('cancel')) {
-        Alert.alert("Couldn't open printing", getApiErrorMessage(err, 'Please try again.'));
+        Alert.alert("Couldn't open printing", getApiErrorMessage(err));
       }
     } finally {
       setBusy(null);
@@ -125,7 +126,7 @@ export default function ShopQrScreen() {
       {!qrs.data ? (
         <LoadGate state={qrs} what="Shop rewards" />
       ) : (
-        <ScrollView
+        <ScrollView {...tabScrollProps}
           contentContainerStyle={st.content}
           refreshControl={<RefreshControl refreshing={qrs.refreshing} onRefresh={refresh} tintColor={C.primary} />}>
           {list.length > 1 && (

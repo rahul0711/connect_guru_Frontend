@@ -53,7 +53,9 @@
     "start:customer": "APP_VARIANT=customer expo start",
     "start:vendor": "APP_VARIANT=vendor expo start",
     "android:customer": "sh scripts/build-android.sh customer",
-    "android:vendor": "sh scripts/build-android.sh vendor"
+    "android:vendor": "sh scripts/build-android.sh vendor",
+    "run:customer": "APP_VARIANT=customer expo prebuild -p android --clean && APP_VARIANT=customer expo run:android",
+    "run:vendor": "APP_VARIANT=vendor expo prebuild -p android --clean && APP_VARIANT=vendor expo run:android"
   },
   "private": true
 }

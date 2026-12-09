@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonList } from '@/components/Skeleton';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -225,7 +226,7 @@ export default function BusinessProductsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonList />
         </View>
       ) : (
         <FlatList

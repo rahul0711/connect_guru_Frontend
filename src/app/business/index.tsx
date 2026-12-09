@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { SkeletonList } from '@/components/Skeleton';
+import { listPerfProps, tabScrollProps } from '@/lib/tab-bar';
+import { apiMessage, getApiErrorMessage } from '@/lib/api-error';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -58,8 +61,6 @@ export default function BusinessDashboard() {
   const router = useRouter();
 
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
-  const [businessName, setBusinessName] = useState('Business Account');
-  const [businessEmail, setBusinessEmail] = useState('');
   const [businessStatus, setBusinessStatus] = useState<'Approved' | 'Pending' | 'None'>('Approved');
   const [currentSubscription, setCurrentSubscription] = useState<CurrentSubscription | null>(null);
   const [stats, setStats] = useState<BusinessStats | null>(null);
@@ -98,8 +99,6 @@ export default function BusinessDashboard() {
       if (storedUserData) {
         try {
           const parsed = JSON.parse(storedUserData);
-          if (parsed.fullName) setBusinessName(parsed.fullName);
-          if (parsed.email) setBusinessEmail(parsed.email);
           if (parsed.userId) {
             userId = parsed.userId;
             setCurrentUserId(parsed.userId);
@@ -112,7 +111,8 @@ export default function BusinessDashboard() {
         FEATURES.requirements ? getBusinessOpenDemands() : Promise.reject(new Error('hidden')),
         FEATURES.requirements ? getMyDemands() : Promise.reject(new Error('hidden')),
         getMyBusiness(),
-        getMySubscription(),
+        // Subscriptions are hidden for now (FEATURES.subscriptions).
+        FEATURES.subscriptions ? getMySubscription() : Promise.reject(new Error('hidden')),
         getMyBusinessStats(),
       ]);
 
@@ -137,7 +137,6 @@ export default function BusinessDashboard() {
       }
       if (!myBiz) setBusinessStatus('None');
       if (myBiz) {
-        if (myBiz.businessName) setBusinessName(myBiz.businessName);
         if (myBiz.status) setBusinessStatus(myBiz.status as any);
         if (myBiz.categories && myBiz.categories.length > 0) {
           const cids = myBiz.categories
@@ -169,20 +168,6 @@ export default function BusinessDashboard() {
       setBellRefreshKey(k => k + 1);
     }, []),
   );
-
-  const handleLogout = async () => {
-    Alert.alert('Logout', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          await AsyncStorage.multiRemove(['auth_token', 'user_data']);
-          router.replace('/');
-        },
-      },
-    ]);
-  };
 
   // ── Open Lead Response Handler ──
   const handleOpenRespond = (item: Demand) => {
@@ -239,13 +224,13 @@ export default function BusinessDashboard() {
       const res = await respondToDemand(did, responseMessage.trim());
 
       if (res.success || res.data?.responseId) {
-        Alert.alert('Response Submitted', res.message || 'Response submitted successfully.');
+        Alert.alert('Response Submitted', apiMessage(res));
         setRespondModalVisible(false);
       } else {
-        Alert.alert('Response Error', res.message || 'Could not submit response.');
+        Alert.alert('Response Error', apiMessage(res));
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to submit response to demand.';
+      const msg = getApiErrorMessage(err);
       Alert.alert('Response Failed', msg);
     } finally {
       setSubmitting(false);
@@ -263,7 +248,7 @@ export default function BusinessDashboard() {
       const res = await getDemandResponsesForUser(did);
       setResponsesList(res.data ?? []);
     } catch (err: any) {
-      Alert.alert('Error', 'Could not load responses for this demand.');
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setResponsesLoading(false);
     }
@@ -274,7 +259,7 @@ export default function BusinessDashboard() {
       setAcceptingId(responseId);
       const res = await acceptDemandResponse(responseId);
       if (res.success) {
-        Alert.alert('Response Accepted', 'You have accepted this business response.');
+        Alert.alert('Response Accepted', apiMessage(res as any));
         if (responsesDemand) {
           const did = responsesDemand.demandId || responsesDemand.id;
           if (did) {
@@ -284,7 +269,7 @@ export default function BusinessDashboard() {
         }
       }
     } catch (err: any) {
-      Alert.alert('Action Failed', err?.response?.data?.message || 'Failed to accept response.');
+      Alert.alert('Action Failed', getApiErrorMessage(err));
     } finally {
       setAcceptingId(null);
     }
@@ -454,8 +439,8 @@ export default function BusinessDashboard() {
       {/* ── ConnectGuru Rewards: dues, quick actions, bills to review ── */}
       <ShopRewardsCard refreshKey={bellRefreshKey} />
 
-      {/* ── Upgrade Card (Free Plan Only) ── */}
-      {!isPro && (
+      {/* ── Upgrade Card (Free Plan Only) — hidden: FEATURES.subscriptions ── */}
+      {FEATURES.subscriptions && !isPro && (
         <FadeIn style={[styles.heroCard, styles.heroCardFree]}>
           <View style={styles.heroRow}>
             <View style={{ flex: 1 }}>
@@ -538,24 +523,14 @@ export default function BusinessDashboard() {
       </View>
 
       {/* ── Performance stats (newer backend) ── */}
-      {stats && (
+      {/* {stats && (
         <View style={styles.metricsGrid}>
           <View style={styles.metricCard}>
             <Text style={styles.metricNumber}>{stats.viewsThisWeek}</Text>
             <Text style={styles.metricLabel}>Views This Week</Text>
           </View>
-          <Pressable style={styles.metricCard} onPress={() => router.push('/business/inquiries')}>
-            <Text style={styles.metricNumber}>{stats.inquiriesThisWeek}</Text>
-            <Text style={styles.metricLabel}>
-              Inquiries This Week{stats.newInquiries ? ` • ${stats.newInquiries} new` : ''} ›
-            </Text>
-          </Pressable>
-          <View style={styles.metricCard}>
-            <Text style={styles.metricNumber}>{stats.inquiriesThisMonth}</Text>
-            <Text style={styles.metricLabel}>Inquiries This Month</Text>
-          </View>
         </View>
-      )}
+      )} */}
 
       {/* ── Quick Actions ── */}
       <View style={styles.quickRow}>
@@ -563,7 +538,6 @@ export default function BusinessDashboard() {
           { icon: 'create-outline' as const, tint: '#FF5B00', bg: '#FFEDE3', label: 'Edit Profile', to: '/business/my' as const },
           { icon: 'cube-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Products', to: '/business/products' as const },
           { icon: 'images-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Photos', to: '/business/my' as const },
-          { icon: 'chatbubbles-outline' as const, tint: '#166534', bg: '#E5F6EC', label: 'Inquiries', to: '/business/inquiries' as const },
         ].map((q, i) => (
           <FadeIn key={q.label} index={i} style={{ flex: 1 }}>
             <PressScale
@@ -583,7 +557,11 @@ export default function BusinessDashboard() {
       <View style={styles.menuCard}>
         {[
           { icon: 'bar-chart-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Business Analytics', to: '/business/analytics' as const },
-          { icon: 'card-outline' as const, tint: '#FF5B00', bg: '#FFEDE3', label: 'Payment & Billing', to: '/plans/my-subscription' as const },
+          // Payment & Billing (subscriptions) — hidden: FEATURES.subscriptions
+          ...(FEATURES.subscriptions
+            ? [{ icon: 'card-outline' as const, tint: '#FF5B00', bg: '#FFEDE3', label: 'Payment & Billing', to: '/plans/my-subscription' as const }]
+            : []),
+          { icon: 'cash-outline' as const, tint: '#166534', bg: '#E5F6EC', label: 'Settle dues', to: '/business/rewards/settle' as const },
           { icon: 'help-buoy-outline' as const, tint: '#000000', bg: '#F5F6F6', label: 'Help & Support', to: '/help-support' as const },
         ].map((m, i) => (
           <Pressable
@@ -615,6 +593,8 @@ export default function BusinessDashboard() {
           </>
         )}
 
+        {/* Plan status — hidden: FEATURES.subscriptions */}
+        {FEATURES.subscriptions && (
         <Pressable
           style={[styles.metricCard, { borderColor: ORANGE + '40' }]}
           onPress={() => router.push('/plans/my-subscription')}>
@@ -623,6 +603,7 @@ export default function BusinessDashboard() {
           </Text>
           <Text style={styles.metricLabel}>Plan Status ›</Text>
         </Pressable>
+        )}
       </View>
 
       {/* ── Main Dual Tab Switcher (Customer Requirements vs My Posted Demands) — hidden: FEATURES.requirements ── */}
@@ -703,47 +684,18 @@ export default function BusinessDashboard() {
   return (
     <SafeAreaView style={styles.safe}>
       {/* ── Brand Header Logo ── */}
-      <BrandHeader showPostBtn />
-
-      {/* ── Top Business Navigation Bar ── */}
-      <View style={styles.topHeader}>
-        <Pressable
-          style={styles.topHeaderLeft}
-          onPress={() => router.push('/business/my')}>
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarText}>{businessName.charAt(0).toUpperCase()}</Text>
-          </View>
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={styles.headerTitle}>{businessName}</Text>
-              <Ionicons name="create-outline" size={14} color={'#000000'} />
-            </View>
-            <Text style={styles.businessEmailText}>
-              {stats?.planName ? `${stats.planName}` : businessEmail || 'Business Account'}
-            </Text>
-            {stats && !stats.isPro && (
-              <Pressable onPress={() => router.push('/plans')} hitSlop={6}>
-                <Text style={styles.upgradeLink}>Upgrade to Pro ›</Text>
-              </Pressable>
-            )}
-          </View>
-        </Pressable>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <NotificationBell refreshKey={bellRefreshKey} />
-          <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-            <Text style={styles.logoutBtnText}>Logout</Text>
-          </Pressable>
-        </View>
-      </View>
+      <BrandHeader
+        showPostBtn
+        rightAction={<NotificationBell refreshKey={bellRefreshKey} />}
+      />
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonList />
           <Text style={styles.loadingText}>Loading Business Dashboard...</Text>
         </View>
       ) : (
-        <FlatList
+        <FlatList {...tabScrollProps} {...listPerfProps}
           data={!FEATURES.requirements ? [] : mainTab === 'leads' ? filteredDemands : myPostedDemands}
           keyExtractor={(i) => String(i.demandId || i.id || Math.random())}
           ListHeaderComponent={renderListHeader()}
@@ -894,30 +846,6 @@ export default function BusinessDashboard() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  topHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: CARD,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  topHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatarCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: ORANGE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: '#000000', fontSize: 18, fontWeight: '800' },
-  headerTitle: { fontSize: 16, fontWeight: '800', color: TEXT, letterSpacing: -0.2 },
-  businessEmailText: { fontSize: 12, color: SECONDARY, marginTop: 1 },
-  logoutBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  logoutBtnText: { color: '#C81E1E', fontSize: 12, fontWeight: '700' },
 
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 12, fontSize: 14, color: SECONDARY, fontWeight: '600' },

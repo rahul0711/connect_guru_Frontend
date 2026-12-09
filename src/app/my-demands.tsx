@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
+import { SkeletonList } from '@/components/Skeleton';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { formatRupees } from '@/lib/format';
 
 import {
@@ -94,17 +95,17 @@ export default function MyDemandsScreen() {
         onPress: async () => {
           try {
             setActionLoadingId(id);
-            await closeDemand(id);
+            const okRes = await closeDemand(id);
             setDemands(prev =>
               prev.map(d => ((d.demandId || d.id) === id ? { ...d, status: 'Closed' } : d))
             );
-            Alert.alert('Success', 'Demand closed.');
+            Alert.alert('Success', apiMessage(okRes as any));
           } catch (err: any) {
             const status = err?.response?.status;
             if (status === 409) {
-              Alert.alert('Already Closed', 'This demand is already closed.');
+              Alert.alert('Already Closed', getApiErrorMessage(err));
             } else {
-              Alert.alert('Error', 'Could not close demand.');
+              Alert.alert('Error', getApiErrorMessage(err));
             }
           } finally {
             setActionLoadingId(null);
@@ -123,17 +124,17 @@ export default function MyDemandsScreen() {
         onPress: async () => {
           try {
             setActionLoadingId(id);
-            await cancelDemand(id);
+            const okRes = await cancelDemand(id);
             setDemands(prev =>
               prev.map(d => ((d.demandId || d.id) === id ? { ...d, status: 'Cancelled' } : d))
             );
-            Alert.alert('Success', 'Demand cancelled.');
+            Alert.alert('Success', apiMessage(okRes as any));
           } catch (err: any) {
             const status = err?.response?.status;
             if (status === 409) {
-              Alert.alert('Cannot Cancel', 'Only Open demands can be cancelled.');
+              Alert.alert('Cannot Cancel', getApiErrorMessage(err));
             } else {
-              Alert.alert('Error', 'Could not cancel demand.');
+              Alert.alert('Error', getApiErrorMessage(err));
             }
           } finally {
             setActionLoadingId(null);
@@ -157,7 +158,7 @@ export default function MyDemandsScreen() {
 
     try {
       setActionLoadingId(did);
-      await updateDemand(did, {
+      const okRes = await updateDemand(did, {
         title: editTitle.trim(),
         description: editDescription.trim() || undefined,
       });
@@ -170,9 +171,9 @@ export default function MyDemandsScreen() {
         )
       );
       setEditModalVisible(false);
-      Alert.alert('Success', 'Demand updated successfully.');
-    } catch {
-      Alert.alert('Error', 'Could not update demand.');
+      Alert.alert('Success', apiMessage(okRes));
+    } catch (err: any) {
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setActionLoadingId(null);
     }
@@ -213,18 +214,18 @@ export default function MyDemandsScreen() {
               setResponsesList(prev =>
                 prev.map(r => (r.responseId === responseId ? { ...r, status: 'Accepted' } : r))
               );
-              Alert.alert('Success', res.message || 'Response accepted successfully.');
+              Alert.alert('Success', apiMessage(res));
             } else {
-              Alert.alert('Error', res.message || 'Could not accept response.');
+              Alert.alert('Error', apiMessage(res));
             }
           } catch (err: any) {
             const status = err?.response?.status;
             if (status === 409) {
-              Alert.alert('Conflict', 'Response is not pending anymore.');
+              Alert.alert('Conflict', getApiErrorMessage(err));
             } else if (status === 403) {
-              Alert.alert('Forbidden', 'You must be the owner of this demand.');
+              Alert.alert('Forbidden', getApiErrorMessage(err));
             } else {
-              Alert.alert('Error', 'Could not accept response.');
+              Alert.alert('Error', getApiErrorMessage(err));
             }
           } finally {
             setAcceptingId(null);
@@ -358,7 +359,7 @@ export default function MyDemandsScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
         <FlatList
           data={filteredDemands}

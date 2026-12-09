@@ -8,14 +8,23 @@
  * therefore returns to Home, and old tab screens don't pile up in memory.
  */
 import Ionicons from '@/components/Icon';
-import { type Href, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  interpolate,
+  LinearTransition,
+  useAnimatedReaction,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
 import { IS_VENDOR_APP } from '@/lib/app-variant';
 import { C } from '@/lib/brand';
 import { F } from '@/lib/fonts';
+import { expandTabBar, navigateTab, resetTabBar, tabBarCollapse } from '@/lib/tab-bar';
 
 /** Height of the floating bar itself; screens leave ~128px at the bottom of their lists for it. */
 export const TAB_BAR_HEIGHT = 64;
@@ -31,7 +40,7 @@ export type TabKey =
   | 'profile'
   | 'scan'
   | 'rewards'
-  | 'leads'
+  | 'settle'
   | 'myqr'
   | 'bills'
   | 'vhome';
@@ -40,7 +49,7 @@ type Props = {
   active: TabKey;
   /** Business owners get "Business" in place of "Rewards" (rewards stay one tap away in Profile). */
   isBusiness?: boolean;
-  /** The Vendor app's bar: Home (shop dashboard), Inquiries, My QR, Bills, Profile. */
+  /** The Vendor app's bar: Home (shop dashboard), Settle Dues, My QR, Bills, Profile. */
   variant?: 'default' | 'business';
 };
 
@@ -88,13 +97,12 @@ const TABS: Record<TabKey, Tab> = {
   profile: { key: 'profile', label: 'Profile', href: '/profile', icon: 'person-outline', iconActive: 'person', isTab: true },
   scan: { key: 'scan', label: 'Scan', href: '/rewards/scan', icon: 'scan', iconActive: 'scan', isTab: false, raised: true },
   rewards: { key: 'rewards', label: 'Rewards', href: '/rewards', icon: 'gift-outline', iconActive: 'gift', isTab: true },
-  leads: {
-    key: 'leads',
-    // Customer inquiries for the shop (design's second vendor tab; never called "Leads").
-    label: 'Inquiries',
-    href: '/business/inquiries',
-    icon: 'chatbubbles-outline',
-    iconActive: 'chatbubbles-outline',
+  settle: {
+    key: 'settle',
+    label: 'Settle dues',
+    href: '/business/rewards/settle',
+    icon: 'cash-outline',
+    iconActive: 'cash-outline',
     isTab: true,
   },
   vhome: { key: 'vhome', label: 'Home', href: '/business', icon: 'home-outline', iconActive: 'home', isTab: true },
@@ -128,22 +136,46 @@ export function BottomTabBar({ active, isBusiness = false, variant }: Props) {
 
   const keys: TabKey[] =
     bar === 'business'
-      ? ['vhome', 'leads', 'myqr', 'bills', 'profile']
+      ? ['vhome', 'settle', 'myqr', 'bills', 'profile']
       : ['home', 'categories', 'scan', 'rewards', 'profile'];
 
   const go = (tab: Tab) => {
     if (tab.key === active && tab.isTab) return;
-    if (!tab.isTab || active === 'home' || active === 'vhome') {
-      router.push(tab.href);
-    } else {
-      // Go back to that tab if it's already open lower in the stack; otherwise replace this tab with it.
-      router.dismissTo(tab.href);
-    }
+    // Pushed screens (Scan, My QR sheet…) go on top; tabs follow the shared stack rules.
+    navigateTab(router, active, tab.href, !tab.isTab);
   };
+
+  // Each tab screen starts with the full bar.
+  useFocusEffect(useCallback(() => resetTabBar(), []));
+
+  // Collapsed on scroll-down: the bar fades away and a small floating menu button remains.
+  const [collapsed, setCollapsed] = useState(false);
+  useAnimatedReaction(
+    () => tabBarCollapse.value > 0.5,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setCollapsed, now);
+    },
+  );
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: 1 - tabBarCollapse.value,
+    transform: [
+      { translateY: interpolate(tabBarCollapse.value, [0, 1], [0, 24]) },
+      { scale: interpolate(tabBarCollapse.value, [0, 1], [1, 0.9]) },
+    ],
+  }));
+  const fabStyle = useAnimatedStyle(() => ({
+    opacity: tabBarCollapse.value,
+    transform: [{ scale: interpolate(tabBarCollapse.value, [0, 1], [0.6, 1]) }],
+  }));
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: bottomSafe + 8 }]}>
-      <View style={styles.bar} accessibilityRole="tablist">
+      <Animated.View
+        pointerEvents={collapsed ? 'none' : 'auto'}
+        accessibilityElementsHidden={collapsed}
+        importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+        style={[styles.bar, barStyle]}
+        accessibilityRole="tablist">
         {keys.map(key => {
           const tab = TABS[key];
           const on = key === active;
@@ -186,7 +218,18 @@ export function BottomTabBar({ active, isBusiness = false, variant }: Props) {
             </Animated.View>
           );
         })}
-      </View>
+      </Animated.View>
+
+      <Animated.View pointerEvents={collapsed ? 'auto' : 'none'} style={[styles.fabWrap, fabStyle]}>
+        <Pressable
+          onPress={expandTabBar}
+          style={({ pressed }) => [styles.fab, pressed && styles.actionPressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Show menu"
+          hitSlop={8}>
+          <Ionicons name="menu" size={24} color={C.onPrimary} />
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -232,4 +275,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionPressed: { opacity: 0.88, transform: [{ scale: 0.94 }] },
+  fabWrap: { position: 'absolute', right: 20, bottom: (TAB_BAR_HEIGHT - 56) / 2 },
+  fab: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: C.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
 });

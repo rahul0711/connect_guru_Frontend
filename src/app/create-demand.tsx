@@ -18,7 +18,7 @@ import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import {
   createDemand,
   getPublicCategories,
@@ -175,17 +175,17 @@ export default function CreateDemandScreen() {
           try {
             await uploadDemandImages(newId, photos);
           } catch (err) {
-            photoNote = `\n\nYour photos could not be uploaded: ${getApiErrorMessage(err)}`;
+            photoNote = `\n\n${getApiErrorMessage(err)}`;
           }
         }
-        Alert.alert('Success', `Your requirement has been posted successfully!${photoNote}`, [
+        Alert.alert('Success', `${apiMessage(res)}${photoNote}`, [
           { text: 'View My Demands', onPress: () => router.replace('/my-demands') },
         ]);
       } else {
-        Alert.alert('Error', res.message || 'Could not post requirement.');
+        Alert.alert('Error', apiMessage(res));
       }
     } catch (err: any) {
-      Alert.alert('Post Failed', getApiErrorMessage(err, 'Failed to post requirement.'));
+      Alert.alert('Post Failed', getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }

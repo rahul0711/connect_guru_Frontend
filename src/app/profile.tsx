@@ -1,5 +1,7 @@
 import Ionicons, { emojiIcon } from '@/components/Icon';
+import { clearSession } from '@/lib/axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { tabScrollProps } from '@/lib/tab-bar';
 import { useRouter } from 'expo-router';
 
 import { IS_VENDOR_APP } from '@/lib/app-variant';
@@ -20,7 +22,7 @@ import {
 import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { formatDateOnly, formatRupees } from '@/lib/format';
 import { FEATURES } from '@/lib/features';
 
@@ -152,7 +154,8 @@ export default function ProfileScreen() {
       const [profileRes, bizRes, subRes] = await Promise.allSettled([
         getUserProfile(),
         getMyBusiness(),
-        getMySubscription(),
+        // Subscriptions are hidden for now (FEATURES.subscriptions).
+        FEATURES.subscriptions ? getMySubscription() : Promise.reject(new Error('hidden')),
       ]);
 
       if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
@@ -235,15 +238,15 @@ export default function ProfileScreen() {
         }
 
         setEditModalVisible(false);
-        Alert.alert('Success', 'Profile updated successfully!');
+        Alert.alert('Success', apiMessage(res));
       } else {
-        Alert.alert('Update Failed', res.message || 'Could not update profile.');
+        Alert.alert('Update Failed', apiMessage(res));
       }
     } catch (err: any) {
       // 409 = email already used by another account, 400 = invalid email — show the server's message
       const status = err?.response?.status;
       const title = status === 409 ? 'Email Already In Use' : status === 400 ? 'Invalid Details' : 'Update Failed';
-      Alert.alert(title, getApiErrorMessage(err, 'Something went wrong while updating profile.'));
+      Alert.alert(title, getApiErrorMessage(err));
     } finally {
       setSavingProfile(false);
     }
@@ -256,7 +259,7 @@ export default function ProfileScreen() {
         text: 'Logout',
         style: 'destructive',
         onPress: async () => {
-          await AsyncStorage.multiRemove(['auth_token', 'user_data']);
+          await clearSession();
           router.replace('/');
         },
       },
@@ -275,7 +278,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safe}>
       {/* ── Brand Header Logo ── */}
       <BrandHeader />
-      <ScrollView
+      <ScrollView {...tabScrollProps}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -331,7 +334,7 @@ export default function ProfileScreen() {
               ) : null}
               <View style={styles.rolePill}>
                 <Text style={styles.rolePillText}>
-                  {[isBusinessUser ? 'Business' : userRole === 'Admin' ? 'Admin' : 'Customer', currentSub ? `${currentSub.planName} plan` : null]
+                  {[isBusinessUser ? 'Business' : userRole === 'Admin' ? 'Admin' : 'Customer', FEATURES.subscriptions && currentSub ? `${currentSub.planName} plan` : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </Text>
@@ -503,8 +506,8 @@ export default function ProfileScreen() {
             </>
           )}
 
-          {/* Subscription Section (Business Only) */}
-          {IS_VENDOR_APP && isBusinessUser && (
+          {/* Subscription Section (Business Only) — hidden: FEATURES.subscriptions */}
+          {FEATURES.subscriptions && IS_VENDOR_APP && isBusinessUser && (
             <>
               <Text style={styles.sectionHeaderTitle}>Subscription & Plans</Text>
 

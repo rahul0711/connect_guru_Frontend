@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonList } from '@/components/Skeleton';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -83,7 +84,7 @@ export default function SavedBusinessesScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonList />
         </View>
       ) : (
         <FlatList

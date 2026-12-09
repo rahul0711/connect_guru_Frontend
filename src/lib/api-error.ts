@@ -1,33 +1,46 @@
 /**
- * Extracts a user-friendly message from an axios error.
- * Handles `{ message }` responses as well as ASP.NET validation
- * problem details (`{ title, errors: { field: [msg] } }`).
+ * Backend-driven messages. Every user-facing result message comes from the API
+ * (`{ success, message, data }`, ASP.NET `{ title, errors }`). The app never invents business
+ * text: if the server sent no message, only a transport-level status is shown (no connection,
+ * timeout, server unavailable) — never a made-up business reason.
  */
-export function getApiErrorMessage(err: any, fallback = 'Something went wrong. Please try again.'): string {
+
+type ApiLike = { message?: unknown } | null | undefined;
+
+/** The server's message on a successful (or `success: false`) response, or '' if none. */
+export function apiMessage(res: ApiLike): string {
+  return typeof res?.message === 'string' ? res.message.trim() : '';
+}
+
+/** The server's message from a failed request (axios error), or '' if the server sent none. */
+export function backendErrorMessage(err: any): string {
   const data = err?.response?.data;
-
-  if (typeof data?.message === 'string' && data.message) return data.message;
-
+  if (typeof data === 'string' && data.trim() && !data.trim().startsWith('<')) return data.trim();
+  if (typeof data?.message === 'string' && data.message.trim()) return data.message.trim();
   if (data?.errors && typeof data.errors === 'object') {
     const messages = Object.entries(data.errors as Record<string, string[]>)
-      // Skip the framework's generic "dto field is required" noise
       .filter(([key]) => key !== 'dto')
-      .flatMap(([key, msgs]) => {
-        const field = key.replace(/^\$\./, '');
-        return (msgs ?? []).map(m =>
-          m.includes('could not be converted') ? `Invalid value for ${field}.` : m,
-        );
-      });
+      .flatMap(([, msgs]) => (Array.isArray(msgs) ? msgs : [String(msgs)]))
+      .filter(Boolean);
     if (messages.length > 0) return messages.join('\n');
   }
+  if (typeof data?.title === 'string' && data.title.trim()) return data.title.trim();
+  return '';
+}
 
-  if (typeof data?.title === 'string' && data.title) return data.title;
+/** Transport-level status when the server gave no message (not a business message). */
+function transportMessage(err: any): string {
+  if (err?.code === 'ECONNABORTED') return 'The request timed out.';
+  if (!err?.response) return 'No internet connection.';
+  return `Server error (${err.response.status}).`;
+}
 
-  if (!err?.response && err?.message) {
-    return 'Network error. Please check your internet connection and try again.';
-  }
-
-  return fallback;
+/**
+ * Message to show for a failed request: the backend's message, else a transport status.
+ * (The old second "fallback" argument is no longer used: the app doesn't invent messages.)
+ */
+export function getApiErrorMessage(err: any, _legacyFallback?: string): string {
+  return backendErrorMessage(err) || transportMessage(err);
 }
 
 /** True when the server answered 404 — e.g. an endpoint the deployed backend doesn't have yet. */

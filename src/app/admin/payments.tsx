@@ -2,6 +2,8 @@
  * Payments — revenue, plan mix, active subscriptions and every plan payment.
  */
 import { useState } from 'react';
+import { Redirect } from 'expo-router';
+import { FEATURES } from '@/lib/features';
 import { Text, View } from 'react-native';
 
 import {
@@ -24,7 +26,13 @@ import { Card } from '@/components/loyalty/ui';
 import { C } from '@/lib/brand';
 import { fromA, getPaymentsOverview, type PaymentRow, type PaymentsOverview } from '@/services/adminPortal';
 
-export default function PaymentsScreen() {
+/** Hidden while FEATURES.subscriptions is off (admin plan management / plan payments). */
+export default function PaymentsScreenGate() {
+  if (!FEATURES.subscriptions) return <Redirect href="/admin" />;
+  return <PaymentsScreen />;
+}
+
+function PaymentsScreen() {
   const [ov, setOv] = useState<PaymentsOverview>();
 
   const header = ov && (

@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonDetail } from '@/components/Skeleton';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -73,7 +74,7 @@ export default function BusinessAnalyticsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonDetail />
         </View>
       ) : unavailable || !data ? (
         <View style={styles.center}>

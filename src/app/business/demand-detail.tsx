@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonDetail } from '@/components/Skeleton';
+import { apiMessage, getApiErrorMessage } from '@/lib/api-error';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -59,7 +61,7 @@ export default function BusinessDemandDetailScreen() {
       }
     } catch (err: any) {
       console.warn('[DemandDetail Error]', err);
-      Alert.alert('Error', 'Could not load demand details.');
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -104,13 +106,13 @@ export default function BusinessDemandDetailScreen() {
       const res = await respondToDemand(did, responseMessage.trim());
 
       if (res.success || res.data?.responseId) {
-        Alert.alert('Quote Submitted', res.message || 'Your response was submitted to the customer.');
+        Alert.alert('Quote Submitted', apiMessage(res));
         setRespondModalVisible(false);
       } else {
-        Alert.alert('Error', res.message || 'Could not submit response.');
+        Alert.alert('Error', apiMessage(res));
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to submit response.';
+      const msg = getApiErrorMessage(err);
       Alert.alert('Submission Failed', msg);
     } finally {
       setSubmitting(false);
@@ -121,7 +123,7 @@ export default function BusinessDemandDetailScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonDetail />
           <Text style={styles.loadingText}>Loading Requirement Details...</Text>
         </View>
       </SafeAreaView>

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import api from '@/lib/axios';
+import api, { saveAuthToken } from '@/lib/axios';
 
 export type RegisterPayload = {
   fullName: string;
@@ -32,7 +32,7 @@ export async function registerUser(payload: RegisterPayload): Promise<RegisterRe
 
   // Persist token & user data locally if returned
   if (response.data?.data?.token) {
-    await AsyncStorage.setItem('auth_token', response.data.data.token);
+    await saveAuthToken(response.data.data.token);
   }
   if (response.data?.data?.user) {
     await AsyncStorage.setItem('user_data', JSON.stringify(response.data.data.user));
@@ -68,7 +68,7 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponse> {
 
   const d = response.data?.data;
   if (d?.token) {
-    await AsyncStorage.setItem('auth_token', d.token);
+    await saveAuthToken(d.token);
     await AsyncStorage.setItem(
       'user_data',
       JSON.stringify({
@@ -106,6 +106,8 @@ export type RegisterOtpPayload = {
   gender?: string;
   dateOfBirth?: string;
   email?: string;
+  /** Customer app sign-up always creates a 'User' account. */
+  role?: 'User' | 'Business';
 };
 
 /** POST /api/Auth/register-otp */
@@ -114,7 +116,7 @@ export async function registerOtp(payload: RegisterOtpPayload): Promise<LoginRes
 
   const d = response.data?.data;
   if (d?.token) {
-    await AsyncStorage.setItem('auth_token', d.token);
+    await saveAuthToken(d.token);
     await AsyncStorage.setItem(
       'user_data',
       JSON.stringify({
@@ -141,7 +143,7 @@ export async function loginOtp(payload: LoginOtpPayload): Promise<LoginResponse>
 
   const d = response.data?.data;
   if (d?.token) {
-    await AsyncStorage.setItem('auth_token', d.token);
+    await saveAuthToken(d.token);
     await AsyncStorage.setItem(
       'user_data',
       JSON.stringify({

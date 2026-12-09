@@ -9,6 +9,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '@/components/AppAlert';
+import { BottomTabBar } from '@/components/BottomTabBar';
 import { settlementStatus } from '@/components/loyalty/status';
 import {
   Banner,
@@ -21,6 +22,8 @@ import {
   SectionLabel,
   s as ui,
   useLoad,
+  usePaged,
+  Button,
 } from '@/components/loyalty/ui';
 import {
   RazorpayCheckoutModal,
@@ -51,7 +54,8 @@ export default function SettleDuesScreen() {
   const router = useRouter();
   const account = useLoad(getMerchantAccount);
   const [view, setView] = useState<'statement' | 'payments'>('statement');
-  const ledger = useLoad(() => getMerchantLedger(1, 30));
+  const ledgerPaged = usePaged((p, n) => getMerchantLedger(p, n), 30);
+  const ledger = ledgerPaged.state;
   const settlements = useLoad(getSettlements);
   const [paying, setPaying] = useState(false);
   const [checkout, setCheckout] = useState<RazorpayCheckoutOptions | null>(null);
@@ -158,6 +162,26 @@ export default function SettleDuesScreen() {
                   </Text>
                 </View>
               </View>
+              <Text style={st.roomLeft}>{formatRupees(a.roomLeft)} left before rewards pause</Text>
+              <Text style={st.settlementNote}>
+                {a.outstandingAmount > 0
+                  ? `Settle in ${a.settlementCycleDays} days to stay active${a.dueBy ? ` · ${Math.max(0, Math.ceil(hoursLeft(a.dueBy) / 24))} day${Math.ceil(hoursLeft(a.dueBy) / 24) === 1 ? '' : 's'} left` : ''}`
+                  : a.statusMessage}
+              </Text>
+              {a.outstandingAmount >= 1 ? (
+                <GradientButton
+                  label={`Settle dues now · ${formatRupees(a.outstandingAmount)}`}
+                  icon="lock-closed"
+                  onPress={pay}
+                  loading={paying}
+                  style={{ marginTop: 14 }}
+                />
+              ) : (
+                <View style={st.clearCard}>
+                  <Ionicons name="checkmark-circle" size={20} color={C.success} />
+                  <Text style={st.clearText}>No dues to pay right now</Text>
+                </View>
+              )}
             </FadeIn>
 
             {!!a.statusMessage && (
@@ -192,7 +216,7 @@ export default function SettleDuesScreen() {
                 <Text style={st.empty}>No dues yet.</Text>
               ) : (
                 <Card style={{ paddingVertical: 6 }}>
-                  {ledger.data.items.map((e, i) => (
+                  {ledgerPaged.items.map((e, i) => (
                     <View key={i} style={[st.line, i > 0 && st.lineBorder]}>
                       <View style={{ flex: 1 }}>
                         <Text style={st.lineTitle}>{LEDGER_LABEL[e.entryType] ?? e.entryType}</Text>
@@ -209,6 +233,9 @@ export default function SettleDuesScreen() {
                       </View>
                     </View>
                   ))}
+                  {ledgerPaged.hasMore && (
+                    <Button label="Show more" compact loading={ledgerPaged.loadingMore} onPress={ledgerPaged.loadMore} style={{ margin: 12 }} />
+                  )}
                 </Card>
               )
             ) : !settlements.data ? (
@@ -237,21 +264,6 @@ export default function SettleDuesScreen() {
               {`Commission ${a.commissionPercent}% · ${a.pointsPer100Rupees} pts per ₹100 for customers`}
             </SectionLabel>
           </ScrollView>
-          <View style={st.footer}>
-            {a.outstandingAmount >= 1 ? (
-              <GradientButton
-                label={`Pay ${formatRupees(a.outstandingAmount)} & stay active`}
-                icon="lock-closed"
-                onPress={pay}
-                loading={paying}
-              />
-            ) : (
-              <View style={st.clear}>
-                <Ionicons name="checkmark-circle" size={20} color={C.success} />
-                <Text style={st.clearText}>No dues to pay right now</Text>
-              </View>
-            )}
-          </View>
         </>
       )}
       <RazorpayCheckoutModal
@@ -264,6 +276,7 @@ export default function SettleDuesScreen() {
           Alert.alert('Payment failed', msg || 'Please try again.');
         }}
       />
+      <BottomTabBar active="settle" variant="business" />
     </SafeAreaView>
   );
 }
@@ -282,6 +295,9 @@ const st = StyleSheet.create({
   cardLabel: { fontSize: 12, color: C.mutedFg, fontWeight: '700' },
   cardValue: { fontSize: 17, fontWeight: '800', color: C.fg, marginTop: 3 },
   cardSub: { fontSize: 12, color: C.mutedFg, marginTop: 2 },
+  roomLeft: { color: C.mutedFg, fontSize: 12, marginTop: 10, fontWeight: '600' },
+  settlementNote: { color: C.fg, fontSize: 13, marginTop: 6, fontWeight: '700' },
+  clearCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, paddingVertical: 14 },
   empty: { textAlign: 'center', color: C.mutedFg, paddingVertical: 20 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   lineBorder: { borderTopWidth: 1, borderTopColor: C.muted },

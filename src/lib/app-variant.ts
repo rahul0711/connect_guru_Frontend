@@ -7,6 +7,7 @@
  * An account of the other kind is told to use the other app, and isn't kept signed in.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearSession, prefetchHome } from '@/lib/axios';
 import Constants from 'expo-constants';
 import type { useRouter } from 'expo-router';
 
@@ -45,10 +46,11 @@ export function homeFor(role?: string | null) {
  */
 export async function enterApp(router: Router, role?: string | null) {
   if (roleAllowedHere(role)) {
+    if (!IS_VENDOR_APP) prefetchHome(); // customer home lists start loading during the transition
     router.replace(homeFor(role));
     return;
   }
-  await AsyncStorage.multiRemove(['auth_token', 'user_data']);
+  await clearSession();
   Alert.alert(
     IS_VENDOR_APP ? 'This is a customer account' : 'This is a shop account',
     IS_VENDOR_APP

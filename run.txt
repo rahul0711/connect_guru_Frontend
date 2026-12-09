@@ -1,9 +1,64 @@
+CONNECT GURU — RUN THE APPS ON YOUR PHONE (USB, development install)
+=====================================================================
+
+Before you start
+- Phone connected by USB, with USB debugging on.
+- Check the phone is visible:   adb devices        (it should say "device")
+- Open a terminal in the project:   cd ~/Desktop/ConnectGuruExpo
+
+
+1) CUSTOMER APP
+   npm run run:customer
+
+2) VENDOR APP
+   npm run run:vendor
+
+   Each command:
+   - prepares the android folder for that app,
+   - compiles it (first time about 3–5 minutes),
+   - installs it on your phone and opens it,
+   - starts Metro (the live code server).
+   Keep that terminal open. Every time you save a code change, the app on the
+   phone updates in 1–2 seconds (no rebuild).
+
+
+Only one app at a time
+- Metro serves one app. To switch apps, stop Metro in the terminal (Ctrl + C)
+  and run the other command.
+
+
+Just reopen the app (already installed, no code compile)
+- Customer:  APP_VARIANT=customer npx expo start --dev-client
+- Vendor:    APP_VARIANT=vendor npx expo start --dev-client
+  Then open the app on the phone (or press "a" in the terminal).
+
+
+Handy keys in the Metro terminal
+- r = reload the app      a = open on the Android phone      Ctrl + C = stop
+
+
+If something goes wrong
+- "INSTALL_FAILED_UPDATE_INCOMPATIBLE ... signatures do not match":
+  the shareable (release) version is on the phone. Uninstall it once:
+     adb uninstall com.connectguru.customer      (or com.connectguru.vendor)
+  then run the command again.
+- "Timeout waiting to lock ... It is currently in use by another process":
+  another Gradle is running (for example VS Code's Java extension). Wait a
+  minute and run the command again, or run:   cd android && ./gradlew --stop && cd ..
+- App stuck on the splash screen: press "r" in the Metro terminal.
+
+
+Shareable APK (only when you need a file to send to someone)
+- Customer:  ABI=arm64-v8a npm run android:customer   → ~/Desktop/ConnectGuru-Customer.apk
+- Vendor:    ABI=arm64-v8a npm run android:vendor     → ~/Desktop/ConnectGuru-Vendor.apk
+  (A shareable APK and a development install can't be on the phone together:
+   uninstall one before installing the other.)
+
+
+
 cd ~/Desktop/ConnectGuruExpo
+npm run run:customer
 
-# Vendor app
-ABI=arm64-v8a npm run android:vendor
-adb install -r ~/Desktop/ConnectGuru-Vendor.apk
 
-# Customer app
-ABI=arm64-v8a npm run android:customer
-adb install -r ~/Desktop/ConnectGuru-Customer.apk
+cd ~/Desktop/ConnectGuruExpo
+npm run run:vendor

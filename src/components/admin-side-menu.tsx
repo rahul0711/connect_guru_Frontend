@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FEATURES } from '@/lib/features';
 import { Image } from 'expo-image';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -121,7 +122,10 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
     {
       title: 'Money & support',
       items: [
-        { icon: 'cash-outline', label: 'Payments', href: '/admin/payments', path: '/admin/payments' },
+        // Plan payments — hidden: FEATURES.subscriptions
+        ...(FEATURES.subscriptions
+          ? [{ icon: 'cash-outline' as const, label: 'Payments', href: '/admin/payments' as const, path: '/admin/payments' }]
+          : []),
         { icon: 'help-buoy-outline', label: 'Support tickets', href: '/admin/support', path: '/admin/support', badge: badges?.openTickets },
       ],
     },
@@ -130,7 +134,10 @@ export function AdminSideMenu({ visible, onClose, onLogout, pendingCount = 0 }: 
       items: [
         { icon: 'storefront-outline', label: 'Businesses', href: '/admin/businesses', path: '/admin/businesses' },
         { icon: 'folder-open-outline', label: 'Categories', href: '/admin/categories', path: '/admin/categories' },
-        { icon: 'diamond-outline', label: 'Subscription plans', href: '/admin/plans', path: '/admin/plans' },
+        // Subscription plans — hidden: FEATURES.subscriptions
+        ...(FEATURES.subscriptions
+          ? [{ icon: 'diamond-outline' as const, label: 'Subscription plans', href: '/admin/plans' as const, path: '/admin/plans' }]
+          : []),
         { icon: 'megaphone-outline', label: 'Advertisements', href: '/admin/ads', path: '/admin/ads' },
       ],
     },

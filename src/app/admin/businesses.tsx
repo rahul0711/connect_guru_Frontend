@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
+import { SkeletonList } from '@/components/Skeleton';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -54,8 +56,8 @@ export default function AdminBusinesses() {
     try {
       const res = await getAllBusinessesAdmin();
       setAllData(res.data ?? []);
-    } catch {
-      Alert.alert('Error', 'Could not load businesses.');
+    } catch (err: any) {
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -97,13 +99,13 @@ export default function AdminBusinesses() {
         onPress: async () => {
           try {
             setActionId(id);
-            await approveBusiness(id);
+            const okRes = await approveBusiness(id);
             setAllData(prev =>
               prev.map(b => (resolveBusinessId(b) === id ? { ...b, status: 'Approved' } : b))
             );
-            Alert.alert('Success', 'Business approved successfully.');
-          } catch {
-            Alert.alert('Error', 'Could not approve business.');
+            Alert.alert('Success', apiMessage(okRes as any));
+          } catch (err: any) {
+            Alert.alert('Error', getApiErrorMessage(err));
           } finally {
             setActionId(null);
           }
@@ -120,13 +122,13 @@ export default function AdminBusinesses() {
         if (!reason) return;
         try {
           setActionId(id);
-          await rejectBusiness(id, reason);
+          const okRes = await rejectBusiness(id, reason);
           setAllData(prev =>
             prev.map(b => (resolveBusinessId(b) === id ? { ...b, status: 'Rejected', rejectionReason: reason } : b))
           );
-          Alert.alert('Success', 'Business rejected.');
-        } catch {
-          Alert.alert('Error', 'Could not reject business.');
+          Alert.alert('Success', apiMessage(okRes as any));
+        } catch (err: any) {
+          Alert.alert('Error', getApiErrorMessage(err));
         } finally {
           setActionId(null);
         }
@@ -144,13 +146,13 @@ export default function AdminBusinesses() {
         onPress: async () => {
           try {
             setActionId(id);
-            await suspendBusiness(id);
+            const okRes = await suspendBusiness(id);
             setAllData(prev =>
               prev.map(b => (resolveBusinessId(b) === id ? { ...b, status: 'Suspended' } : b))
             );
-            Alert.alert('Success', 'Business suspended.');
-          } catch {
-            Alert.alert('Error', 'Could not suspend business.');
+            Alert.alert('Success', apiMessage(okRes as any));
+          } catch (err: any) {
+            Alert.alert('Error', getApiErrorMessage(err));
           } finally {
             setActionId(null);
           }
@@ -412,7 +414,7 @@ export default function AdminBusinesses() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
         <FlatList
           data={filtered}

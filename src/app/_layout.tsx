@@ -4,6 +4,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Dimensions, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { TabSwipe } from '@/components/TabSwipe';
 import { PaperProvider } from 'react-native-paper';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -41,6 +43,7 @@ export default function RootLayout() {
         }}>
         <BottomSheetModalProvider>
           <AnimatedSplashOverlay />
+          <TabSwipe>
           <Stack screenOptions={{ headerShown: false }}>
             {/* The Categories sheet opens over whatever screen you're on. */}
             <Stack.Screen
@@ -48,6 +51,7 @@ export default function RootLayout() {
               options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
             />
           </Stack>
+          </TabSwipe>
           <AppAlertHost />
         </BottomSheetModalProvider>
       </PaperProvider>

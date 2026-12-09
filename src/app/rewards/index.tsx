@@ -2,6 +2,7 @@
  * Rewards tab — "My wallet" (balance, expiry, activity) and "Redeem" (rewards marketplace).
  */
 import Ionicons from '@/components/Icon';
+import { listPerfProps, tabScrollProps } from '@/lib/tab-bar';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ import {
   Segmented,
   SectionLabel,
   s as ui,
-  useLoad,
+  useLoad, usePaged, Button,
 } from '@/components/loyalty/ui';
 import { C, formatPoints, formatShortDate, SHADOW } from '@/lib/brand';
 import { resolveImageUrl } from '@/lib/image-url';
@@ -101,7 +102,8 @@ function BalanceCard({ w }: { w: Wallet }) {
 
 function WalletTab({ wallet }: { wallet: LoadState<Wallet> }) {
   const router = useRouter();
-  const history = useLoad(() => getWalletHistory(1, 30));
+  const historyPaged = usePaged((p, n) => getWalletHistory(p, n), 30);
+  const history = historyPaged.state;
 
   const gate = <LoadGate state={wallet} />;
   const w = wallet.data;
@@ -121,7 +123,7 @@ function WalletTab({ wallet }: { wallet: LoadState<Wallet> }) {
   };
 
   return (
-    <ScrollView
+    <ScrollView {...tabScrollProps}
       contentContainerStyle={st.scroll}
       refreshControl={<RefreshControl refreshing={wallet.refreshing} onRefresh={refresh} tintColor={C.primary} />}>
       <FadeIn index={1} style={st.stats}>
@@ -163,9 +165,12 @@ function WalletTab({ wallet }: { wallet: LoadState<Wallet> }) {
         />
       ) : (
         <Card style={{ paddingVertical: 4 }}>
-          {history.data.items.map((e, i) => (
+          {historyPaged.items.map((e, i) => (
             <ActivityRow key={`${e.createdAt}-${i}`} entry={e} first={i === 0} onPress={() => openEntry(e)} />
           ))}
+          {historyPaged.hasMore && (
+            <Button label="Show more" compact loading={historyPaged.loadingMore} onPress={historyPaged.loadMore} style={{ margin: 12 }} />
+          )}
         </Card>
       )}
     </ScrollView>
@@ -225,7 +230,7 @@ function RedeemTab({ available }: { available?: number }) {
   if (!rewards.data) return <LoadGate state={rewards} what="Rewards" />;
 
   return (
-    <FlatList
+    <FlatList {...tabScrollProps} {...listPerfProps}
       data={rewards.data}
       keyExtractor={r => String(r.rewardItemId)}
       numColumns={2}
@@ -264,11 +269,16 @@ function RedeemTab({ available }: { available?: number }) {
 }
 
 function RewardCard({ item, affordable, onPress }: { item: RewardItem; affordable: boolean; onPress: () => void }) {
-  const img = resolveImageUrl(item.imageUrl);
+  const [failed, setFailed] = useState(false); // missing file on the server → gift icon, not a blank box
+  const img = failed ? undefined : resolveImageUrl(item.imageUrl);
   return (
     <PressScale onPress={onPress} style={st.reward} accessibilityRole="button">
       <View style={st.rewardTop}>
-        {img ? <Image source={{ uri: img }} style={StyleSheet.absoluteFill} /> : <Ionicons name="gift" size={34} color={C.primary} />}
+        {img ? (
+          <Image source={{ uri: img }} style={StyleSheet.absoluteFill} onError={() => setFailed(true)} />
+        ) : (
+          <Ionicons name="gift" size={34} color={C.primary} />
+        )}
         {!item.inStock && (
           <View style={st.soldOut}>
             <Text style={st.soldOutText}>Out of stock</Text>

@@ -5,6 +5,7 @@
  * digits are in. A wrong code shakes the boxes, shows the error and lets the user retry.
  */
 import Ionicons from '@/components/Icon';
+import { apiMessage, getApiErrorMessage } from '@/lib/api-error';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -66,16 +67,16 @@ export default function LoginScreen() {
         setStep('otp');
         setCountdown(RESEND_SECONDS);
         setListenKey(k => k + 1);
-        if (isResend) Alert.alert('Code sent again', `A new code was sent to +91 ${mobile}. The previous one no longer works.`);
+        if (isResend && apiMessage(res)) Alert.alert('Code sent', apiMessage(res));
       } else {
-        Alert.alert(isResend ? "Couldn't resend" : "Couldn't send the code", res.message || 'Please try again.');
+        Alert.alert(isResend ? "Couldn't resend" : "Couldn't send the code", apiMessage(res));
       }
     } catch (err: any) {
       const status = err?.response?.status;
       const msg = err?.response?.data?.message;
-      if (status === 502) Alert.alert('SMS not sent', "Couldn't send the code right now. Please try again in a moment.");
-      else if (status === 400) Alert.alert('Invalid number', msg || 'Phone number format is invalid.');
-      else Alert.alert('Something went wrong', msg || 'Please try again.');
+      if (status === 502) Alert.alert('SMS not sent', getApiErrorMessage(err));
+      else if (status === 400) Alert.alert('Invalid number', getApiErrorMessage(err));
+      else Alert.alert('Something went wrong', getApiErrorMessage(err));
     } finally {
       setSending(false);
     }
@@ -98,20 +99,20 @@ export default function LoginScreen() {
       if (res.success && res.data?.token) {
         await enterApp(router, res.data.role);
       } else {
-        wrongCode(res.message || "That code didn't work. Check it and try again.");
+        wrongCode(apiMessage(res));
       }
     } catch (err: any) {
       const status = err?.response?.status;
-      const msg = err?.response?.data?.message || '';
+      const msg = getApiErrorMessage(err);
       if (status === 404) {
-        Alert.alert('No account yet', 'There is no account for this mobile number. Would you like to sign up?', [
+        Alert.alert('No account yet', getApiErrorMessage(err), [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Sign up', onPress: () => router.replace(SIGN_UP) },
         ]);
       } else if (status === 400) {
-        wrongCode(msg || 'Wrong or expired code. Check the SMS and try again.');
+        wrongCode(getApiErrorMessage(err));
       } else {
-        Alert.alert('Something went wrong', msg || 'Please try again.');
+        Alert.alert('Something went wrong', getApiErrorMessage(err));
       }
     } finally {
       setVerifying(false);

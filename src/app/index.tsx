@@ -8,12 +8,28 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { FadeInItem } from '@/components/FadeInItem';
 
 import { useBottomSafeHeight } from '@/hooks/useBottomSafeHeight';
-import { IS_VENDOR_APP } from '@/lib/app-variant';
+import { clearSession, getAuthToken, prefetchHome } from '@/lib/axios';
+import { homeFor, IS_VENDOR_APP, roleAllowedHere } from '@/lib/app-variant';
+import { getStoredUser } from '@/lib/session';
 
 import { C } from '@/lib/brand';
 import { F } from '@/lib/fonts';
@@ -41,24 +57,92 @@ const CHIPS: {
   x: number;
   y: number;
   right?: boolean;
+  /** Intro fade-in delay (ms). */
+  delay: number;
 }[] = [
-  { label: 'Bakery', icon: 'pizza-outline', x: 0.045, y: 0.355 },
+  { label: 'Bakery', icon: 'pizza-outline', x: 0.045, y: 0.355, delay: 1900 },
   {
     label: 'Kirana',
     icon: 'bag-handle-outline',
     x: 0.06,
     y: 0.33,
     right: true,
+    delay: 2000,
   },
-  { label: 'Electricians', icon: 'flash-outline', x: 0.035, y: 0.56 },
-  { label: 'Café', icon: 'cafe-outline', x: 0.07, y: 0.585, right: true },
+  { label: 'Electricians', icon: 'flash-outline', x: 0.035, y: 0.56, delay: 2100 },
+  { label: 'Café', icon: 'cafe-outline', x: 0.07, y: 0.585, right: true, delay: 2200 },
 ];
+
+/* ── Intro animation timeline (ms from mount) — tweak here ─────────────────────────── */
+const T = {
+  glowPeakMs: 600, //      2. glow flares 0 → 600 …
+  glowSettleMs: 1400, //      … then settles 600 → 2000
+  settleDelay: 900, //     3. hero (big, centred logo, full-screen header) holds until 900 …
+  settleMs: 1100, //       4. … then shrinks into place 900 → 2000
+  badge: 1800, //          5. content fade-in delays
+  welcome: 1900,
+  title: 2000,
+  tagline: 2100,
+  card: 2300,
+  button: 2500,
+  unlockTaps: 2500, //     taps are blocked until this point
+};
+const SETTLE_EASE = Easing.bezier(0.7, 0, 0.2, 1);
+const HERO_RADIUS = 30; // final bottom corner radius of the dark header
+/** Native splash logo size in dp — must equal "imageWidth" of expo-splash-screen in app.json, so the
+ *  intro starts from exactly the circle the splash shows. */
+const SPLASH_LOGO_DP = 200;
+
+/** Plays once per app launch (not again after logging out back to this screen). */
+let introPlayed = false;
+
+/** Soft orange glow (radial gradient works on both Android and iOS). */
+function Glow({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size}>
+      <Defs>
+        <RadialGradient id="guruGlow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={C.primary} stopOpacity={1} />
+          <Stop offset="0.5" stopColor={C.primary} stopOpacity={0.55} />
+          <Stop offset="1" stopColor={C.primary} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#guruGlow)" />
+    </Svg>
+  );
+}
 
 export default function WelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const bottomSafe = useBottomSafeHeight();
   const { width, height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  // Skip straight to the final state for reduced motion, or if the intro already played.
+  const [skip] = useState(() => reduceMotion || introPlayed);
+  const [ready, setReady] = useState(skip);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const restoreSession = async () => {
+      const [token, user] = await Promise.all([getAuthToken(), getStoredUser()]);
+      if (!mounted || !token || !user) return;
+
+      if (!roleAllowedHere(user.role)) {
+        await clearSession();
+        return;
+      }
+
+      if (!IS_VENDOR_APP) prefetchHome();
+      router.replace(homeFor(user.role));
+    };
+
+    restoreSession();
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
 
   // Light status-bar icons over the dark hero; back to dark for the next (light) screens.
   useFocusEffect(
@@ -71,19 +155,87 @@ export default function WelcomeScreen() {
   const heroH = Math.round(Math.min(Math.max(height * 0.385, 290), width * 0.95)) + insets.top * 0.4;
   const mascot = Math.round(Math.min(width * 0.37, heroH * 0.44));
   const mascotCy = heroH * 0.765;
+  const glowSize = Math.round(mascot * 1.4);
+  // Hero state: logo centre sits at the vertical centre of the screen.
+  const heroOffsetY = height / 2 - mascotCy;
+  // Hero state: the logo is exactly as big as the native splash logo.
+  const heroScale = SPLASH_LOGO_DP / mascot;
+
+  // The native splash already shows the circle logo, so the intro starts with it fully visible.
+  const pop = useSharedValue(1);
+  const glowO = useSharedValue(skip ? 0.25 : 0);
+  const glowS = useSharedValue(skip ? 1.05 : 0.8);
+  const settle = useSharedValue(skip ? 1 : 0); //    0 = hero state, 1 = final layout
+  const gate = useSharedValue(0);
+
+  // Start on the first laid-out frame and hide the native splash at the same moment (no flash).
+  const [started, setStarted] = useState(false);
+  const onFirstLayout = () => {
+    if (started) return;
+    setStarted(true);
+    SplashScreen.hideAsync().catch(() => {});
+    prefetchHome(); // home lists load while the intro plays
+    if (skip) return;
+    introPlayed = true;
+    const glowEase = Easing.out(Easing.quad);
+    glowO.set(
+      withSequence(
+        withTiming(0.9, { duration: T.glowPeakMs, easing: glowEase }),
+        withTiming(0.25, { duration: T.glowSettleMs, easing: glowEase }),
+      ),
+    );
+    glowS.set(
+      withSequence(
+        withTiming(1.35, { duration: T.glowPeakMs, easing: glowEase }),
+        withTiming(1.05, { duration: T.glowSettleMs, easing: glowEase }),
+      ),
+    );
+    settle.set(withDelay(T.settleDelay, withTiming(1, { duration: T.settleMs, easing: SETTLE_EASE })));
+    gate.set(
+      withDelay(
+        T.unlockTaps,
+        withTiming(1, { duration: 1 }, finished => {
+          if (finished) scheduleOnRN(setReady, true);
+        }),
+      ),
+    );
+  };
+
+  // Dark header: full screen, square corners → final height, rounded corners.
+  const heroStyle = useAnimatedStyle(() => ({
+    height: height + (heroH - height) * settle.get(),
+    borderBottomLeftRadius: HERO_RADIUS * settle.get(),
+    borderBottomRightRadius: HERO_RADIUS * settle.get(),
+  }));
+  // Logo + glow group: big and centred → its final spot.
+  const logoGroupStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: heroOffsetY * (1 - settle.get()) },
+      { scale: heroScale + (1 - heroScale) * settle.get() },
+    ],
+  }));
+  const logoPopStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(pop.get(), 1),
+    transform: [{ scale: 0.6 + 0.4 * pop.get() }],
+  }));
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: glowO.get(),
+    transform: [{ scale: glowS.get() }],
+  }));
 
   return (
-    <View style={st.root}>
+    <View style={st.root} onLayout={onFirstLayout} pointerEvents={ready ? 'auto' : 'none'}>
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
           // Keeps both buttons above the phone's back/home/recent buttons.
-          paddingBottom: bottomSafe + 16,
+          paddingBottom: bottomSafe + 28,
         }}
+        scrollEnabled={ready}
         showsVerticalScrollIndicator={false}
         bounces={false}>
         {/* ── Hero ── */}
-        <View style={[st.hero, { height: heroH }]}>
+        <Animated.View style={[st.hero, heroStyle]}>
           <LinearGradient
             colors={['#000000', '#000000', '#5A2200']}
             start={{ x: 0.1, y: 0 }}
@@ -102,8 +254,10 @@ export default function WelcomeScreen() {
           {[1.75, 2.75].map(k => {
             const d = mascot * k;
             return (
-              <View
+              <FadeInItem
                 key={k}
+                delay={T.badge}
+                skip={skip}
                 pointerEvents="none"
                 style={[
                   st.ring,
@@ -119,81 +273,105 @@ export default function WelcomeScreen() {
             );
           })}
 
-          <View style={[st.badge, { marginTop: insets.top + 12 }]}>
+          <FadeInItem delay={T.badge} skip={skip} style={[st.badge, { marginTop: insets.top + 12 }]}>
             <Ionicons name="sparkles-outline" size={13} color={C.primary} />
             <Text style={st.badgeText}>YOUR LOCAL NETWORK</Text>
-          </View>
+          </FadeInItem>
 
           {CHIPS.map(c => (
-            <View
+            <FadeInItem
               key={c.label}
+              delay={c.delay}
+              skip={skip}
               style={[st.chip, { top: heroH * c.y - 18 }, c.right ? { right: width * c.x } : { left: width * c.x }]}>
               <View style={st.chipIcon}>
                 <Ionicons name={c.icon} size={14} color="#000000" />
               </View>
               <Text style={st.chipText}>{c.label}</Text>
-            </View>
+            </FadeInItem>
           ))}
 
-          <View
+          {/* Logo + glow: on top of everything while it moves */}
+          <Animated.View
+            pointerEvents="none"
             style={[
-              st.mascotCircle,
+              st.logoGroup,
               {
-                width: mascot,
-                height: mascot,
-                borderRadius: mascot / 2,
-                left: width / 2 - mascot / 2,
-                top: mascotCy - mascot / 2,
+                width: glowSize,
+                height: glowSize,
+                left: width / 2 - glowSize / 2,
+                top: mascotCy - glowSize / 2,
               },
+              logoGroupStyle,
             ]}>
-            {/* inner clip keeps the logo's white square inside the circle (outer view keeps the shadow) */}
-            <View
+            <Animated.View style={[StyleSheet.absoluteFill, glowStyle]}>
+              <Glow size={glowSize} />
+            </Animated.View>
+            <Animated.View
               style={[
-                StyleSheet.absoluteFill,
+                st.mascotCircle,
                 {
+                  width: mascot,
+                  height: mascot,
                   borderRadius: mascot / 2,
-                  overflow: 'hidden',
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 },
+                logoPopStyle,
               ]}>
-              <Image
-                source={require('@/assets/logo/logo.webp')}
-                style={{
-                  width: mascot * 0.9,
-                  height: mascot * 0.9,
-                  marginTop: mascot * 0.04,
-                }}
-                contentFit="contain"
-                accessibilityLabel="ConnectGuru mascot"
+              {/* inner clip keeps the logo's white square inside the circle (outer view keeps the shadow) */}
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    borderRadius: mascot / 2,
+                    overflow: 'hidden',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                ]}>
+                <Image
+                  source={require('@/assets/logo/logo.webp')}
+                  style={{
+                    width: mascot * 0.9,
+                    height: mascot * 0.9,
+                    marginTop: mascot * 0.04,
+                  }}
+                  contentFit="contain"
+                  accessibilityLabel="ConnectGuru mascot"
+                />
+              </View>
+              <View
+                pointerEvents="none"
+                style={[
+                  st.mascotRing,
+                  {
+                    width: mascot - 14,
+                    height: mascot - 14,
+                    borderRadius: (mascot - 14) / 2,
+                  },
+                ]}
               />
-            </View>
-            <View
-              pointerEvents="none"
-              style={[
-                st.mascotRing,
-                {
-                  width: mascot - 14,
-                  height: mascot - 14,
-                  borderRadius: (mascot - 14) / 2,
-                },
-              ]}
-            />
-          </View>
-        </View>
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
 
         {/* ── Body ── */}
         <View style={st.body}>
-          <Text style={st.welcome}>WELCOME TO</Text>
-          <Text style={st.title} accessibilityRole="header">
-            Connect <Text style={{ color: C.primaryDark }}>Guru</Text>
-            {IS_VENDOR_APP ? <Text style={{ color: C.fg }}> Vendor</Text> : null}
-          </Text>
-          <Text style={st.tagline} numberOfLines={1} adjustsFontSizeToFit>
-            {IS_VENDOR_APP ? 'Reward your customers. Win repeat visits.' : 'Local shops. Trusted services. Rewarding connections.'}
-          </Text>
+          <FadeInItem delay={T.welcome} skip={skip}>
+            <Text style={st.welcome}>WELCOME TO</Text>
+          </FadeInItem>
+          <FadeInItem delay={T.title} skip={skip}>
+            <Text style={st.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              Connect <Text style={{ color: C.primaryDark }}>Guru</Text>
+              {IS_VENDOR_APP ? <Text style={{ color: C.fg, fontFamily: F.extraBold }}> Vendor</Text> : null}
+            </Text>
+          </FadeInItem>
+          <FadeInItem delay={T.tagline} skip={skip}>
+            <Text style={st.tagline} numberOfLines={1} adjustsFontSizeToFit>
+              {IS_VENDOR_APP ? 'Reward your customers. Win repeat visits.' : 'Local shops. Trusted services. Rewarding connections.'}
+            </Text>
+          </FadeInItem>
 
-          <View style={st.card}>
+          <FadeInItem delay={T.card} skip={skip} style={st.card}>
             {STEPS.map((s, i) => (
               <View key={s.title} style={[st.step, i > 0 && st.stepBorder]}>
                 <View style={[st.stepIcon, s.dark && { backgroundColor: C.navy }]}>
@@ -210,10 +388,11 @@ export default function WelcomeScreen() {
                 <Text style={st.stepNo}>{String(i + 1).padStart(2, '0')}</Text>
               </View>
             ))}
-          </View>
+          </FadeInItem>
 
           <View style={{ flex: 1, minHeight: 16 }} />
 
+           <FadeInItem delay={T.button} skip={skip}>
           <Pressable
             onPress={() => router.push('/login')}
             accessibilityRole="button"
@@ -229,6 +408,7 @@ export default function WelcomeScreen() {
               New here? <Text style={st.loginLink}>Create an account and get started</Text>
             </Text>
           </Pressable>
+          </FadeInItem>
         </View>
       </ScrollView>
     </View>
@@ -288,8 +468,14 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: { fontFamily: F.bold, fontSize: 13, color: '#FFFFFF' },
-  mascotCircle: {
+  logoGroup: {
     position: 'absolute',
+    zIndex: 10,
+    elevation: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mascotCircle: {
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

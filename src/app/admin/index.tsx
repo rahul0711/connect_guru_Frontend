@@ -1,5 +1,8 @@
 import Ionicons, { emojiIcon } from '@/components/Icon';
+import { clearSession } from '@/lib/axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FEATURES } from '@/lib/features';
+import { SkeletonDetail } from '@/components/Skeleton';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -254,7 +257,7 @@ export default function AdminDashboard() {
         text: 'Logout',
         style: 'destructive',
         onPress: async () => {
-          await AsyncStorage.multiRemove(['auth_token', 'user_data']);
+          await clearSession();
           router.replace('/');
         },
       },
@@ -264,7 +267,7 @@ export default function AdminDashboard() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={ORANGE} />
+        <SkeletonDetail />
       </SafeAreaView>
     );
   }
@@ -356,14 +359,17 @@ export default function AdminDashboard() {
             bgColor="#F5F6F6"
             onPress={() => router.push('/admin/categories')}
           />
-          <StatCard
-            icon="💳"
-            value={2}
-            label="Subscription Plans"
-            color="#166534"
-            bgColor="#D1FAE5"
-            onPress={() => router.push('/admin/plans')}
-          />
+          {/* Subscription plans — hidden: FEATURES.subscriptions */}
+          {FEATURES.subscriptions && (
+            <StatCard
+              icon="💳"
+              value={2}
+              label="Subscription Plans"
+              color="#166534"
+              bgColor="#D1FAE5"
+              onPress={() => router.push('/admin/plans')}
+            />
+          )}
         </View>
 
         {/* ── Quick Action Pills Bar (Movable / Horizontally Scrollable) ── */}
@@ -382,11 +388,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/admin/categories')}>
             <Text style={styles.quickPillText}>Manage Categories</Text>
           </Pressable>
-          <Pressable
-            style={styles.quickPill}
-            onPress={() => router.push('/admin/plans')}>
-            <Text style={styles.quickPillText}>Subscription Plans</Text>
-          </Pressable>
+          {FEATURES.subscriptions && (
+            <Pressable
+              style={styles.quickPill}
+              onPress={() => router.push('/admin/plans')}>
+              <Text style={styles.quickPillText}>Subscription Plans</Text>
+            </Pressable>
+          )}
           <Pressable
             style={styles.quickPill}
             onPress={() => router.push('/admin/approvals')}>

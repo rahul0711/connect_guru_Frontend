@@ -1,3 +1,4 @@
+import { useState } from 'react';
 /**
  * Reward detail — picture, stock and codes; edit, live / hide, add voucher codes, delete.
  */
@@ -37,7 +38,8 @@ export default function RewardDetailScreen() {
   const sheet = useSheet();
   const r = state.data?.item;
   const codes = state.data?.codes;
-  const img = resolveImageUrl(r?.imageUrl);
+  const [imgFailed, setImgFailed] = useState(false);
+  const img = imgFailed ? undefined : resolveImageUrl(r?.imageUrl);
   const isVoucher = r?.fulfilmentType === 'VoucherCode';
 
   return (
@@ -47,7 +49,7 @@ export default function RewardDetailScreen() {
       ) : (
         <>
           <Card style={{ padding: 0, overflow: 'hidden' }}>
-            {img ? <Image source={{ uri: img }} style={st.img} resizeMode="cover" /> : <View style={[st.img, st.noImg]}><Text style={st.muted}>No picture</Text></View>}
+            {img ? <Image source={{ uri: img }} style={st.img} resizeMode="cover" onError={() => setImgFailed(true)} /> : <View style={[st.img, st.noImg]}><Text style={st.muted}>No picture</Text></View>}
             <View style={{ padding: 16, gap: 6 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <StatusPill status={r.isActive ? 'Live' : 'Hidden'} tone={r.isActive ? 'success' : 'muted'} />

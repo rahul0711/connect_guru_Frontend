@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '@/lib/api-error';
 import api from '@/lib/axios';
 
 // ─────────────────────────────────────────────────────────────
@@ -58,24 +59,9 @@ export type UpdateFeaturePayload = {
 // HELPER: ERROR MESSAGE PARSER
 // ─────────────────────────────────────────────────────────────
 
-export function extractPlanErrorMessage(error: any, defaultMsg = 'An unexpected error occurred.'): string {
-  if (!error) return defaultMsg;
-  const data = error?.response?.data;
-
-  if (typeof data === 'string' && data.trim()) return data;
-
-  if (data?.errors && typeof data.errors === 'object') {
-    const msgs: string[] = [];
-    for (const key in data.errors) {
-      if (Array.isArray(data.errors[key])) msgs.push(...data.errors[key]);
-      else if (typeof data.errors[key] === 'string') msgs.push(data.errors[key]);
-    }
-    if (msgs.length > 0) return msgs.join('\n');
-  }
-
-  if (data?.message) return data.message;
-  if (error.message) return error.message;
-  return defaultMsg;
+/** Backend message for a failed plans request (see lib/api-error). */
+export function extractPlanErrorMessage(error: any, _legacyFallback?: string): string {
+  return getApiErrorMessage(error);
 }
 
 // ─────────────────────────────────────────────────────────────

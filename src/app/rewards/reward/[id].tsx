@@ -66,7 +66,8 @@ export default function RewardDetailScreen() {
   };
 
   const enough = have >= (r?.pointsCost ?? Infinity);
-  const img = resolveImageUrl(r?.imageUrl);
+  const [imgFailed, setImgFailed] = useState(false);
+  const img = imgFailed ? undefined : resolveImageUrl(r?.imageUrl);
 
   return (
     <SafeAreaView style={ui.safe} edges={['top', 'bottom']}>
@@ -78,7 +79,7 @@ export default function RewardDetailScreen() {
           <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
             <LinearGradient {...GRADIENT_PRIMARY} style={st.hero}>
               {img ? (
-                <Image source={{ uri: img }} style={st.heroImg} />
+                <Image source={{ uri: img }} style={st.heroImg} onError={() => setImgFailed(true)} />
               ) : (
                 <Ionicons name="gift" size={56} color="#fff" />
               )}

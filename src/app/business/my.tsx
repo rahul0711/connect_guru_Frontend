@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonDetail } from '@/components/Skeleton';
+import { apiMessage, getApiErrorMessage } from '@/lib/api-error';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -268,15 +270,15 @@ export default function MyBusinessProfileScreen() {
       const res = await updateMyBusiness(formData);
 
       if (res.success || res.message) {
-        Alert.alert('Success', res.message || 'Business profile updated successfully.');
+        Alert.alert('Success', apiMessage(res));
         setIsEditing(false);
         await loadData();
       } else {
-        Alert.alert('Update Failed', res.message || 'Could not update business profile.');
+        Alert.alert('Update Failed', apiMessage(res));
       }
     } catch (err: any) {
       console.warn('[Update Business Error]', err?.response?.data || err);
-      const msg = err?.response?.data?.message || 'Failed to update business profile.';
+      const msg = getApiErrorMessage(err);
       Alert.alert('Update Error', msg);
     } finally {
       setSaving(false);
@@ -293,7 +295,7 @@ export default function MyBusinessProfileScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonDetail />
           <Text style={styles.loadingText}>Loading Business Details...</Text>
         </View>
       </SafeAreaView>

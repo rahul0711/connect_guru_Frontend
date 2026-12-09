@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { apiMessage } from '@/lib/api-error';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -92,7 +93,7 @@ export default function PaymentScreen() {
       const response = await chooseSubscriptionPlan(planIdNum);
 
       if (!response.success && !response.data) {
-        Alert.alert('Subscription Error', response.message || 'Could not choose this plan.');
+        Alert.alert('Subscription Error', apiMessage(response));
         setProcessing(false);
         return;
       }
@@ -165,7 +166,7 @@ export default function PaymentScreen() {
       } else {
         Alert.alert(
           'Verification Failed',
-          verifyRes.message || 'Payment verification could not be confirmed. Please contact support.',
+          apiMessage(verifyRes),
         );
       }
     } catch (err: any) {

@@ -49,7 +49,6 @@ export function BrandHeader({ showPostBtn = false, showBackBtn = false, rightAct
       </View>
 
       <View style={styles.rightContainer}>
-        {rightAction}
         {showPostBtn && FEATURES.requirements && (
           <Pressable
             style={({ pressed }) => [styles.postBtn, pressed && { opacity: 0.8 }]}
@@ -57,6 +56,7 @@ export function BrandHeader({ showPostBtn = false, showBackBtn = false, rightAct
             <Text style={styles.postBtnText}>+ Post Demand</Text>
           </Pressable>
         )}
+        {rightAction}
       </View>
     </View>
   );

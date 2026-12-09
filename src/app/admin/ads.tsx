@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
+import { SkeletonList } from '@/components/Skeleton';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -238,7 +239,7 @@ export default function AdminAdsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonList />
         </View>
       ) : (
         <FlatList

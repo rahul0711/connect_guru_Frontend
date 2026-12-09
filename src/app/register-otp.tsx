@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
+import { apiMessage, getApiErrorMessage } from '@/lib/api-error';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,9 +12,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { enterApp } from '@/lib/app-variant';
+import { enterApp, IS_VENDOR_APP } from '@/lib/app-variant';
+import { Redirect } from 'expo-router';
 import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
 import { OtpInput } from '@/components/OtpInput';
@@ -37,6 +40,12 @@ type Step = 'details' | 'otp';
 const GENDERS: Gender[] = ['Male', 'Female', 'Other'];
 
 export default function RegisterOtpScreen() {
+  // Vendor app: shop accounts are created on /register (role Business), never here.
+  if (IS_VENDOR_APP) return <Redirect href="/register" />;
+  return <CustomerRegisterOtp />;
+}
+
+function CustomerRegisterOtp() {
   const router = useRouter();
 
   // ── Steps ──────────────────────────────────────────────────
@@ -93,17 +102,17 @@ export default function RegisterOtpScreen() {
         setResendCountdown(RESEND_SECONDS);
         setListenKey(k => k + 1);
       } else {
-        Alert.alert('Failed to Send OTP', res.message || 'Please try again.');
+        Alert.alert('Failed to Send OTP', apiMessage(res));
       }
     } catch (err: any) {
       const status = err?.response?.status;
       const msg = err?.response?.data?.message;
       if (status === 502) {
-        Alert.alert('SMS Delivery Failed', "Couldn't send OTP right now. Please try again in a moment.");
+        Alert.alert('SMS Delivery Failed', getApiErrorMessage(err));
       } else if (status === 400) {
-        Alert.alert('Invalid Number', msg || 'Phone number format is invalid.');
+        Alert.alert('Invalid Number', getApiErrorMessage(err));
       } else {
-        Alert.alert('Error', msg || 'Something went wrong. Please try again.');
+        Alert.alert('Error', getApiErrorMessage(err));
       }
     } finally {
       setSendingOtp(false);
@@ -123,7 +132,7 @@ export default function RegisterOtpScreen() {
         setListenKey(k => k + 1);
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.message || 'Failed to resend OTP.');
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setSendingOtp(false);
     }
@@ -142,6 +151,7 @@ export default function RegisterOtpScreen() {
         fullName: fullName.trim(),
         mobileNumber: mobile,
         otp: otpValue,
+        role: 'User', // customer app: customer accounts only
       };
       if (email.trim()) payload.email = email.trim();
       if (gender) payload.gender = gender;
@@ -151,8 +161,8 @@ export default function RegisterOtpScreen() {
 
       if (res.success && res.data?.token) {
         Alert.alert(
-          'Welcome to ConnectGuru!',
-          'Account created successfully. Let\'s complete your profile.',
+          'Welcome to Connect Guru',
+          apiMessage(res),
           [
             {
               text: 'Complete Profile',
@@ -163,26 +173,26 @@ export default function RegisterOtpScreen() {
           ],
         );
       } else {
-        Alert.alert('Registration Failed', res.message || 'Could not create account.');
+        Alert.alert('Registration Failed', apiMessage(res));
       }
     } catch (err: any) {
       const status = err?.response?.status;
-      const msg = err?.response?.data?.message || '';
+      const msg = getApiErrorMessage(err);
       if (status === 409) {
         Alert.alert(
           'Account Already Exists',
-          msg || 'An account with this mobile number or email already exists.',
+          getApiErrorMessage(err),
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Login Instead', onPress: () => router.replace('/login') },
           ],
         );
       } else if (status === 400) {
-        setOtpError(msg || 'Wrong or expired code. Check the SMS and try again.');
+        setOtpError(getApiErrorMessage(err));
         setShakeKey(k => k + 1);
         setTimeout(() => setOtpValue(''), 450);
       } else {
-        Alert.alert('Error', msg || 'Something went wrong. Please try again.');
+        Alert.alert('Error', getApiErrorMessage(err));
       }
     } finally {
       setRegistering(false);
@@ -209,9 +219,15 @@ export default function RegisterOtpScreen() {
 
           {/* ── Header ── */}
           <View style={styles.headerSection}>
-            <View style={styles.iconCircle}>
-              <Text style={styles.iconEmoji}>{step === 'details' ?'' :''}</Text>
-            </View>
+            <Image
+              source={require('@/assets/logo/logo-small.webp')}
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Connect Guru logo"
+            />
+            <Text style={styles.wordmark}>
+              Connect<Text style={{ color: ORANGE_TEXT }}>Guru</Text>
+            </Text>
             <Text style={styles.title}>
               {step === 'details' ? 'Create Account' : 'Verify Your Number'}
             </Text>
@@ -342,12 +358,12 @@ export default function RegisterOtpScreen() {
                   <Text style={styles.footerLink}>Login with OTP</Text>
                 </Pressable>
               </View>
-              <View style={[styles.footerRow, { marginTop: 8 }]}>
+              {/* <View style={[styles.footerRow, { marginTop: 8 }]}>
                 <Text style={styles.footerText}>Prefer email/password? </Text>
                 <Pressable onPress={() => router.replace('/register')}>
                   <Text style={styles.footerLink}>Classic Sign Up</Text>
                 </Pressable>
-              </View>
+              </View> */}
             </>
           )}
 
@@ -438,12 +454,8 @@ const styles = StyleSheet.create({
 
   /* Header */
   headerSection: { alignItems: 'center', marginTop: 8, marginBottom: 4 },
-  iconCircle: {
-    width: 64, height: 64, borderRadius: 32,
-    backgroundColor: '#FFEDE3', borderWidth: 1.5, borderColor: '#FFEDE3',
-    justifyContent: 'center', alignItems: 'center', marginBottom: 12,
-  },
-  iconEmoji: { fontSize: 28 },
+  logo: { width: 72, height: 72 },
+  wordmark: { fontSize: 18, fontWeight: '800', color: TEXT, marginTop: 6, marginBottom: 14, letterSpacing: -0.2 },
   title: { fontSize: 24, fontWeight: '800', color: TEXT, textAlign: 'center', letterSpacing: -0.3 },
   subtitle: { fontSize: 13, color: SECONDARY, textAlign: 'center', marginTop: 6, lineHeight: 20 },
 

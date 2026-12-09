@@ -1,5 +1,6 @@
 import Ionicons, { emojiIcon } from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonDetail } from '@/components/Skeleton';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -31,7 +32,7 @@ import {
 } from '@/services/user';
 import { BusinessPointsCard } from '@/components/loyalty/BusinessPointsCard';
 import { type Business } from '@/services/admin';
-import { getApiErrorMessage, isNotFound } from '@/lib/api-error';
+import { getApiErrorMessage, isNotFound, apiMessage } from '@/lib/api-error';
 import { FEATURES } from '@/lib/features';
 import { formatBusinessHours, formatRupees, starString, timeAgo, whatsAppUrl } from '@/lib/format';
 import { resolveImageUrl } from '@/lib/image-url';
@@ -40,7 +41,6 @@ import { sendInquiry } from '@/services/inquiries';
 import { type BusinessReviews, getBusinessReviews, submitBusinessReview } from '@/services/reviews';
 import { followBusiness, saveBusiness, unfollowBusiness, unsaveBusiness } from '@/services/social';
 
-const NOT_AVAILABLE_YET = 'This feature is not available yet. Please try again later.';
 const DEFAULT_INQUIRY = "Hi, I'm interested in your services. Please share more details.";
 
 const ORANGE = '#FF5B00';
@@ -212,7 +212,7 @@ export default function UserBusinessDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={ORANGE} />
+        <SkeletonDetail />
         <Text style={styles.loadingText}>Loading Business...</Text>
       </SafeAreaView>
     );
@@ -294,7 +294,7 @@ export default function UserBusinessDetailScreen() {
       else await unsaveBusiness(bizId);
     } catch (err) {
       setIsSaved(!next);
-      Alert.alert('Saved Businesses', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+      Alert.alert('Saved Businesses', getApiErrorMessage(err));
     } finally {
       setBusyAction(null);
     }
@@ -312,7 +312,7 @@ export default function UserBusinessDetailScreen() {
     } catch (err) {
       setIsFollowing(!next);
       setFollowerCount(c => (c === undefined ? c : Math.max(0, c + (next ? -1 : 1))));
-      Alert.alert('Follow', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+      Alert.alert('Follow', getApiErrorMessage(err));
     } finally {
       setBusyAction(null);
     }
@@ -340,10 +340,10 @@ export default function UserBusinessDetailScreen() {
       setInquiryModal(false);
       Alert.alert(
         'Inquiry Sent',
-        res.message || `Your inquiry has been sent to ${biz.businessName}.`,
+        apiMessage(res),
       );
     } catch (err) {
-      Alert.alert('Inquiry Failed', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+      Alert.alert('Inquiry Failed', getApiErrorMessage(err));
     } finally {
       setSendingInquiry(false);
     }
@@ -367,7 +367,7 @@ export default function UserBusinessDetailScreen() {
       setReviewModal(false);
       loadReviews();
     } catch (err) {
-      Alert.alert('Review Failed', isNotFound(err) ? NOT_AVAILABLE_YET : getApiErrorMessage(err));
+      Alert.alert('Review Failed', getApiErrorMessage(err));
     } finally {
       setSavingReview(false);
     }

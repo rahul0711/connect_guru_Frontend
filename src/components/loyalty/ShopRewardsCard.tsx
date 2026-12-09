@@ -108,7 +108,6 @@ export function ShopRewardsCard({ refreshKey = 0 }: { refreshKey?: number }) {
       <FadeIn index={1} style={st.actions}>
         <Action icon="receipt-outline" label="Review bills" href="/business/rewards/bills" badge={a.pendingReviewCount} tint={C.primaryDark} bg={C.primarySoft} />
         <Action icon="qr-code-outline" label="My shop QR" href="/business/rewards/qr" tint={C.navy} bg={C.navySoft} />
-        <Action icon="cash-outline" label="Settle dues" href="/business/rewards/settle" tint={C.success} bg={C.successSoft} />
         <Action icon="bar-chart-outline" label="Reports" href="/business/rewards/reports" tint="#000000" bg="#F5F6F6" />
       </FadeIn>
 

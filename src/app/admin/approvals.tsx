@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
+import { SkeletonList } from '@/components/Skeleton';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -238,7 +239,7 @@ export default function ApprovalsScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
         <FlatList
           data={filtered}

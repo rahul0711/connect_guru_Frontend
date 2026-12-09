@@ -1,5 +1,7 @@
 import Ionicons, { emojiIcon } from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { FEATURES } from '@/lib/features';
+import { SkeletonList } from '@/components/Skeleton';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -139,9 +141,6 @@ export default function NotificationsScreen() {
       case 'ResponseRejected':
         if (refId) router.push({ pathname: '/business/demand-detail', params: { demandId: String(refId) } });
         return;
-      case 'Inquiry':
-        router.push('/business/inquiries');
-        return;
       case 'Review':
         if (refId) router.push({ pathname: '/business-detail', params: { id: String(refId) } });
         return;
@@ -157,7 +156,8 @@ export default function NotificationsScreen() {
         router.push('/business/my');
         return;
       case 'Payment':
-        router.push('/plans/my-subscription');
+        // Subscription payments — hidden: FEATURES.subscriptions
+        if (FEATURES.subscriptions) router.push('/plans/my-subscription');
         return;
       case 'PointsEarned':
       case 'PointsCorrected':
@@ -301,7 +301,7 @@ export default function NotificationsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonList />
         </View>
       ) : (
         <SectionList

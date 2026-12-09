@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { clearApiCache } from '@/lib/axios';
+import { SkeletonList } from '@/components/Skeleton';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -178,7 +180,7 @@ export default function CategoryDetailScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
         <FlatList
           data={businesses}
@@ -190,6 +192,7 @@ export default function CategoryDetailScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => {
+              clearApiCache();
                 setRefreshing(true);
                 loadData();
               }}

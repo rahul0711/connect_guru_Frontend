@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { Image } from 'expo-image';
+import { SkeletonDetail } from '@/components/Skeleton';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -54,7 +56,7 @@ export default function BusinessDetailScreen() {
   useEffect(() => {
     getAdminBusinessDetail(numId)
       .then(res => setBiz(res.data))
-      .catch(() => Alert.alert('Error', 'Could not load business details.'))
+      .catch((err: any) => Alert.alert('Error', getApiErrorMessage(err)))
       .finally(() => setLoading(false));
   }, [numId]);
 
@@ -72,11 +74,11 @@ export default function BusinessDetailScreen() {
         onPress: async () => {
           try {
             setActionLoading(true);
-            await approveBusiness(numId);
+            const okRes = await approveBusiness(numId);
             setBiz(prev => (prev ? { ...prev, status: 'Approved', approvedAt: new Date().toISOString() } : prev));
-            Alert.alert('Success', 'Business approved successfully.');
-          } catch {
-            Alert.alert('Error', 'Could not approve business.');
+            Alert.alert('Success', apiMessage(okRes as any));
+          } catch (err: any) {
+            Alert.alert('Error', getApiErrorMessage(err));
           } finally {
             setActionLoading(false);
           }
@@ -93,11 +95,11 @@ export default function BusinessDetailScreen() {
         if (!reason) return;
         try {
           setActionLoading(true);
-          await rejectBusiness(numId, reason);
+          const okRes = await rejectBusiness(numId, reason);
           setBiz(prev => (prev ? { ...prev, status: 'Rejected', rejectionReason: reason } : prev));
-          Alert.alert('Success', 'Business rejected.');
-        } catch {
-          Alert.alert('Error', 'Could not reject business.');
+          Alert.alert('Success', apiMessage(okRes as any));
+        } catch (err: any) {
+          Alert.alert('Error', getApiErrorMessage(err));
         } finally {
           setActionLoading(false);
         }
@@ -115,11 +117,11 @@ export default function BusinessDetailScreen() {
         onPress: async () => {
           try {
             setActionLoading(true);
-            await suspendBusiness(numId);
+            const okRes = await suspendBusiness(numId);
             setBiz(prev => (prev ? { ...prev, status: 'Suspended' } : prev));
-            Alert.alert('Suspended', 'Business suspended successfully.');
-          } catch {
-            Alert.alert('Error', 'Could not suspend business.');
+            Alert.alert('Suspended', apiMessage(okRes as any));
+          } catch (err: any) {
+            Alert.alert('Error', getApiErrorMessage(err));
           } finally {
             setActionLoading(false);
           }
@@ -131,7 +133,7 @@ export default function BusinessDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={ORANGE} />
+        <SkeletonDetail />
       </SafeAreaView>
     );
   }

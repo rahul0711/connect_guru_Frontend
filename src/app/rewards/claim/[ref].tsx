@@ -28,7 +28,7 @@ import {
   useLoad,
 } from '@/components/loyalty/ui';
 import { claimStatus } from '@/components/loyalty/status';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { C, formatDateTime, parseIst, formatPoints, GRADIENT_INK } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
 import { resolveImageUrl } from '@/lib/image-url';
@@ -76,7 +76,7 @@ export default function ClaimScreen() {
     try {
       const updated = await uploadBillImage(claim.txnRef, asset.uri, asset.mimeType ?? 'image/jpeg');
       state.setData({ ...claim, ...updated });
-      Alert.alert('Bill photo added', 'The shop can now see your bill.');
+      Alert.alert('Bill photo added', apiMessage(updated as any));
     } catch (err) {
       Alert.alert("Couldn't upload", getApiErrorMessage(err));
     } finally {

@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
+import { SkeletonList } from '@/components/Skeleton';
+import { getApiErrorMessage } from '@/lib/api-error';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -341,7 +343,7 @@ export default function PlansScreen() {
       }
     } catch (err: any) {
       console.warn('[PlansScreen] error:', err);
-      Alert.alert('Error', 'Could not load subscription plans. Please try again.');
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -372,7 +374,7 @@ export default function PlansScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={ORANGE} />
+        <SkeletonList />
         <Text style={styles.loadingText}>Loading Plans...</Text>
       </SafeAreaView>
     );

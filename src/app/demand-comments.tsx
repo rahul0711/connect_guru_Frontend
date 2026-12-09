@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonList } from '@/components/Skeleton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -134,7 +135,7 @@ export default function DemandCommentsScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color={ORANGE} />
+            <SkeletonList />
           </View>
         ) : (
           <FlatList

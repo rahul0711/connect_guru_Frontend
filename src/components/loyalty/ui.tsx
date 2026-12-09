@@ -2,10 +2,11 @@
  * Small building blocks shared by the rewards screens (customer, shop owner and support).
  */
 import Ionicons from '@/components/Icon';
+import { SkeletonList } from '@/components/Skeleton';
 import { HOME } from '@/lib/app-variant';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import qrcode from 'qrcode-generator';
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -85,7 +86,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): LoadStat
           const msg = (err as any)?.response?.data?.message;
           setNotReadyMessage(typeof msg === 'string' && msg ? msg : undefined);
         } else {
-          setError(getApiErrorMessage(err, 'Could not load. Please try again.'));
+          setError(getApiErrorMessage(err));
         }
       } finally {
         if (id === seq.current) {
@@ -349,11 +350,7 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
 // ─────────────────────────── States ───────────────────────────
 
 export function LoadingView() {
-  return (
-    <View style={s.center}>
-      <ActivityIndicator size="large" color={C.primary} />
-    </View>
-  );
+  return <SkeletonList />;
 }
 
 export function EmptyState({
@@ -572,3 +569,42 @@ export const s = StyleSheet.create({
   key: { width: '32%', height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: C.muted },
   keyText: { fontSize: 24, fontWeight: '800', color: C.fg },
 });
+
+/**
+ * A paged list (`{ items, page, pageSize, total }`): first page via useLoad, then more pages as
+ * the user scrolls (FlatList onEndReached={paged.loadMore}). Pull-to-refresh starts over.
+ */
+export function usePaged<T>(
+  fetchPage: (page: number, pageSize: number) => Promise<{ items: T[]; total: number }>,
+  pageSize = 20,
+  deps: unknown[] = [],
+) {
+  const state = useLoad(() => fetchPage(1, pageSize), deps);
+  const [more, setMore] = useState<T[]>([]);
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const first = state.data;
+  useEffect(() => {
+    // A fresh first page (load, refresh or silent reload) resets the extra pages.
+    setMore([]);
+    setPage(1);
+  }, [first]);
+  const items = [...(first?.items ?? []), ...more];
+  const total = first?.total ?? 0;
+  const hasMore = !!first && items.length < total;
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await fetchPage(page + 1, pageSize);
+      setMore(m => [...m, ...next.items]);
+      setPage(p => p + 1);
+    } catch {
+      // Keep what's loaded; pull to refresh retries.
+    } finally {
+      setLoadingMore(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingMore, hasMore, page, pageSize, ...deps]);
+  return { state, items, total, hasMore, loadMore, loadingMore };
+}

@@ -13,10 +13,11 @@ import {
 import { IS_VENDOR_APP } from '@/lib/app-variant';
 import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
 import DatePickerModal from '@/components/date-picker-modal';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { registerUser, type RegisterPayload } from '@/services/auth';
 
 type Role = 'User' | 'Business';
@@ -84,7 +85,7 @@ export default function RegisterScreen() {
     try {
       setLoading(true);
       const res = await registerUser(payload);
-      Alert.alert('Success', res.message ??'Account created successfully!', [
+      Alert.alert('Success', apiMessage(res), [
         { text: 'Go to Login', onPress: () => router.replace('/login') },
       ]);
     } catch (err: any) {
@@ -108,6 +109,18 @@ export default function RegisterScreen() {
           </Pressable>
 
           {/* ── Header ── */}
+          <View style={styles.brand}>
+            <Image
+              source={require('@/assets/logo/logo-small.webp')}
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Connect Guru logo"
+            />
+            <Text style={styles.wordmark}>
+              Connect<Text style={{ color: '#B83E00' }}>Guru</Text>
+              {IS_VENDOR_APP ? <Text style={styles.vendorTag}> Vendor</Text> : null}
+            </Text>
+          </View>
           <Text style={styles.title}>Create Your Account</Text>
           <Text style={styles.subtitle}>{IS_VENDOR_APP ? 'Register your shop on Connect Guru' : 'Join Connect Guru'}</Text>
 
@@ -317,6 +330,10 @@ const styles = StyleSheet.create({
 
   backBtn: { marginTop: 8, marginBottom: 4, alignSelf: 'flex-start', padding: 4 },
 
+  brand: { alignItems: 'center', marginTop: 4, marginBottom: 10 },
+  logo: { width: 72, height: 72 },
+  wordmark: { fontSize: 18, fontWeight: '800', color: TEXT, marginTop: 6, letterSpacing: -0.2 },
+  vendorTag: { fontSize: 18, fontWeight: '800', color: TEXT },
   title: { fontSize: 22, fontWeight: '700', color: TEXT, textAlign: 'center', marginTop: 4 },
   subtitle: { fontSize: 13, color: SECONDARY, textAlign: 'center', marginTop: 2, marginBottom: 20 },
 

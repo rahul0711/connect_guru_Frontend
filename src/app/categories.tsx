@@ -1,5 +1,8 @@
 import Ionicons, { emojiIcon } from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearApiCache, clearSession } from '@/lib/axios';
+import { SkeletonList } from '@/components/Skeleton';
+import { listPerfProps, tabScrollProps } from '@/lib/tab-bar';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -120,7 +123,7 @@ export default function AllCategoriesScreen() {
         text: 'Logout',
         style: 'destructive',
         onPress: async () => {
-          await AsyncStorage.multiRemove(['auth_token', 'user_data']);
+          await clearSession();
           router.replace('/');
         },
       },
@@ -183,9 +186,9 @@ export default function AllCategoriesScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
-        <FlatList
+        <FlatList {...tabScrollProps} {...listPerfProps}
           data={filtered}
           keyExtractor={i => String(resolveCategoryId(i))}
           renderItem={renderItem}
@@ -197,6 +200,7 @@ export default function AllCategoriesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => {
+              clearApiCache();
                 setRefreshing(true);
                 loadData();
               }}

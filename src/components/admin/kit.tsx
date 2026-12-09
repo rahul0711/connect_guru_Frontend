@@ -227,7 +227,7 @@ export function useAdminLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
       } catch (err) {
         if (id !== seq.current) return;
         if (notDeployed(err)) setNotReady(true);
-        else setError(getApiErrorMessage(err, 'Could not load. Please try again.'));
+        else setError(getApiErrorMessage(err));
       } finally {
         if (id === seq.current) {
           setLoading(false);
@@ -367,7 +367,7 @@ export function PagedList<T>({
       } catch (err) {
         if (id !== seq.current) return;
         if (notDeployed(err)) setNotReady(true);
-        else setError(getApiErrorMessage(err, 'Could not load. Please try again.'));
+        else setError(getApiErrorMessage(err));
       } finally {
         if (id === seq.current) {
           setLoading(false);

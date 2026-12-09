@@ -26,7 +26,7 @@ import {
   validateBusinessExtras,
 } from '@/components/BusinessExtraFields';
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { createBusinessListing, getMyBusiness } from '@/services/business';
 import { getPublicCategories, getUserProfile } from '@/services/user';
 import { type Category, resolveCategoryId } from '@/services/admin';
@@ -198,14 +198,14 @@ export default function CreateBusinessScreen() {
       if (res.success || res.data?.businessId) {
         Alert.alert(
           'Business Registered',
-          res.message || 'Business created successfully and is pending approval.',
+          apiMessage(res),
           [{ text: 'Go to Business Dashboard', onPress: () => router.replace('/business') }]
         );
       } else {
-        Alert.alert('Registration Error', res.message || 'Could not register business.');
+        Alert.alert('Registration Error', apiMessage(res));
       }
     } catch (err: any) {
-      Alert.alert('Submission Failed', getApiErrorMessage(err, 'Failed to submit business listing.'));
+      Alert.alert('Submission Failed', getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@
  * Payment done — shown after a dues settlement is verified.
  */
 import { Lottie } from '@/components/Lottie';
+import { BottomTabBar } from '@/components/BottomTabBar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,6 +45,7 @@ export default function SettledScreen() {
       <View style={st.footer}>
         <Button label="Back to dashboard" variant="navy" onPress={() => router.dismissTo('/business')} />
       </View>
+      <BottomTabBar active="settle" variant="business" />
     </SafeAreaView>
   );
 }

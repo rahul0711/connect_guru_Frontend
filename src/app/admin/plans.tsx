@@ -1,5 +1,9 @@
 import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
+import { FEATURES } from '@/lib/features';
+import { SkeletonList } from '@/components/Skeleton';
+import { apiMessage } from '@/lib/api-error';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -38,7 +42,13 @@ const BG = '#F5F6F6';
 const CARD = '#FFFFFF';
 const BORDER = '#E4E6E7';
 
-export default function AdminPlansScreen() {
+/** Hidden while FEATURES.subscriptions is off (admin plan management / plan payments). */
+export default function AdminPlansScreenGate() {
+  if (!FEATURES.subscriptions) return <Redirect href="/admin" />;
+  return <AdminPlansScreen />;
+}
+
+function AdminPlansScreen() {
   const router = useRouter();
 
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -121,21 +131,21 @@ export default function AdminPlansScreen() {
     setSavingPlan(true);
     try {
       if (editingPlan) {
-        await updatePlan(editingPlan.planId, {
+        const rUpdatePlan = await updatePlan(editingPlan.planId, {
           planName: planName.trim(),
           price: priceNum,
           durationInDays: durationNum,
           description: description.trim() || undefined,
         });
-        Alert.alert('Success', 'Plan updated successfully.');
+        Alert.alert('Success', apiMessage(rUpdatePlan));
       } else {
-        await createPlan({
+        const rCreatePlan = await createPlan({
           planName: planName.trim(),
           price: priceNum,
           durationInDays: durationNum,
           description: description.trim() || undefined,
         });
-        Alert.alert('Success', 'Plan created successfully.');
+        Alert.alert('Success', apiMessage(rCreatePlan));
       }
 
       setPlanModalVisible(false);
@@ -153,7 +163,7 @@ export default function AdminPlansScreen() {
     try {
       setActionId(plan.planId);
       const res = await setPlanStatus(plan.planId, newStatus);
-      Alert.alert('Success', res.message || `Plan ${newStatus ? 'activated' : 'deactivated'} successfully.`);
+      Alert.alert('Success', apiMessage(res));
       fetchPlans();
     } catch (err: any) {
       console.error('Toggle Plan status error:', err);
@@ -188,17 +198,17 @@ export default function AdminPlansScreen() {
     setSavingFeature(true);
     try {
       if (editingFeature) {
-        await updatePlanFeature(editingFeature.planFeatureId, {
+        const rUpdatePlanFeature = await updatePlanFeature(editingFeature.planFeatureId, {
           featureName: featureName.trim(),
           featureValue: featureValue.trim() || null,
         });
-        Alert.alert('Success', 'Feature updated successfully.');
+        Alert.alert('Success', apiMessage(rUpdatePlanFeature));
       } else if (targetPlanId) {
-        await addPlanFeature(targetPlanId, {
+        const rAddPlanFeature = await addPlanFeature(targetPlanId, {
           featureName: featureName.trim(),
           featureValue: featureValue.trim() || null,
         });
-        Alert.alert('Success', 'Feature added successfully.');
+        Alert.alert('Success', apiMessage(rAddPlanFeature));
       }
 
       setFeatureModalVisible(false);
@@ -223,8 +233,8 @@ export default function AdminPlansScreen() {
           onPress: async () => {
             try {
               setActionId(feature.planFeatureId);
-              await deletePlanFeature(feature.planFeatureId);
-              Alert.alert('Success', 'Feature deleted successfully.');
+              const okRes = await deletePlanFeature(feature.planFeatureId);
+              Alert.alert('Success', apiMessage(okRes as any));
               fetchPlans();
             } catch (err: any) {
               Alert.alert('Error', extractPlanErrorMessage(err, 'Could not delete feature.'));
@@ -370,7 +380,7 @@ export default function AdminPlansScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
         <FlatList
           data={plans}

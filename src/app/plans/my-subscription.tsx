@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { HOME } from '@/lib/app-variant';
+import { SkeletonDetail } from '@/components/Skeleton';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -139,7 +140,7 @@ export default function MySubscriptionScreen() {
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={ORANGE} />
+          <SkeletonDetail />
           <Text style={styles.loadingText}>Loading Subscription Details...</Text>
         </View>
       ) : (

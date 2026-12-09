@@ -6,7 +6,7 @@ import { Alert } from '@/components/AppAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScrollView } from '@/components/keyboard-aware-scroll-view';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { forgotPassword, resetPassword } from '@/services/auth';
 
 const ORANGE = '#FF5B00';
@@ -50,7 +50,7 @@ export default function ForgotPasswordScreen() {
       setOtp('');
       setStep('reset');
       setCountdown(RESEND_SECONDS);
-      Alert.alert('OTP Sent', res.message || 'If this number is registered, an OTP has been sent.');
+      Alert.alert('OTP Sent', apiMessage(res));
     } catch (err) {
       Alert.alert('Could Not Send OTP', getApiErrorMessage(err));
     } finally {
@@ -74,7 +74,7 @@ export default function ForgotPasswordScreen() {
     try {
       setResetting(true);
       const res = await resetPassword({ mobileNumber: mobile, otp: otp.trim(), newPassword });
-      Alert.alert('Password Reset', res.message || 'Your password has been changed. Please log in.', [
+      Alert.alert('Password Reset', apiMessage(res), [
         { text: 'Login', onPress: () => router.replace('/login') },
       ]);
     } catch (err) {

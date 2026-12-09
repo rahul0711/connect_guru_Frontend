@@ -1,5 +1,8 @@
 import Ionicons from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearApiCache } from '@/lib/axios';
+import { SkeletonList } from '@/components/Skeleton';
+import { listPerfProps, tabScrollProps } from '@/lib/tab-bar';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -89,6 +92,7 @@ export default function SearchScreen() {
   }, []);
 
   const handleRefresh = () => {
+              clearApiCache();
     setRefreshing(true);
     fetchData();
   };
@@ -174,7 +178,7 @@ export default function SearchScreen() {
 
         {/* ── Horizontal Category Filter Pills ── */}
         <View style={styles.categoryPillsWrapper}>
-          <FlatList
+          <FlatList {...tabScrollProps} {...listPerfProps}
             horizontal
             showsHorizontalScrollIndicator={false}
             data={[{ id: 'ALL', categoryName: 'All' } as any, ...categories]}
@@ -230,7 +234,7 @@ export default function SearchScreen() {
         {/* ── Business Cards List ── */}
         {loading ? (
           <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color={ORANGE} />
+            <SkeletonList />
             <Text style={styles.loadingText}>Loading businesses...</Text>
           </View>
         ) : filteredBusinesses.length === 0 ? (
@@ -252,7 +256,7 @@ export default function SearchScreen() {
             )}
           </View>
         ) : (
-          <FlatList
+          <FlatList {...tabScrollProps} {...listPerfProps}
             data={filteredBusinesses}
             keyExtractor={item => String(resolveBusinessId(item))}
             showsVerticalScrollIndicator={false}

@@ -6,7 +6,7 @@ import { Alert, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { AdminGate, AdminScreen, useAdminLoad, when } from '@/components/admin/kit';
 import { Banner, Card, GradientButton } from '@/components/loyalty/ui';
-import { getApiErrorMessage } from '@/lib/api-error';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { C } from '@/lib/brand';
 import { getLoyaltySettings, saveLoyaltySettings, type Setting } from '@/services/adminPortal';
 
@@ -56,7 +56,7 @@ export default function LoyaltySettingsScreen() {
     setBusy(true);
     try {
       const r = await saveLoyaltySettings(Object.fromEntries(changed.map(s => [s.key, values[s.key].trim()])));
-      Alert.alert('Saved', r.message || 'Settings saved.');
+      Alert.alert('Saved', apiMessage(r));
       state.silent();
     } catch (e) {
       Alert.alert('Could not save', getApiErrorMessage(e));

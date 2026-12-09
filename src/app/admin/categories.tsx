@@ -1,5 +1,7 @@
 import Ionicons from '@/components/Icon';
 import * as ImagePicker from 'expo-image-picker';
+import { SkeletonList } from '@/components/Skeleton';
+import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -55,8 +57,8 @@ export default function CategoriesScreen() {
     try {
       const res = await getCategories();
       setCategories(res.data ?? []);
-    } catch {
-      Alert.alert('Error', 'Could not load categories.');
+    } catch (err: any) {
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -130,18 +132,18 @@ export default function CategoriesScreen() {
 
       if (editingCategory) {
         const catId = resolveCategoryId(editingCategory);
-        await updateCategory(catId, formData);
-        Alert.alert('Success', 'Category updated successfully.');
+        const okRes = await updateCategory(catId, formData);
+        Alert.alert('Success', apiMessage(okRes as any));
       } else {
-        await createCategory(formData);
-        Alert.alert('Success', 'Category created successfully.');
+        const okRes = await createCategory(formData);
+        Alert.alert('Success', apiMessage(okRes as any));
       }
 
       setModalVisible(false);
       load();
     } catch (err: any) {
       console.error('Save category error:', err);
-      const msg = err?.response?.data?.message || 'Failed to save category.';
+      const msg = getApiErrorMessage(err);
       Alert.alert('Error', msg);
     } finally {
       setSubmitting(false);
@@ -157,8 +159,8 @@ export default function CategoriesScreen() {
       setCategories(prev =>
         prev.map(c => (resolveCategoryId(c) === catId ? { ...c, isActive: newStatus } : c))
       );
-    } catch {
-      Alert.alert('Error', 'Could not update status.');
+    } catch (err: any) {
+      Alert.alert('Error', getApiErrorMessage(err));
     } finally {
       setActionId(null);
     }
@@ -177,11 +179,11 @@ export default function CategoriesScreen() {
           onPress: async () => {
             try {
               setActionId(catId);
-              await deleteCategory(catId);
+              const okRes = await deleteCategory(catId);
               setCategories(prev => prev.filter(c => resolveCategoryId(c) !== catId));
-              Alert.alert('Deleted', 'Category deleted successfully.');
-            } catch {
-              Alert.alert('Error', 'Could not delete category.');
+              Alert.alert('Deleted', apiMessage(okRes as any));
+            } catch (err: any) {
+              Alert.alert('Error', getApiErrorMessage(err));
             } finally {
               setActionId(null);
             }
@@ -276,7 +278,7 @@ export default function CategoriesScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={ORANGE} />
+        <SkeletonList />
       ) : (
         <FlatList
           data={categories}
