@@ -77,6 +77,8 @@ const CHIPS: {
 const T = {
   glowPeakMs: 600, //      2. glow flares 0 → 600 …
   glowSettleMs: 1400, //      … then settles 600 → 2000
+  bgDelay: 150, //          background starts pure black like the native splash …
+  bgMs: 1100, //            … and the warm gradient fades in 150 → 1250
   settleDelay: 900, //     3. hero (big, centred logo, full-screen header) holds until 900 …
   settleMs: 1100, //       4. … then shrinks into place 900 → 2000
   badge: 1800, //          5. content fade-in delays
@@ -91,7 +93,7 @@ const SETTLE_EASE = Easing.bezier(0.7, 0, 0.2, 1);
 const HERO_RADIUS = 30; // final bottom corner radius of the dark header
 /** Native splash logo size in dp — must equal "imageWidth" of expo-splash-screen in app.json, so the
  *  intro starts from exactly the circle the splash shows. */
-const SPLASH_LOGO_DP = 200;
+const SPLASH_LOGO_DP = 176; // fits inside Android 12+'s 192 dp splash icon area, so the circle isn't clipped
 
 /** Plays once per app launch (not again after logging out back to this screen). */
 let introPlayed = false;
@@ -167,6 +169,7 @@ export default function WelcomeScreen() {
   const glowS = useSharedValue(skip ? 1.05 : 0.8);
   const settle = useSharedValue(skip ? 1 : 0); //    0 = hero state, 1 = final layout
   const gate = useSharedValue(0);
+  const bg = useSharedValue(skip ? 1 : 0); // 0 = flat black (matches the native splash), 1 = warm gradient
 
   // Start on the first laid-out frame and hide the native splash at the same moment (no flash).
   const [started, setStarted] = useState(false);
@@ -190,6 +193,7 @@ export default function WelcomeScreen() {
         withTiming(1.05, { duration: T.glowSettleMs, easing: glowEase }),
       ),
     );
+    bg.set(withDelay(T.bgDelay, withTiming(1, { duration: T.bgMs, easing: Easing.inOut(Easing.quad) })));
     settle.set(withDelay(T.settleDelay, withTiming(1, { duration: T.settleMs, easing: SETTLE_EASE })));
     gate.set(
       withDelay(
@@ -218,6 +222,7 @@ export default function WelcomeScreen() {
     opacity: Math.min(pop.get(), 1),
     transform: [{ scale: 0.6 + 0.4 * pop.get() }],
   }));
+  const bgStyle = useAnimatedStyle(() => ({ opacity: bg.get() }));
   const glowStyle = useAnimatedStyle(() => ({
     opacity: glowO.get(),
     transform: [{ scale: glowS.get() }],
@@ -236,20 +241,22 @@ export default function WelcomeScreen() {
         bounces={false}>
         {/* ── Hero ── */}
         <Animated.View style={[st.hero, heroStyle]}>
-          <LinearGradient
-            colors={['#000000', '#000000', '#5A2200']}
-            start={{ x: 0.1, y: 0 }}
-            end={{ x: 0.6, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          {/* warm glow, top-right */}
-          <LinearGradient
-            colors={['rgba(150,56,40,0.62)', 'rgba(150,56,40,0.18)', 'rgba(150,56,40,0)']}
-            locations={[0, 0.45, 0.8]}
-            start={{ x: 1, y: 0 }}
-            end={{ x: 0.15, y: 0.9 }}
-            style={StyleSheet.absoluteFill}
-          />
+          <Animated.View style={[StyleSheet.absoluteFill, bgStyle]} pointerEvents="none">
+            <LinearGradient
+              colors={['#000000', '#000000', '#5A2200']}
+              start={{ x: 0.1, y: 0 }}
+              end={{ x: 0.6, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            {/* warm glow, top-right */}
+            <LinearGradient
+              colors={['rgba(150,56,40,0.62)', 'rgba(150,56,40,0.18)', 'rgba(150,56,40,0)']}
+              locations={[0, 0.45, 0.8]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0.15, y: 0.9 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
           {/* concentric rings around the mascot */}
           {[1.75, 2.75].map(k => {
             const d = mascot * k;
@@ -296,12 +303,7 @@ export default function WelcomeScreen() {
             pointerEvents="none"
             style={[
               st.logoGroup,
-              {
-                width: glowSize,
-                height: glowSize,
-                left: width / 2 - glowSize / 2,
-                top: mascotCy - glowSize / 2,
-              },
+              { width: glowSize, height: glowSize, left: width / 2 - glowSize / 2, top: mascotCy - glowSize / 2 },
               logoGroupStyle,
             ]}>
             <Animated.View style={[StyleSheet.absoluteFill, glowStyle]}>
@@ -392,22 +394,22 @@ export default function WelcomeScreen() {
 
           <View style={{ flex: 1, minHeight: 16 }} />
 
-           <FadeInItem delay={T.button} skip={skip}>
-          <Pressable
-            onPress={() => router.push('/login')}
-            accessibilityRole="button"
-            style={({ pressed }) => [st.ctaShadow, pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] }]}>
-            <View style={st.cta}>
-              <Text style={st.ctaText}>Log in</Text>
-              <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-            </View>
-          </Pressable>
+          <FadeInItem delay={T.button} skip={skip}>
+            <Pressable
+              onPress={() => router.push('/login')}
+              accessibilityRole="button"
+              style={({ pressed }) => [st.ctaShadow, pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] }]}>
+              <View style={st.cta}>
+                <Text style={st.ctaText}>Log in</Text>
+                <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+              </View>
+            </Pressable>
 
-          <Pressable onPress={() => router.push(SIGN_UP)} hitSlop={10} accessibilityRole="button" style={st.loginRow}>
-            <Text style={st.loginText}>
-              New here? <Text style={st.loginLink}>Create an account and get started</Text>
-            </Text>
-          </Pressable>
+            <Pressable onPress={() => router.push(SIGN_UP)} hitSlop={10} accessibilityRole="button" style={st.loginRow}>
+              <Text style={st.loginText}>
+                New here? <Text style={st.loginLink}>Create an account and get started</Text>
+              </Text>
+            </Pressable>
           </FadeInItem>
         </View>
       </ScrollView>
