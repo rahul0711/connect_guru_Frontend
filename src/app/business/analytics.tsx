@@ -18,7 +18,7 @@ type Range = (typeof RANGES)[number];
 /** The API allows 7–90 days, so a "previous period" exists only when twice the range fits. */
 const MAX_API_DAYS = 90;
 
-const INQ = { fg: '#7C3AED', bg: '#F3E8FF' };
+const INQ = { fg: '#232323', bg: '#F0F0F2' };
 
 /** "2026-12-03" → "3 Dec" */
 function shortDate(iso: string): string {
@@ -311,14 +311,12 @@ const st = StyleSheet.create({
     marginBottom: 4,
     padding: 3,
     borderRadius: 999,
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: '#EFEFF1',
   },
   segBtn: { flex: 1, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  segBtnOn: { backgroundColor: C.primary },
-  segText: { fontSize: 15, fontWeight: '600', color: C.mutedFg },
-  segTextOn: { color: C.onPrimary, fontWeight: '800' },
+  segBtnOn: { backgroundColor: '#FFFFFF', elevation: 2, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  segText: { fontSize: 15, fontWeight: '600', color: '#636366' },
+  segTextOn: { color: C.fg, fontWeight: '700' },
 
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 8 },
   emptyText: { color: C.mutedFg, fontSize: 14, fontWeight: '600' },
@@ -345,7 +343,7 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: 32, gap: 12 },
   rowDate: { width: 52, fontSize: 14, color: C.fg },
   track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#EDEEEF', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 5, backgroundColor: C.primary },
+  fill: { height: '100%', borderRadius: 5, backgroundColor: '#232323' },
   rowValue: { width: 28, textAlign: 'right', fontSize: 14, fontWeight: '800', color: C.fg },
 
   note: {

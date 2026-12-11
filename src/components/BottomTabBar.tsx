@@ -28,6 +28,7 @@ import { expandTabBar, navigateTab, resetTabBar, tabBarCollapse } from '@/lib/ta
 
 /** Height of the floating bar itself; screens leave ~128px at the bottom of their lists for it. */
 export const TAB_BAR_HEIGHT = 64;
+const FAB = 56;
 const SLIDE = LinearTransition.springify().damping(20).stiffness(220);
 
 export type TabKey =
@@ -156,16 +157,24 @@ export function BottomTabBar({ active, isBusiness = false, variant }: Props) {
       if (now !== before) scheduleOnRN(setCollapsed, now);
     },
   );
-  const barStyle = useAnimatedStyle(() => ({
-    opacity: 1 - tabBarCollapse.value,
-    transform: [
-      { translateY: interpolate(tabBarCollapse.value, [0, 1], [0, 24]) },
-      { scale: interpolate(tabBarCollapse.value, [0, 1], [1, 0.9]) },
-    ],
+  // The bar shrinks into the menu button (right side) and grows back out of it.
+  const barW = Math.min(width - 32, 460);
+  const barStyle = useAnimatedStyle(() => {
+    const v = tabBarCollapse.value;
+    return {
+      opacity: interpolate(v, [0.75, 1], [1, 0], 'clamp'),
+      transformOrigin: 'right center',
+      transform: [
+        { scaleX: interpolate(v, [0, 1], [1, FAB / barW]) },
+        { scaleY: interpolate(v, [0, 1], [1, FAB / TAB_BAR_HEIGHT]) },
+      ],
+    };
+  });
+  const contentStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(tabBarCollapse.value, [0, 0.35], [1, 0], 'clamp'),
   }));
   const fabStyle = useAnimatedStyle(() => ({
-    opacity: tabBarCollapse.value,
-    transform: [{ scale: interpolate(tabBarCollapse.value, [0, 1], [0.6, 1]) }],
+    opacity: interpolate(tabBarCollapse.value, [0.6, 1], [0, 1], 'clamp'),
   }));
 
   return (
@@ -176,6 +185,7 @@ export function BottomTabBar({ active, isBusiness = false, variant }: Props) {
         importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
         style={[styles.bar, barStyle]}
         accessibilityRole="tablist">
+        <Animated.View style={[styles.row, contentStyle]}>
         {keys.map(key => {
           const tab = TABS[key];
           const on = key === active;
@@ -218,6 +228,7 @@ export function BottomTabBar({ active, isBusiness = false, variant }: Props) {
             </Animated.View>
           );
         })}
+        </Animated.View>
       </Animated.View>
 
       <Animated.View pointerEvents={collapsed ? 'auto' : 'none'} style={[styles.fabWrap, fabStyle]}>
@@ -242,9 +253,6 @@ const styles = StyleSheet.create({
     height: TAB_BAR_HEIGHT,
     borderRadius: TAB_BAR_HEIGHT / 2,
     backgroundColor: C.card,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 8,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
@@ -254,6 +262,7 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
   },
+  row: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   item: {
     height: 48,
     minWidth: 48,
@@ -275,11 +284,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionPressed: { opacity: 0.88, transform: [{ scale: 0.94 }] },
-  fabWrap: { position: 'absolute', right: 20, bottom: (TAB_BAR_HEIGHT - 56) / 2 },
+  fabWrap: { position: 'absolute', right: 16, bottom: (TAB_BAR_HEIGHT - FAB) / 2 },
   fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: FAB,
+    height: FAB,
+    borderRadius: FAB / 2,
     backgroundColor: C.primary,
     alignItems: 'center',
     justifyContent: 'center',

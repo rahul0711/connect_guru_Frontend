@@ -10,9 +10,16 @@ import { PaperProvider } from 'react-native-paper';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppAlertHost } from '@/components/AppAlert';
+import { AppErrorBoundary, ErrorBoundary } from '@/components/ErrorBoundary';
 import Icon, { type IconName } from '@/components/Icon';
 import { FONT_FILES } from '@/lib/fonts';
 import { paperTheme } from '@/theme';
+
+export { ErrorBoundary };
+
+export const unstable_settings = {
+  screenErrorBoundary: ErrorBoundary,
+};
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,27 +41,29 @@ export default function RootLayout() {
   useFonts(FONT_FILES);
   return (
     <GestureHandlerRootView style={styles.root}>
-      <PaperProvider
-        theme={paperTheme}
-        settings={{
-          icon: ({ name, size, color }) => (
-            <Icon name={PAPER_ICONS[String(name)] ?? 'ellipse-outline'} size={size} color={color} />
-          ),
-        }}>
-        <BottomSheetModalProvider>
-          <AnimatedSplashOverlay />
-          <TabSwipe>
-          <Stack screenOptions={{ headerShown: false }}>
-            {/* The Categories sheet opens over whatever screen you're on. */}
-            <Stack.Screen
-              name="categories-sheet"
-              options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
-            />
-          </Stack>
-          </TabSwipe>
-          <AppAlertHost />
-        </BottomSheetModalProvider>
-      </PaperProvider>
+      <AppErrorBoundary>
+        <PaperProvider
+          theme={paperTheme}
+          settings={{
+            icon: ({ name, size, color }) => (
+              <Icon name={PAPER_ICONS[String(name)] ?? 'ellipse-outline'} size={size} color={color} />
+            ),
+          }}>
+          <BottomSheetModalProvider>
+            <AnimatedSplashOverlay />
+            <TabSwipe>
+              <Stack screenOptions={{ headerShown: false }}>
+                {/* The Categories sheet opens over whatever screen you're on. */}
+                <Stack.Screen
+                  name="categories-sheet"
+                  options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+                />
+              </Stack>
+            </TabSwipe>
+            <AppAlertHost />
+          </BottomSheetModalProvider>
+        </PaperProvider>
+      </AppErrorBoundary>
     </GestureHandlerRootView>
   );
 }

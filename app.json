@@ -14,6 +14,12 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -26,13 +32,19 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
       "./plugins/withReleaseSigning",
       "./plugins/withAndroidReleaseOptimizations",
       "./plugins/withLightOnlyTheme",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
+          "backgroundColor": "#1C0B04",
           "image": "./assets/images/splash-logo-circle.png",
           "imageWidth": 176
         }

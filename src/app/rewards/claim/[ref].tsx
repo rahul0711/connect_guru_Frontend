@@ -28,6 +28,7 @@ import {
   useLoad,
 } from '@/components/loyalty/ui';
 import { claimStatus } from '@/components/loyalty/status';
+import { PointsEarned } from '@/components/loyalty/PointsEarned';
 import { getApiErrorMessage, apiMessage } from '@/lib/api-error';
 import { C, formatDateTime, parseIst, formatPoints, GRADIENT_INK } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
@@ -85,6 +86,20 @@ export default function ClaimScreen() {
   };
 
   const gate = <LoadGate state={state} what="Claim details" />;
+
+  if (isFresh && claim)
+    return (
+      <PointsEarned
+        claim={claim}
+        firstName={firstName}
+        message={message}
+        onScratched={c => state.setData({ ...claim, scratchCard: c })}
+        onAddBillPhoto={addBillPhoto}
+        uploading={uploading}
+        onHome={() => router.dismissTo(HOME)}
+        onWallet={() => router.replace('/rewards')}
+      />
+    );
 
   return (
     <SafeAreaView

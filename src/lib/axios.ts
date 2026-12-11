@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
+import { router } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 // ── Base URL ──────────────────────────────────────────────
 export const BASE_URL = 'https://api.connectguru.in/api/';
@@ -13,25 +16,61 @@ const api = axios.create({
   },
 });
 
-// ── Auth token, kept in memory (read from storage once, not on every request) ──
+// ── Auth token, kept in memory and persisted in SecureStore (AsyncStorage on web) ──
+const TOKEN_KEY = 'auth_token';
+const USER_KEY = 'user_data';
+const USE_SECURE_STORE = Platform.OS !== 'web';
 let authToken: string | null | undefined;
+let tokenLoadPromise: Promise<string | null> | null = null;
+let handlingUnauthorized = false;
 
 export async function getAuthToken(): Promise<string | null> {
-  if (authToken === undefined) authToken = await AsyncStorage.getItem('auth_token');
-  return authToken;
+  if (authToken !== undefined) return authToken;
+  if (!tokenLoadPromise) {
+    tokenLoadPromise = (async () => {
+      let token: string | null = null;
+      if (USE_SECURE_STORE) {
+        token = await SecureStore.getItemAsync(TOKEN_KEY).catch(() => null);
+        // Migrate legacy plaintext token out of AsyncStorage on upgrade.
+        if (!token) {
+          const legacy = await AsyncStorage.getItem(TOKEN_KEY).catch(() => null);
+          if (legacy) {
+            await SecureStore.setItemAsync(TOKEN_KEY, legacy).catch(() => {});
+            await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {});
+            token = legacy;
+          }
+        }
+      } else {
+        token = await AsyncStorage.getItem(TOKEN_KEY).catch(() => null);
+      }
+      authToken = token;
+      return token;
+    })().finally(() => {
+      tokenLoadPromise = null;
+    });
+  }
+  return tokenLoadPromise;
 }
 
 export async function saveAuthToken(token: string) {
   authToken = token;
   clearApiCache();
-  await AsyncStorage.setItem('auth_token', token);
+  if (USE_SECURE_STORE) {
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+    await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {});
+  } else {
+    await AsyncStorage.setItem(TOKEN_KEY, token);
+  }
 }
 
 /** Sign-out: forget the token, the saved user and every cached response. */
 export async function clearSession() {
   authToken = null;
   clearApiCache();
-  await AsyncStorage.multiRemove(['auth_token', 'user_data']);
+  await Promise.all([
+    USE_SECURE_STORE ? SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {}) : Promise.resolve(),
+    AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]).catch(() => {}),
+  ]);
 }
 
 // ── Request interceptor: attach token if present ──────────
@@ -46,13 +85,36 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// ── Response interceptor: log errors ─────────────────────
+// ── Response interceptor: dev logging and 401 session expiry ─────────────────────
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // console.log (not warn/error): warnings show a LogBox toast in dev that
-    // covers bottom buttons. Screens show their own Alert for handled errors.
-    console.log('[API Error]', error?.response?.data ?? error.message);
+    if (__DEV__) {
+      // console.log (not warn/error): warnings show a LogBox toast in dev that
+      // covers bottom buttons. Screens show their own Alert for handled errors.
+      console.log('[API Error]', error?.response?.data ?? error.message);
+    }
+
+    const status = error?.response?.status;
+    const reqUrl = String(error?.config?.url ?? '').replace(/^\/+/, '').toLowerCase();
+    const hadAuthHeader = Boolean(error?.config?.headers?.Authorization);
+
+    if (status === 401 && hadAuthHeader && !reqUrl.startsWith('auth/') && !handlingUnauthorized) {
+      handlingUnauthorized = true;
+      clearSession()
+        .catch(() => {})
+        .finally(() => {
+          try {
+            router.replace('/');
+          } catch {
+            // Router may not be mounted yet during early boot.
+          }
+          setTimeout(() => {
+            handlingUnauthorized = false;
+          }, 2000);
+        });
+    }
+
     return Promise.reject(error);
   },
 );

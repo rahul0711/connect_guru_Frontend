@@ -6,7 +6,7 @@
  */
 import type { Href, useRouter } from 'expo-router';
 import { Platform, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { makeMutable, withTiming } from 'react-native-reanimated';
+import { Easing, makeMutable, withTiming } from 'react-native-reanimated';
 
 import { IS_VENDOR_APP } from '@/lib/app-variant';
 
@@ -21,7 +21,7 @@ const THRESHOLD = 28; // px of scrolling in one direction before the bar reacts
 function setCollapsed(v: 0 | 1) {
   if (target === v) return;
   target = v;
-  tabBarCollapse.value = withTiming(v, { duration: 240 });
+  tabBarCollapse.value = withTiming(v, { duration: 320, easing: Easing.out(Easing.cubic) });
 }
 
 export function expandTabBar() {

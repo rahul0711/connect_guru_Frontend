@@ -267,7 +267,7 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'outline' | 'navy' | 'success' | 'primary' | 'dangerSoft' | 'soft' | 'ghostLight';
+  variant?: 'outline' | 'navy' | 'success' | 'primary' | 'dark' | 'stone' | 'dangerSoft' | 'soft' | 'ghostLight';
   disabled?: boolean;
   loading?: boolean;
   icon?: IconName;
@@ -279,6 +279,8 @@ export function Button({
     navy: { bg: C.navy, fg: '#fff', border: C.navy },
     success: { bg: C.success, fg: '#fff', border: C.success },
     primary: { bg: C.primary, fg: C.onPrimary, border: C.primary },
+    dark: { bg: '#18181B', fg: '#FFFFFF', border: '#18181B' },
+    stone: { bg: '#F3F1ED', fg: '#18181B', border: '#F3F1ED' },
     dangerSoft: { bg: C.dangerSoft, fg: C.danger, border: C.dangerSoft },
     soft: { bg: C.primarySoft, fg: C.primaryDark, border: C.primarySoft },
     ghostLight: { bg: 'transparent', fg: '#FFFFFF', border: 'rgba(255,255,255,0.3)' },
@@ -310,7 +312,7 @@ export function Segmented<K extends string>({
   value,
   onChange,
 }: {
-  options: { key: K; label: string }[];
+  options: { key: K; label: string; count?: number }[];
   value: K;
   onChange: (k: K) => void;
 }) {
@@ -328,6 +330,11 @@ export function Segmented<K extends string>({
             <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1}>
               {o.label}
             </Text>
+            {o.count != null && (
+              <View style={[s.segCount, on && s.segCountOn]}>
+                <Text style={[s.segCountText, on && { color: C.fg }]}>{o.count}</Text>
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -545,11 +552,14 @@ export const s = StyleSheet.create({
   },
   btnCompact: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14 },
   btnText: { color: '#000000', fontSize: 15, fontWeight: '800' },
-  seg: { flexDirection: 'row', backgroundColor: C.card, borderRadius: 16, padding: 4, borderWidth: 1, borderColor: C.border },
-  segItem: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 12 },
-  segItemOn: { backgroundColor: C.navy },
-  segText: { fontSize: 14, fontWeight: '800', color: C.mutedFg },
-  segTextOn: { color: '#fff' },
+  seg: { flexDirection: 'row', backgroundColor: '#EAE7E2', borderRadius: 14, padding: 4 },
+  segItem: { flex: 1, paddingVertical: 9, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, borderRadius: 10.5 },
+  segItemOn: { backgroundColor: '#FFFFFF', elevation: 1, shadowColor: '#141413', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
+  segText: { fontSize: 14, fontWeight: '600', color: '#6E6B66' },
+  segTextOn: { color: C.fg },
+  segCount: { borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1.5, backgroundColor: 'rgba(20,20,19,0.06)' },
+  segCountOn: { backgroundColor: '#F3F1ED' },
+  segCountText: { fontSize: 11, fontWeight: '600', color: '#6E6B66' },
   chip: {
     paddingHorizontal: 16,
     paddingVertical: 8,

@@ -2,6 +2,7 @@ import Ionicons from '@/components/Icon';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Modal,
   Pressable,
   StyleSheet,
@@ -10,6 +11,34 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import type { ShouldStartLoadRequest, WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes';
+
+const CHECKOUT_BASE_URL = 'https://api.connectguru.in';
+const UPI_INTENT_SCHEMES = new Set(['upi:', 'tez:', 'phonepe:', 'paytmmp:', 'gpay:', 'bhim:']);
+
+/** Serialize JSON for inline <script> injection without allowing </script> breakout. */
+function safeJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function isAllowedTopHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === 'api.connectguru.in' || host === 'razorpay.com' || host.endsWith('.razorpay.com');
+}
+
+function parseUrlSafe(rawUrl?: string | null): URL | null {
+  if (!rawUrl) return null;
+  try {
+    return new URL(rawUrl);
+  } catch {
+    return null;
+  }
+}
 
 export type RazorpaySuccessData = {
   razorpay_payment_id: string;
@@ -122,16 +151,16 @@ export function RazorpayCheckoutModal({
       }
 
       var checkoutOptions = {
-        key: ${JSON.stringify(options.keyId)},
-        amount: ${JSON.stringify(options.amountInPaise)},
-        currency: ${JSON.stringify(options.currency || 'INR')},
+        key: ${safeJson(options.keyId)},
+        amount: ${safeJson(options.amountInPaise)},
+        currency: ${safeJson(options.currency || 'INR')},
         name: "ConnectGuru",
-        description: ${JSON.stringify(options.description || `${options.planName} Plan`)},
-        order_id: ${JSON.stringify(options.orderId)},
+        description: ${safeJson(options.description || `${options.planName} Plan`)},
+        order_id: ${safeJson(options.orderId)},
         prefill: {
-          name: ${JSON.stringify(options.prefill?.name || '')},
-          email: ${JSON.stringify(options.prefill?.email || '')},
-          contact: ${JSON.stringify(options.prefill?.contact || '')}
+          name: ${safeJson(options.prefill?.name || '')},
+          email: ${safeJson(options.prefill?.email || '')},
+          contact: ${safeJson(options.prefill?.contact || '')}
         },
         theme: {
           color: "#FF5B00"
@@ -167,18 +196,56 @@ export function RazorpayCheckoutModal({
 </html>
 `;
 
-  const handleMessage = (event: any) => {
+  const handleShouldStartLoad = (request: ShouldStartLoadRequest): boolean => {
+    const url = request.url ?? '';
+    if (url === 'about:blank') return true;
+
+    const parsed = parseUrlSafe(url);
+    if (!parsed) return false;
+
+    if (UPI_INTENT_SCHEMES.has(parsed.protocol)) {
+      Linking.openURL(url).catch(() => {});
+      return false;
+    }
+
+    if (parsed.protocol !== 'https:') return false;
+
+    // Allow HTTPS subframes (e.g. Razorpay checkout / 3DS ACS), but lock top-level
+    // navigation to our checkout base host and *.razorpay.com.
+    if (request.isTopFrame === false) return true;
+    return isAllowedTopHost(parsed.hostname);
+  };
+
+  const handleMessage = (event: WebViewMessageEvent) => {
+    const sender = parseUrlSafe(event.nativeEvent.url);
+    if (!sender || sender.protocol !== 'https:' || !isAllowedTopHost(sender.hostname)) {
+      return;
+    }
+
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'PAYMENT_SUCCESS') {
-        onSuccess(msg.data);
+        const payload = msg.data;
+        if (
+          payload &&
+          typeof payload.razorpay_payment_id === 'string' &&
+          payload.razorpay_payment_id.length > 0 &&
+          typeof payload.razorpay_order_id === 'string' &&
+          payload.razorpay_order_id === options.orderId &&
+          typeof payload.razorpay_signature === 'string' &&
+          payload.razorpay_signature.length > 0
+        ) {
+          onSuccess(payload);
+        } else {
+          onFailure('Invalid payment response from checkout.');
+        }
       } else if (msg.type === 'PAYMENT_CANCELLED') {
         onCancel();
       } else if (msg.type === 'PAYMENT_FAILED') {
-        onFailure(msg.data?.message || 'Payment failed during checkout.');
+        onFailure(typeof msg.data?.message === 'string' ? msg.data.message : 'Payment failed during checkout.');
       }
     } catch (e) {
-      console.warn('[RazorpayCheckout] JSON parse error:', e);
+      if (__DEV__) console.warn('[RazorpayCheckout] JSON parse error:', e);
     }
   };
 
@@ -204,17 +271,21 @@ export function RazorpayCheckoutModal({
         {/* WebView Container */}
         <View style={styles.webviewWrapper}>
           <WebView
-            originWhitelist={['*']}
-            source={{ html: htmlContent, baseUrl: 'https://api.connectguru.in' }}
+            originWhitelist={['https://*', 'about:blank']}
+            source={{ html: htmlContent, baseUrl: CHECKOUT_BASE_URL }}
+            onShouldStartLoadWithRequest={handleShouldStartLoad}
             onMessage={handleMessage}
             onLoadStart={() => setWebViewLoading(true)}
             onLoadEnd={() => setWebViewLoading(false)}
             javaScriptEnabled={true}
             domStorageEnabled={true}
+            allowFileAccess={false}
+            allowUniversalAccessFromFileURLs={false}
+            mixedContentMode="never"
             style={styles.webview}
             onError={(syntheticEvent) => {
               const { nativeEvent } = syntheticEvent;
-              console.warn('[Razorpay WebView Error]', nativeEvent);
+              if (__DEV__) console.warn('[Razorpay WebView Error]', nativeEvent);
               onFailure('Failed to load payment checkout page.');
             }}
           />

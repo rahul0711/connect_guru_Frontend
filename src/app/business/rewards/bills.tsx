@@ -11,14 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '@/components/AppAlert';
 import { BottomTabBar } from '@/components/BottomTabBar';
-import { claimStatus } from '@/components/loyalty/status';
 import {
-  Banner,
   Button,
-  Card,
   EmptyState,
   LoadGate,
-  Pill,
   ScreenHeader,
   Segmented,
   s as ui,
@@ -26,8 +22,9 @@ import {
   usePaged,
 } from '@/components/loyalty/ui';
 import { FadeIn, PressScale } from '@/components/motion';
+import { billMeta, INK, PTS } from '@/components/loyalty/bill-meta';
 import { getApiErrorMessage } from '@/lib/api-error';
-import { C, formatDateTime, formatPoints, hoursLeft, initials } from '@/lib/brand';
+import { C, formatDateTime, formatPoints, initials } from '@/lib/brand';
 import { formatRupees } from '@/lib/format';
 import { approveClaim, type Claim, getMerchantAccount, getMerchantClaims } from '@/services/loyalty';
 
@@ -86,15 +83,15 @@ export default function ShopBillsScreen() {
       <ScreenHeader
         title="Customer bills"
         back={false}
-        right={account.data ? <View style={st.shopPill}><Text style={st.shopPillText} numberOfLines={1}>{account.data.businessName}</Text></View> : undefined}
+        right={account.data ? <View style={st.shopPill}><View style={st.shopDot} /><Text style={st.shopPillText} numberOfLines={1}>{account.data.businessName}</Text></View> : undefined}
       />
       <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
         <Segmented
           value={tab}
           onChange={setTab}
           options={[
-            { key: 'review', label: `To review${toReview.data ? ` (${toReview.data.total})` : ''}` },
-            { key: 'reviewed', label: `Reviewed${all.data ? ` (${reviewedTotal})` : ''}` },
+            { key: 'review', label: 'To review', count: toReview.data?.total },
+            { key: 'reviewed', label: 'Reviewed', count: all.data ? reviewedTotal : undefined },
           ]}
         />
       </View>
@@ -114,12 +111,10 @@ export default function ShopBillsScreen() {
           removeClippedSubviews
           ListHeaderComponent={
             tab === 'review' ? (
-              <Banner
-                tone="info"
-                icon="time-outline"
-                text={`Check each bill within ${windowHours} hours. If you do nothing, it's approved automatically.`}
-                style={{ marginBottom: 2 }}
-              />
+              <View style={st.caption}>
+                <Ionicons name="time-outline" size={14} color={INK.ink3} />
+                <Text style={st.captionText}>Bills auto-approve after {windowHours}h if no action is taken.</Text>
+              </View>
             ) : null
           }
           ListEmptyComponent={
@@ -163,78 +158,73 @@ function BillCard({
   onRollback: () => void;
   onOpen: () => void;
 }) {
-  const left = hoursLeft(claim.actionDeadline);
-  const canAct = claim.canMerchantAct && left > 0;
-  const status = claimStatus(claim.status);
+  const m = billMeta(claim);
+  const showApprove = m.canAct && claim.status === 'Pending';
+  const showChange = m.canAct && claim.isLocked && !m.rolled;
   return (
-    <PressScale onPress={onOpen}>
-      <Card>
+    <View style={st.card}>
+      <PressScale onPress={onOpen}>
         <View style={st.top}>
           <View style={st.avatar}>
             <Text style={st.avatarText}>{initials(claim.customerName)}</Text>
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={st.name} numberOfLines={1}>
               {claim.customerName ?? 'Customer'}
             </Text>
-            <Text style={st.meta}>
+            <Text style={st.meta} numberOfLines={1}>
               {formatDateTime(claim.claimedAt)}
               {claim.customerPhoneMasked ? ` · ${claim.customerPhoneMasked}` : ''}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={st.amount}>{formatRupees(claim.billAmount)}</Text>
-            <Text style={st.points}>{formatPoints(claim.points)} pts</Text>
+            <Text style={[st.amount, m.rolled && st.struck]}>{formatRupees(claim.billAmount)}</Text>
+            <Text style={[st.points, m.rolled && { color: INK.ink3 }]}>{m.rolled ? '0' : formatPoints(claim.points)} pts</Text>
           </View>
         </View>
-
-        {!!claim.billNumber && <Text style={[st.meta, { marginTop: 8 }]}>Bill no. {claim.billNumber}</Text>}
-
-        {canAct ? (
-          <>
-            <View style={st.timer}>
-              <Ionicons name="time-outline" size={16} color={C.warningFg} />
-              <Text style={st.timerText}>
-                {left}h left · {claim.status === 'Pending' ? 'then approved automatically' : 'you can still correct it'}
-              </Text>
-            </View>
-            <View style={st.actions}>
-              {claim.status === 'Pending' && (
-                <Button label="Approve" variant="success" compact onPress={onApprove} loading={approving} style={{ flex: 1 }} />
-              )}
-              {claim.isLocked && (
-                <>
-                  <Button label="Correct" variant="outline" compact onPress={onCorrect} style={{ flex: 1 }} />
-                  <Button label="Roll back" variant="dangerSoft" compact onPress={onRollback} style={{ flex: 1 }} />
-                </>
-              )}
-            </View>
-          </>
-        ) : (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-            <Pill tone={status.tone} label={status.label} />
-            {claim.merchantLiability != null && (
-              <Text style={st.meta}>Dues {formatRupees(claim.merchantLiability)}</Text>
-            )}
-          </View>
-        )}
-      </Card>
-    </PressScale>
+        <View style={st.strip}>
+          <View style={[st.dot, { backgroundColor: m.dot }]} />
+          <Text style={st.stripText} numberOfLines={1}>
+            {m.strip}
+          </Text>
+          <Text style={st.receipt}>Receipt</Text>
+          <Ionicons name="chevron-forward" size={13} color={INK.ink3} />
+        </View>
+      </PressScale>
+      {(showApprove || showChange) && (
+        <View style={st.actions}>
+          {showApprove && <Button label="Approve" variant="dark" compact onPress={onApprove} loading={approving} style={{ flex: 1.2 }} />}
+          {showChange && (
+            <>
+              <Button label="Correct" variant="stone" compact onPress={onCorrect} style={{ flex: 1 }} />
+              <Button label="Roll back" variant="dangerSoft" compact onPress={onRollback} style={{ flex: 1 }} />
+            </>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 
 const st = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 128, gap: 12 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: C.primaryDark, fontWeight: '800', fontSize: 16 },
-  name: { fontSize: 16, fontWeight: '800', color: C.fg },
-  meta: { fontSize: 13, color: C.mutedFg, marginTop: 2 },
-  amount: { fontSize: 19, fontWeight: '800', color: C.fg, letterSpacing: -0.3 },
-  points: { fontSize: 12.5, color: C.primaryDark, marginTop: 2, fontWeight: '800' },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
-  timerText: { fontSize: 13, fontWeight: '700', color: C.warningFg },
-  shopPill: { backgroundColor: C.navySoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, maxWidth: 160 },
-  shopPillText: { color: C.navy, fontSize: 12, fontWeight: '800' },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: INK.border, padding: 16 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 12 },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F2F0EC', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#18181B', fontWeight: '600', fontSize: 14 },
+  name: { fontSize: 15.5, fontWeight: '600', color: INK.ink, letterSpacing: -0.2 },
+  meta: { fontSize: 12, color: '#78716C', marginTop: 2 },
+  amount: { fontSize: 18, fontWeight: '700', color: INK.ink, letterSpacing: -0.4 },
+  struck: { color: INK.ink3, textDecorationLine: 'line-through' },
+  points: { fontSize: 12, color: PTS, marginTop: 2, fontWeight: '600' },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: INK.inset, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 12 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  stripText: { flex: 1, fontSize: 12, fontWeight: '500', color: '#44403C' },
+  receipt: { fontSize: 11.5, fontWeight: '500', color: INK.ink3 },
+  caption: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 2, paddingBottom: 2 },
+  captionText: { flex: 1, fontSize: 12.5, fontWeight: '500', color: '#78716C' },
+  shopPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ECE9E4', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, maxWidth: 170 },
+  shopDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#16A34A' },
+  shopPillText: { color: '#44403C', fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
 });
